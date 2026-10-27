@@ -33,7 +33,7 @@ export function orcamentoVazio(cfg: ConfigOrcamento, atendente: string, hoje: st
     id: null, os: null, data: hoje,
     cliente: { id: null, nome: '', documento: '', telefone: '', rua: '', numero: '', bairro: '', cidade: '' },
     atendente, status: 'aguardando', itens: [], desconto: null, aplicarMinimo: true, entradaPct: ENTRADA_INICIAL,
-    prazo: '', validadeDias: cfg.validadeDias, pagamento: [], observacoes: '', anexo: null, versao: 1,
+    prazo: '', validadeDias: cfg.validadeDias, pagamento: [], observacoes: '', anexo: null, versao: 0,
   }
 }
 

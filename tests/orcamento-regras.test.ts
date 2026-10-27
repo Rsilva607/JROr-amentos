@@ -40,7 +40,7 @@ const orcCamisetas: Orcamento = {
 describe('orçamento: regras', () => {
   test('orcamentoVazio usa a config', () => {
     const o = base()
-    expect(o).toMatchObject({ id: null, os: null, data: '2026-10-27', atendente: 'Josevaldo', status: 'aguardando', itens: [], validadeDias: 30, versao: 1 })
+    expect(o).toMatchObject({ id: null, os: null, data: '2026-10-27', atendente: 'Josevaldo', status: 'aguardando', itens: [], validadeDias: 30, versao: 0 })
     expect(o.pagamento).toEqual([])
   })
   test('resumir', () => {
@@ -65,6 +65,7 @@ describe('orçamento: regras', () => {
     expect(telefoneWhatsapp('(67) 99812-4410')).toBe('5567998124410')
     expect(telefoneWhatsapp('+55 67 99812-4410')).toBe('5567998124410')
     expect(telefoneWhatsapp('67998124410')).toBe('5567998124410')
+    expect(telefoneWhatsapp('55991234567')).toBe('5555991234567')
     expect(telefoneWhatsapp('998124410')).toBeNull()
     expect(telefoneWhatsapp('')).toBeNull()
     expect(linkWhatsapp('(67) 99812-4410', 'Olá & até')).toBe('https://wa.me/5567998124410?text=Ol%C3%A1%20%26%20at%C3%A9')
