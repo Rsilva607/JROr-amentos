@@ -1,11 +1,12 @@
-import { useCallback, useRef, useState } from 'react'
-import { Calculator, FileText, Home, Layers, Package, Plus, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import logo from './assets/logo-jr.png'
 import { AvisoProvider } from './aviso'
 import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
 import Fornecedores from './telas/Fornecedores'
+import Inicio from './telas/Inicio'
 import Materiais from './telas/Materiais'
 import Orcamento from './telas/Orcamento'
 import Orcamentos from './telas/Orcamentos'
@@ -13,7 +14,7 @@ import type { OpcoesAbrir } from './telas/Orcamentos'
 import Produtos from './telas/Produtos'
 import Placeholder from './telas/Placeholder'
 import Simulador from './telas/Simulador'
-import { Confirmar, Topo } from './ui'
+import { Confirmar } from './ui'
 
 type Tela = 'inicio' | 'orcamentos' | 'clientes' | 'simulador' | 'produtos' | 'materiais' | 'acabamentos' | 'fornecedores' | 'categorias' | 'config'
 
@@ -44,20 +45,9 @@ const NOMES = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.id,
 
 interface Editor { id: number | null; k: number; copiaVencida?: boolean }
 
-function Inicio({ onNovo }: { onNovo: () => void }): React.JSX.Element {
-  return (
-    <>
-      <Topo titulo="Início">
-        <button type="button" className="btn prim" onClick={onNovo}><Plus /> Novo orçamento</button>
-      </Topo>
-      <div className="placeholder"><div><b>Comece por aqui</b>Clique em Novo orçamento para montar um orçamento.</div></div>
-    </>
-  )
-}
-
 function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
   switch (tela) {
-    case 'inicio': return <Inicio onNovo={onNovo} />
+    case 'inicio': return <Inicio onNovo={onNovo} onAbrir={onAbrir} />
     case 'orcamentos': return <Orcamentos onNovo={onNovo} onAbrir={onAbrir} />
     case 'simulador': return <Simulador />
     case 'produtos': return <Produtos />
@@ -70,7 +60,7 @@ function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; o
 }
 
 function App(): React.JSX.Element {
-  const [tela, setTela] = useState<Tela>('orcamentos')
+  const [tela, setTela] = useState<Tela>('inicio')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [pendente, setPendente] = useState<(() => void) | null>(null)
   const sujo = useRef(false)
@@ -88,6 +78,15 @@ function App(): React.JSX.Element {
   function abrir(id: number | null, opcoes?: OpcoesAbrir): void {
     sair(() => { sujo.current = false; contador.current += 1; setTela('orcamentos'); setEditor({ id, k: contador.current, copiaVencida: opcoes?.copiaVencida }) })
   }
+
+  // Ctrl+N: novo orçamento de qualquer tela (o aviso de alterações não salvas vale igual)
+  useEffect(() => {
+    function tecla(e: KeyboardEvent): void {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); abrir(null) }
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  })
 
   const ativa: Tela = editor ? 'orcamentos' : tela
   return (

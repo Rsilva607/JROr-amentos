@@ -16,17 +16,11 @@ import { CampoReais } from '../CampoReais'
 import { montarCadastro } from '../cadastro'
 import { AdicionarProduto } from '../componentes/AdicionarProduto'
 import { Dialogo } from '../ui'
+import { atendenteLembrado, lembrarAtendente } from '../atendente'
 import { useLista } from '../useLista'
 
 interface Membro { id: number; nome: string; ativo: boolean }
 
-const CHAVE_ATENDENTE = 'jr.atendente'
-function atendenteLembrado(): string | null {
-  try { return localStorage.getItem(CHAVE_ATENDENTE) } catch { return null }
-}
-function lembrarAtendente(nome: string): void {
-  try { localStorage.setItem(CHAVE_ATENDENTE, nome) } catch { /* sem armazenamento: segue sem lembrar */ }
-}
 function atendenteInicial(equipe: Membro[]): string {
   const ativos = equipe.filter((m) => m.ativo)
   const salvo = atendenteLembrado()
