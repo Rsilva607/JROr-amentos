@@ -43,6 +43,7 @@ let salvar = vi.fn()
 let pdf = vi.fn()
 let zap = vi.fn()
 let abrirArquivo = vi.fn()
+let definirAlteracoes = vi.fn()
 let materiais: unknown[] = []
 function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
   materiais = seed.materiais
@@ -51,6 +52,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
   pdf = vi.fn(async () => ({ ok: true, valor: 'C:\\pdf\\Orcamento-981.pdf' }))
   zap = vi.fn(async () => ({ ok: true, valor: undefined }))
   abrirArquivo = vi.fn(async () => ({ ok: true, valor: undefined }))
+  definirAlteracoes = vi.fn()
   ;(window as unknown as { api: unknown }).api = {
     listarProdutos: ok(() => produtos), listarMateriais: vi.fn(async () => ({ ok: true, valor: materiais })),
     listarAcabamentos: ok(() => seed.acabamentos),
@@ -65,7 +67,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
     alternarFavorito: ok(() => undefined),
   }
   ;(window as unknown as { sistema: unknown }).sistema = {
-    salvarPdfCliente: pdf, abrirWhatsapp: zap, abrirArquivo, escolherAnexo: vi.fn(async () => ({ ok: true, valor: null })), pdfPronto: vi.fn(),
+    salvarPdfCliente: pdf, abrirWhatsapp: zap, abrirArquivo, escolherAnexo: vi.fn(async () => ({ ok: true, valor: null })), pdfPronto: vi.fn(), definirAlteracoes,
   }
 }
 afterEach(() => {
@@ -76,9 +78,9 @@ afterEach(() => {
 })
 
 async function montar(id: number | null, onSujo = vi.fn()) {
-  render(<AvisoProvider><Orcamento_ id={id} onSujo={onSujo} /></AvisoProvider>)
+  const r = render(<AvisoProvider><Orcamento_ id={id} onSujo={onSujo} /></AvisoProvider>)
   await screen.findByLabelText('Nome')
-  return { onSujo }
+  return { onSujo, unmount: r.unmount }
 }
 const txt = (id: string): string => screen.getByTestId(id).textContent ?? ''
 const campo = (r: string): HTMLInputElement => screen.getByLabelText(r) as HTMLInputElement
@@ -161,6 +163,21 @@ describe('tela de orçamento', () => {
     expect((salvar.mock.calls[0][0] as Orcamento).cliente.nome).toBe('Erika Vilhalva')
     expect(await screen.findByText('OS 981')).toBeTruthy()
     await waitFor(() => expect(onSujo).toHaveBeenLastCalledWith(false))
+  })
+
+  test('avisa o main sobre alterações: true ao editar, false ao salvar e ao fechar a tela; status é só leitura', async () => {
+    instalarApi()
+    const { unmount } = await montar(null)
+    expect(screen.getByText('Aguardando')).toBeTruthy()
+    expect(screen.queryByLabelText('Status')).toBeNull()
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+    await waitFor(() => expect(definirAlteracoes).toHaveBeenLastCalledWith(true))
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(definirAlteracoes).toHaveBeenLastCalledWith(false))
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika V' } })
+    await waitFor(() => expect(definirAlteracoes).toHaveBeenLastCalledWith(true))
+    unmount()
+    expect(definirAlteracoes).toHaveBeenLastCalledWith(false)
   })
 
   test('conflito de versão mostra a mensagem do banco e não perde a edição', async () => {

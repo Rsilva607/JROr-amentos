@@ -25,7 +25,18 @@ function createWindow(): void {
   })
 
   janela = win
-  win.on('closed', () => { if (janela === win) janela = null })
+  let alteracoes = false
+  const ouvinte = (e: Electron.IpcMainEvent, sujo: unknown): void => { if (e.sender === win.webContents) alteracoes = sujo === true }
+  ipcMain.on('sistema:definirAlteracoes', ouvinte)
+  win.on('close', (e) => {
+    if (!alteracoes) return
+    const escolha = dialog.showMessageBoxSync(win, {
+      type: 'warning', title: 'JR Orçamentos', message: 'Há alterações não salvas neste orçamento. Sair mesmo assim?',
+      buttons: ['Sair sem salvar', 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true,
+    })
+    if (escolha === 1) e.preventDefault()
+  })
+  win.on('closed', () => { ipcMain.removeListener('sistema:definirAlteracoes', ouvinte); if (janela === win) janela = null })
 
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])

@@ -69,7 +69,7 @@ function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; o
 }
 
 function App(): React.JSX.Element {
-  const [tela, setTela] = useState<Tela>('materiais')
+  const [tela, setTela] = useState<Tela>('orcamentos')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [pendente, setPendente] = useState<(() => void) | null>(null)
   const sujo = useRef(false)

@@ -15,5 +15,6 @@ const sistema: SistemaApi = {
   escolherAnexo: () => ipcRenderer.invoke('sistema:escolherAnexo'),
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),
   pdfPronto: () => ipcRenderer.send('sistema:pdfPronto'),
+  definirAlteracoes: (sujo) => ipcRenderer.send('sistema:definirAlteracoes', sujo === true),
 }
 contextBridge.exposeInMainWorld('sistema', sistema)

@@ -32,6 +32,8 @@ export interface SistemaApi {
   escolherAnexo(): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<void>>
   pdfPronto(): void
+  /** Avisa o main se há alterações não salvas (ele pergunta antes de fechar a janela). */
+  definirAlteracoes(sujo: boolean): void
 }
 
 export type Api = {

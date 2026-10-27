@@ -6,7 +6,7 @@ import { entradaPadrao } from '@shared/motor/orcamento'
 import {
   formatarData, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
-import type { Cliente, ConfigOrcamento, Diferenca, ItemOrcamento, Orcamento as OrcamentoDados, StatusOrcamento } from '@shared/orcamento'
+import type { Cliente, ConfigOrcamento, Diferenca, ItemOrcamento, Orcamento as OrcamentoDados } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { CampoMedida } from '../CampoMedida'
 import { CampoReais } from '../CampoReais'
@@ -153,8 +153,14 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
   function fecharJanela(): void { setAdicionar(false); setEditar(null) }
 
   const sujo = o !== null && JSON.stringify(o) !== snap
-  useEffect(() => { onSujo?.(sujo) }, [sujo, onSujo])
-  useEffect(() => () => onSujo?.(false), [onSujo])
+  useEffect(() => {
+    onSujo?.(sujo)
+    try { window.sistema?.definirAlteracoes(sujo) } catch { /* sem canal: só a confirmação interna */ }
+  }, [sujo, onSujo])
+  useEffect(() => () => {
+    onSujo?.(false)
+    try { window.sistema?.definirAlteracoes(false) } catch { /* idem */ }
+  }, [onSujo])
 
   const resumo = useMemo(() => (o && config ? resumir(o, config) : null), [o, config])
 
@@ -296,11 +302,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
       <div className="topo orc-topo">
         <h1>{o.os === null ? 'Novo orçamento' : 'Orçamento'}</h1>
         <span className="os">{o.os === null ? 'OS na hora de salvar' : `OS ${o.os}`}</span>
-        <span className={`status st-${o.status}`}>
-          <select aria-label="Status" value={o.status} onChange={(e) => atualizar((p) => ({ ...p, status: e.target.value as StatusOrcamento }))}>
-            {(Object.keys(ROTULO_STATUS) as StatusOrcamento[]).map((s) => <option key={s} value={s}>{ROTULO_STATUS[s]}</option>)}
-          </select>
-        </span>
+        <span className={`status st-${o.status}`}>{ROTULO_STATUS[o.status]}</span>
         <div className="acoes">
           {(sujo || o.id !== null) && <span className={`estado${sujo ? ' sujo' : ''}`}>{sujo ? 'Alterações não salvas' : 'Tudo salvo'}</span>}
           <button type="button" className="btn" onClick={() => void gerarPdf()}><FileText /> PDF do cliente</button>
