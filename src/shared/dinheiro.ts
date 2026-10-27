@@ -1,5 +1,5 @@
-/** Dinheiro em centavos inteiros (ver global-constraints). Alias local até src/shared/motor/tipos.ts existir. */
-export type Centavos = number
+import type { Centavos } from './motor/tipos'
+export type { Centavos }
 
 function agruparMilhares(inteiro: string): string {
   return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
