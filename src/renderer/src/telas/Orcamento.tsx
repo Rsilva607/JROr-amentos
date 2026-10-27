@@ -75,9 +75,9 @@ const ETAPAS: { status: StatusOrcamento; rotulo: string }[] = [
   { status: 'aguardando', rotulo: 'Aguardando' }, { status: 'producao', rotulo: 'Em produção' }, { status: 'entregue', rotulo: 'Entregue' },
 ]
 
-interface Props { id: number | null; onSujo?: (sujo: boolean) => void; /** Aberto por Duplicar de um orçamento vencido. */ copiaVencida?: boolean }
+interface Props { id: number | null; onSujo?: (sujo: boolean) => void; /** Aberto por Duplicar de um orçamento vencido. */ copiaVencida?: boolean; /** Orçamento novo já com este cliente (vindo da ficha do cliente). */ clienteInicial?: Cliente }
 
-export default function Orcamento({ id, onSujo, copiaVencida = false }: Props): React.JSX.Element {
+export default function Orcamento({ id, onSujo, copiaVencida = false, clienteInicial }: Props): React.JSX.Element {
   const { chamar, tentar, informar } = useAviso()
   const { lista: produtos } = useLista<Produto>(() => window.api.listarProdutos())
   const [config, setConfig] = useState<Config | null>(null)
@@ -120,6 +120,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false }: Props): 
       setConfig(c); setCfg(co); setEquipe(eq)
       if (id === null) {
         const v = { ...orcamentoVazio(co, atendenteInicial(eq), hojeLocal()), valorMinimo: c.valorMinimo }
+        if (clienteInicial) { v.cliente = { ...clienteInicial }; nomeBase.current = clienteInicial.nome }
         prazoEditado.current = false; entradaEditada.current = false
         setO(v); setSnap(JSON.stringify(v))
       } else {

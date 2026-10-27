@@ -13,7 +13,7 @@ async function iniciar(): Promise<void> {
   }
   await Promise.all([
     import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/simulador.css'),
-    import('./estilo/adicionar.css'), import('./estilo/orcamento.css'), import('./estilo/inicio.css'),
+    import('./estilo/adicionar.css'), import('./estilo/orcamento.css'), import('./estilo/inicio.css'), import('./estilo/clientes.css'),
   ])
   const { default: App } = await import('./App')
   raiz.render(

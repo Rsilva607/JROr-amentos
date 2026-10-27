@@ -5,6 +5,7 @@ import logo from './assets/logo-jr.png'
 import { AvisoProvider } from './aviso'
 import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
+import Clientes from './telas/Clientes'
 import Fornecedores from './telas/Fornecedores'
 import Inicio from './telas/Inicio'
 import Materiais from './telas/Materiais'
@@ -15,6 +16,7 @@ import Produtos from './telas/Produtos'
 import Placeholder from './telas/Placeholder'
 import Simulador from './telas/Simulador'
 import { Confirmar } from './ui'
+import type { Cliente } from '@shared/orcamento'
 
 type Tela = 'inicio' | 'orcamentos' | 'clientes' | 'simulador' | 'produtos' | 'materiais' | 'acabamentos' | 'fornecedores' | 'categorias' | 'config'
 
@@ -43,12 +45,13 @@ const GRUPOS: { grupo: string | null; itens: { id: Tela; nome: string; icone: Lu
 
 const NOMES = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.id, i.nome]))) as Record<Tela, string>
 
-interface Editor { id: number | null; k: number; copiaVencida?: boolean }
+interface Editor { id: number | null; k: number; copiaVencida?: boolean; cliente?: Cliente }
 
-function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
+function Conteudo({ tela, onNovo, onNovoDe, onAbrir }: { tela: Tela; onNovo: () => void; onNovoDe: (cliente: Cliente) => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
   switch (tela) {
     case 'inicio': return <Inicio onNovo={onNovo} onAbrir={onAbrir} />
     case 'orcamentos': return <Orcamentos onNovo={onNovo} onAbrir={onAbrir} />
+    case 'clientes': return <Clientes onAbrir={onAbrir} onNovoOrcamento={onNovoDe} />
     case 'simulador': return <Simulador />
     case 'produtos': return <Produtos />
     case 'materiais': return <Materiais />
@@ -76,7 +79,7 @@ function App(): React.JSX.Element {
     sair(() => { sujo.current = false; setEditor(null); setTela(destino) })
   }
   function abrir(id: number | null, opcoes?: OpcoesAbrir): void {
-    sair(() => { sujo.current = false; contador.current += 1; setTela('orcamentos'); setEditor({ id, k: contador.current, copiaVencida: opcoes?.copiaVencida }) })
+    sair(() => { sujo.current = false; contador.current += 1; setTela('orcamentos'); setEditor({ id, k: contador.current, copiaVencida: opcoes?.copiaVencida, cliente: opcoes?.cliente }) })
   }
 
   // Ctrl+N: novo orçamento de qualquer tela (o aviso de alterações não salvas vale igual)
@@ -112,8 +115,8 @@ function App(): React.JSX.Element {
         </aside>
         <main className="conteudo" key={editor ? `orc-${editor.k}` : tela}>
           {editor
-            ? <Orcamento id={editor.id} copiaVencida={editor.copiaVencida} onSujo={aoMudarSujo} />
-            : <Conteudo tela={tela} onNovo={() => abrir(null)} onAbrir={abrir} />}
+            ? <Orcamento id={editor.id} copiaVencida={editor.copiaVencida} clienteInicial={editor.cliente} onSujo={aoMudarSujo} />
+            : <Conteudo tela={tela} onNovo={() => abrir(null)} onNovoDe={(cliente) => abrir(null, { cliente })} onAbrir={abrir} />}
         </main>
       </div>
       {pendente && (

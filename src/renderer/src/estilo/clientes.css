@@ -1,0 +1,14 @@
+.cli-grade { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+.cli-direita { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.cli-busca { padding: 12px; }
+.cli-lista .busca-icone input[type=search] { width: 100%; }
+.cli-lista tbody tr.sel td { background: var(--sup2); }
+.cli-lista tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--texto); font-weight: 600; }
+.cli-acoes { display: flex; gap: 8px; }
+.ficha { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 4px 16px 16px; }
+.ficha .v { font-size: 13.5px; }
+.ficha .l { font-size: 11px; color: var(--texto3); text-transform: uppercase; letter-spacing: .7px; font-weight: 600; margin-bottom: 3px; }
+.resumo-cli { display: flex; flex-wrap: wrap; gap: 22px; padding: 0 16px 14px; font-size: 13px; color: var(--texto2); }
+.resumo-cli b { color: var(--texto); font-size: 15px; }
+.modal .semelhante { margin: 0 0 4px; }
+.cli-lista td.n { vertical-align: top; padding-top: 14px; }

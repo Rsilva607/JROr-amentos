@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, Plus, Search } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData, hojeLocal, passouDaValidade, ROTULO_STATUS } from '@shared/orcamento'
-import type { ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
+import { formatarData, ROTULO_STATUS } from '@shared/orcamento'
+import type { Cliente, ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
+import { duplicarEAbrir } from '../duplicar'
 import { Topo } from '../ui'
 import { useLista } from '../useLista'
 
-export interface OpcoesAbrir { copiaVencida?: boolean }
+export interface OpcoesAbrir { copiaVencida?: boolean; /** Novo orçamento já com este cliente. */ cliente?: Cliente }
 
 type Filtro = 'todos' | StatusOrcamento
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: 'todos', rotulo: 'Todos' }, { id: 'aguardando', rotulo: 'Aguardando' }, { id: 'producao', rotulo: 'Em produção' },
   { id: 'entregue', rotulo: 'Entregues' }, { id: 'cancelado', rotulo: 'Cancelados' },
 ]
-const CLASSE_ST: Record<StatusOrcamento, string> = { aguardando: '', producao: ' prod', entregue: ' ent', cancelado: ' canc' }
+export const CLASSE_ST: Record<StatusOrcamento, string> = { aguardando: '', producao: ' prod', entregue: ' ent', cancelado: ' canc' }
 
 export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
   const { chamar } = useAviso()
@@ -36,13 +37,8 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
     document.querySelector<HTMLElement>('.lista-orc tr.sel')?.scrollIntoView?.({ block: 'nearest' })
   }, [atual?.id])
 
-  async function duplicar(): Promise<void> {
-    if (!atual) return
-    const novo = await chamar(window.api.duplicarOrcamento(atual.id))
-    if (novo === undefined) return
-    // a cópia nasce com a data de hoje; o editor precisa saber que o original era antigo (qualquer status)
-    if (passouDaValidade(atual, hojeLocal())) onAbrir(novo, { copiaVencida: true })
-    else onAbrir(novo)
+  function duplicar(): Promise<void> {
+    return atual ? duplicarEAbrir(chamar, atual, onAbrir) : Promise.resolve()
   }
 
   function tecla(e: React.KeyboardEvent): void {
