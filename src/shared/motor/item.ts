@@ -1,0 +1,183 @@
+import { arredondarPreco, formatarNumero } from '../dinheiro'
+import { custoComponentes } from './componentes'
+import type { LinhaCusto, ResultadoComponentes } from './componentes'
+import type { EncaixeFolha, Peca } from './encaixe'
+import type { Cadastro, Centavos, Lote, Produto } from './tipos'
+
+export interface AcabamentoEscolhido { acabamentoId: number; quantidade: number | null }   // null = sugestão automática
+export interface ItemEntrada {
+  produtoId: number | null
+  quantidade: number | null; larguraCm: number | null; alturaCm: number | null; loteQtd: number | null
+  acabamentos: AcabamentoEscolhido[]; instalacao: Centavos; arte: Centavos
+  maoDeObraPct: number | null
+  precoAlvo: Centavos | null
+  precoManual: Centavos | null
+  cobrarChapaInteira: boolean; descricaoLivre: string | null
+}
+export interface ItemCalculado {
+  linhas: LinhaCusto[]; material: Centavos; maoDeObraPct: number; maoDeObra: Centavos
+  instalacao: Centavos; arte: Centavos; precoCalculado: Centavos | null; total: Centavos | null; unitario: Centavos | null
+  ajustadoManualmente: boolean; descricao: string; encaixe: ResultadoComponentes['encaixe']; avisos: string[]; sugestaoQtd: number | null
+}
+
+function faixasOrdenadas(p: Produto) {
+  return [...p.faixas].sort((a, b) => (a.ateQtd ?? Infinity) - (b.ateQtd ?? Infinity))
+}
+function indiceFaixa(p: Produto, qtd: number): number {
+  return faixasOrdenadas(p).findIndex((f) => f.ateQtd === null || qtd <= f.ateQtd)
+}
+
+/** % de mão de obra: lote (se tiver %) › faixa da quantidade › produto. */
+export function pctDaFaixa(p: Produto, qtd: number, loteQtd: number | null, lote: Lote | null): number {
+  if (lote && lote.maoDeObraPct !== null && (loteQtd === null || lote.quantidade === loteQtd)) return lote.maoDeObraPct
+  const i = indiceFaixa(p, qtd)
+  return i >= 0 ? faixasOrdenadas(p)[i].maoDeObraPct : p.maoDeObraPct
+}
+
+function loteDoProduto(p: Produto, loteQtd: number | null, cad: Cadastro): Lote | null {
+  if (loteQtd === null) return null
+  for (const c of p.componentes) {
+    if (c.regra.tipo !== 'lote') continue
+    const l = cad.materiais.get(c.materialId)?.lotes.find((x) => x.quantidade === loteQtd)
+    if (l) return l
+  }
+  return null
+}
+
+/** 1.5 -> "1,5"; 60 -> "60". */
+function num(n: number): string {
+  return formatarNumero(Math.round(n * 1000) / 1000, 3).replace(/,?0+$/, '')
+}
+
+interface Nucleo {
+  linhas: LinhaCusto[]; materialBruto: number; encaixe: ResultadoComponentes['encaixe']; avisos: string[]
+  pct: number; deFaixa: boolean; totalFormula: Centavos; nomesAcab: string[]
+}
+
+function nucleo(e: ItemEntrada, p: Produto, cad: Cadastro, qtd: number, medida: Peca | null): Nucleo {
+  const r = custoComponentes(p, medida, qtd, e.loteQtd, cad, e.cobrarChapaInteira)
+  const linhas = [...r.linhas]
+  const avisos = [...r.avisos]
+  let material = r.material
+  const nomes: string[] = []
+  const per = medida ? 2 * (medida.l + medida.a) : 0
+  for (const esc of e.acabamentos) {
+    const ac = cad.acabamentos.get(esc.acabamentoId)
+    if (!ac) { avisos.push(`Acabamento ${esc.acabamentoId} não encontrado`); continue }
+    if (!ac.ativo) avisos.push(`Acabamento inativo: ${ac.nome}`)
+    nomes.push(ac.nome)
+    let q = 0
+    let un = 'un'
+    if (ac.cobranca === 'unidade') {
+      const sug = medida && ac.sugestaoCadaCm && ac.sugestaoCadaCm > 0 ? Math.ceil(per / ac.sugestaoCadaCm - 1e-9) : 1
+      q = (esc.quantidade ?? sug) * qtd
+    } else if (ac.cobranca === 'metro_largura') {
+      q = medida ? (medida.l / 100) * (esc.quantidade ?? 2) * qtd : 0
+      un = 'm'
+    } else if (ac.cobranca === 'metro_contorno') {
+      q = (per / 100) * qtd
+      un = 'm'
+    } else if (ac.cobranca === 'fixo') {
+      q = qtd
+    } else {
+      un = 'folha'
+      if (r.encaixe?.tipo === 'folha') q = (r.encaixe.resultado as EncaixeFolha).folhas
+      else avisos.push(`Acabamento ${ac.nome} (por folha) exige encaixe em folha`)
+    }
+    const custo = q * ac.custo
+    linhas.push({ rotulo: ac.nome, materialId: null, quantidade: q, unidade: un, custo })
+    material += custo
+  }
+  const lote = loteDoProduto(p, e.loteQtd, cad)
+  let pct: number
+  let deFaixa = false
+  if (e.maoDeObraPct !== null) pct = e.maoDeObraPct
+  else if (lote && lote.maoDeObraPct !== null) pct = lote.maoDeObraPct
+  else { pct = pctDaFaixa(p, qtd, e.loteQtd, null); deFaixa = p.faixas.length > 0 }
+  const totalFormula = arredondarPreco(Math.round(material * (1 + pct / 100)) + e.instalacao + e.arte, cad.config.passoArredondamento)
+  return { linhas, materialBruto: material, encaixe: r.encaixe, avisos, pct, deFaixa, totalFormula, nomesAcab: nomes }
+}
+
+function descricaoDe(p: Produto, qtd: number, medida: Peca | null, acab: string[]): string {
+  const modelo = p.descricaoModelo.trim() === '' ? '{produto} {medida} {acabamentos}' : p.descricaoModelo
+  const med = medida ? `${num(medida.l)}x${num(medida.a)}cm` : ''
+  return modelo
+    .replace(/\{qtd\}/g, num(qtd)).replace(/\{produto\}/g, p.nome)
+    .replace(/\{medida\}/g, med).replace(/\{acabamentos\}/g, acab.join(', '))
+    .replace(/\s{2,}/g, ' ').trim()
+}
+
+export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
+  const base: ItemCalculado = {
+    linhas: [], material: 0, maoDeObraPct: 0, maoDeObra: 0, instalacao: e.instalacao, arte: e.arte,
+    precoCalculado: null, total: null, unitario: null, ajustadoManualmente: false, descricao: '',
+    encaixe: null, avisos: [], sugestaoQtd: null,
+  }
+
+  // Item livre
+  if (e.produtoId === null) {
+    const q = e.quantidade ?? 1
+    base.descricao = e.descricaoLivre ?? ''
+    if (!(q > 0)) { base.avisos.push('Informe a quantidade'); return base }
+    if (e.precoManual === null) { base.avisos.push('Informe o valor'); return base }
+    base.total = e.precoManual
+    base.maoDeObra = e.precoManual
+    base.unitario = Math.round(e.precoManual / q)
+    base.ajustadoManualmente = true
+    return base
+  }
+
+  const p = cad.produtos.get(e.produtoId)
+  if (!p) { base.avisos.push(`Produto ${e.produtoId} não encontrado`); return base }
+  const qtd = e.quantidade
+  if (qtd === null || !(qtd > 0) || !Number.isFinite(qtd)) { base.avisos.push('Informe a quantidade'); return base }
+  const medidaOk = e.larguraCm !== null && e.alturaCm !== null && e.larguraCm > 0 && e.alturaCm > 0
+  const medida: Peca | null = medidaOk ? { l: e.larguraCm as number, a: e.alturaCm as number } : null
+
+  const n = nucleo(e, p, cad, qtd, medida)
+  const avisos = n.avisos
+  let invalido = false
+  if (p.pedeMedida && !medida) {
+    invalido = true
+    if (!avisos.includes('Informe largura e altura')) avisos.push('Informe largura e altura')
+  }
+  if (avisos.some((a) => a.includes('Não cabe'))) invalido = true
+
+  const folha = n.encaixe?.tipo === 'folha' ? (n.encaixe.resultado as EncaixeFolha) : null
+  const sugestaoQtd = folha && folha.folhas * folha.porFolha > qtd ? folha.folhas * folha.porFolha : null
+
+  const out: ItemCalculado = {
+    ...base, linhas: n.linhas, avisos, encaixe: n.encaixe, sugestaoQtd,
+    material: Math.round(n.materialBruto), maoDeObraPct: n.pct,
+    descricao: descricaoDe(p, qtd, medida, n.nomesAcab),
+  }
+  if (invalido) return out
+
+  // Faixas sem salto para baixo.
+  let totalFormula = n.totalFormula
+  if (n.deFaixa) {
+    const i = indiceFaixa(p, qtd)
+    const f = faixasOrdenadas(p)
+    const anteriorQtd = i > 0 ? f[i - 1].ateQtd : null
+    if (anteriorQtd !== null) totalFormula = Math.max(totalFormula, nucleo(e, p, cad, anteriorQtd, medida).totalFormula)
+  }
+  out.precoCalculado = totalFormula
+  const fixos = e.instalacao + e.arte
+  let total = totalFormula
+  if (e.precoManual !== null) {
+    total = e.precoManual
+    out.ajustadoManualmente = true
+  } else if (e.precoAlvo !== null) {
+    total = e.precoAlvo
+    if (n.materialBruto > 0) {
+      out.maoDeObraPct = Math.round(((e.precoAlvo - fixos) / n.materialBruto - 1) * 1000) / 10
+    } else {
+      avisos.push('Material zerado: não é possível calcular o % de mão de obra')
+      out.maoDeObraPct = 0
+    }
+  }
+  out.total = total
+  out.maoDeObra = (e.precoManual !== null ? totalFormula : total) - fixos - out.material
+  out.unitario = Math.round(total / qtd)
+  return out
+}
