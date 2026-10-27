@@ -4,7 +4,8 @@ import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { entradaPadrao } from '@shared/motor/orcamento'
 import {
-  formatarData, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir, telefoneWhatsapp, validadeAte,
+  formatarData, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir, ROTULO_STATUS, telefoneWhatsapp,
+  validadeAte,
 } from '@shared/orcamento'
 import type { Cliente, ConfigOrcamento, Diferenca, ItemOrcamento, Orcamento as OrcamentoDados } from '@shared/orcamento'
 import { useAviso } from '../aviso'
@@ -14,7 +15,6 @@ import { montarCadastro } from '../cadastro'
 import { AdicionarProduto } from '../componentes/AdicionarProduto'
 import { Dialogo } from '../ui'
 import { useLista } from '../useLista'
-import { ROTULO_STATUS } from './Orcamentos'
 
 interface Membro { id: number; nome: string; ativo: boolean }
 

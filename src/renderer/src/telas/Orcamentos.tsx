@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, Plus, Search } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData } from '@shared/orcamento'
+import { formatarData, ROTULO_STATUS } from '@shared/orcamento'
 import type { ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { Topo } from '../ui'
 import { useLista } from '../useLista'
-
-export const ROTULO_STATUS: Record<StatusOrcamento, string> = {
-  aguardando: 'Aguardando', producao: 'Em produção', entregue: 'Entregue', cancelado: 'Cancelado',
-}
 
 export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number) => void }): React.JSX.Element {
   const { chamar } = useAviso()

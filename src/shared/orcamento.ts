@@ -24,8 +24,15 @@ export interface Orcamento {
   /** Valor mínimo do pedido congelado ao salvar; ausente em orçamentos antigos (usa o da config). */
   valorMinimo?: Centavos
 }
-export interface ConfigOrcamento { proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string }
-export interface ItemListaOrcamento { id: number; os: number; data: string; clienteNome: string; atendente: string; status: StatusOrcamento; total: Centavos }
+export interface ConfigOrcamento {
+  proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string
+  diasParado: number; mensagemRetorno: string
+}
+export interface ItemListaOrcamento {
+  id: number; os: number; data: string; clienteId: number | null; clienteNome: string; telefone: string
+  atendente: string; status: StatusOrcamento; total: Centavos; resumoItens: string
+  ultimoEnvio: string | null; aprovadoEm: string | null; entregueEm: string | null; validadeDias: number
+}
 export interface Resumo extends Totais { lucro: Centavos; itensValidos: number }
 export interface Diferenca { chave: string; descricao: string; antes: Centavos | null; depois: Centavos | null }
 
@@ -127,4 +134,80 @@ export function recalcular(o: Orcamento, cad: Cadastro): { orcamento: Orcamento;
     return { ...i, calculado: novo, descricao: editou ? i.descricao : novo.descricao }
   })
   return { orcamento: { ...o, itens, valorMinimo: cad.config.valorMinimo }, diferencas }
+}
+
+export const ROTULO_STATUS: Record<StatusOrcamento, string> = {
+  aguardando: 'Aguardando', producao: 'Em produção', entregue: 'Entregue', cancelado: 'Cancelado',
+}
+
+const TRANSICOES: Record<StatusOrcamento, StatusOrcamento[]> = {
+  aguardando: ['producao', 'cancelado'],
+  producao: ['entregue', 'cancelado', 'aguardando'],
+  entregue: [],
+  cancelado: ['aguardando'],
+}
+export function podeMudarStatus(de: StatusOrcamento, para: StatusOrcamento): boolean {
+  return TRANSICOES[de].includes(para)
+}
+
+/** Data local AAAA-MM-DD de uma data pura ou de um ISO com hora. */
+function dataLocal(iso: string): string {
+  if (!iso.includes('T')) return iso
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
+}
+
+/** Dias de calendário entre duas datas locais (sem deriva de horário de verão). */
+export function diasEntre(deIso: string, ateIso: string): number {
+  const [a1, m1, d1] = partesData(dataLocal(deIso))
+  const [a2, m2, d2] = partesData(dataLocal(ateIso))
+  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86400000)
+}
+
+export function diasParado(o: ItemListaOrcamento, hoje: string): number | null {
+  return o.status === 'aguardando' ? diasEntre(o.ultimoEnvio ?? o.data, hoje) : null
+}
+
+export function estaParado(o: ItemListaOrcamento, hoje: string, cfg: ConfigOrcamento): boolean {
+  const d = diasParado(o, hoje)
+  return d !== null && d > cfg.diasParado
+}
+
+export function estaVencido(o: { data: string; validadeDias: number; status: StatusOrcamento }, hoje: string): boolean {
+  return o.status === 'aguardando' && diasEntre(o.data, hoje) > o.validadeDias
+}
+
+export function mensagemRetorno(modelo: string, o: ItemListaOrcamento): string {
+  const primeiro = o.clienteNome.trim().split(/\s+/)[0] || 'tudo bem'
+  return modelo
+    .replace(/\{cliente\}/g, primeiro).replace(/\{os\}/g, String(o.os)).replace(/\{total\}/g, formatarReais(o.total))
+}
+
+export interface NumerosInicio {
+  aguardando: number; valorAguardando: Centavos; parados: number; valorParados: Centavos
+  producao: number; aprovadosMes: number; taxaFechamentoMes: number
+}
+export function numerosInicio(lista: ItemListaOrcamento[], hoje: string, cfg: ConfigOrcamento): NumerosInicio {
+  const mes = hoje.slice(0, 7)
+  const aguardando = lista.filter((o) => o.status === 'aguardando')
+  const parados = aguardando.filter((o) => estaParado(o, hoje, cfg))
+  const soma = (xs: ItemListaOrcamento[]): Centavos => xs.reduce((s, o) => s + o.total, 0)
+  const aprovadosMes = lista.filter((o) => o.aprovadoEm !== null && dataLocal(o.aprovadoEm).slice(0, 7) === mes).length
+  const criados = lista.filter((o) => o.status !== 'cancelado' && o.data.slice(0, 7) === mes).length
+  return {
+    aguardando: aguardando.length, valorAguardando: soma(aguardando), parados: parados.length, valorParados: soma(parados),
+    producao: lista.filter((o) => o.status === 'producao').length, aprovadosMes,
+    taxaFechamentoMes: criados === 0 ? 0 : Math.round((aprovadosMes / criados) * 100),
+  }
+}
+
+export interface NumerosCliente { orcado: Centavos; aprovado: Centavos; fechados: number; total: number; ultimoPedido: string | null }
+export function numerosCliente(lista: ItemListaOrcamento[]): NumerosCliente {
+  const ativos = lista.filter((o) => o.status !== 'cancelado')
+  const fechados = ativos.filter((o) => o.status === 'producao' || o.status === 'entregue')
+  const datas = lista.filter((o) => o.aprovadoEm !== null).map((o) => dataLocal(o.aprovadoEm as string)).sort()
+  return {
+    orcado: ativos.reduce((s, o) => s + o.total, 0), aprovado: fechados.reduce((s, o) => s + o.total, 0),
+    fechados: fechados.length, total: ativos.length, ultimoPedido: datas.length === 0 ? null : datas[datas.length - 1],
+  }
 }

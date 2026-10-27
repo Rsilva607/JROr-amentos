@@ -2093,6 +2093,8 @@
       "Cartão de crédito"
     ],
     "modeloPrazo": "{dias} dias úteis após a confirmação do sinal",
-    "mensagemWhatsapp": "Olá, {cliente}! Segue o orçamento nº {os} da JR Comunicação Visual, no valor de {total}. O PDF vai em anexo. Qualquer dúvida, estou à disposição."
+    "mensagemWhatsapp": "Olá, {cliente}! Segue o orçamento nº {os} da JR Comunicação Visual, no valor de {total}. O PDF vai em anexo. Qualquer dúvida, estou à disposição.",
+    "diasParado": 3,
+    "mensagemRetorno": "Olá, {cliente}! Tudo bem? Passando para saber se ficou alguma dúvida sobre o orçamento nº {os}, no valor de {total}. Posso ajudar a fechar o pedido?"
   }
 }

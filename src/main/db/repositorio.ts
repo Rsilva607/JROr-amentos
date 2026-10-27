@@ -5,6 +5,7 @@ import type {
 import { normalizarBusca } from '@shared/dinheiro'
 import { resumir } from '@shared/orcamento'
 import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento } from '@shared/orcamento'
+import seedPadrao from '../../../seed/cadastro-inicial.json'
 import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
 
 export interface Categoria extends SeedCategoria { id: number; ativo: boolean }
@@ -486,7 +487,12 @@ export class Repositorio {
   lerConfigOrcamento(): ConfigOrcamento {
     const c = this.lerChave<ConfigOrcamento>('configOrcamento')
     if (!c) throw new Error('Configuração de orçamento não encontrada')
-    return c
+    // bancos antigos podem não ter as chaves novas: completa com o padrão do seed
+    return {
+      ...c,
+      diasParado: c.diasParado ?? seedPadrao.configOrcamento.diasParado,
+      mensagemRetorno: c.mensagemRetorno ?? seedPadrao.configOrcamento.mensagemRetorno,
+    }
   }
 
   /** A numeração nunca volta: mantém o proximaOs gravado, a menos que o novo valor seja maior. */
@@ -550,11 +556,22 @@ export class Repositorio {
   }
 
   listarOrcamentos(): ItemListaOrcamento[] {
-    return (this.db.prepare('SELECT id, os, data, cliente_json, atendente, status, total FROM orcamento ORDER BY id DESC').all() as Linha[])
-      .map((r) => ({
-        id: r.id, os: r.os, data: r.data, clienteNome: (JSON.parse(r.cliente_json) as Cliente).nome,
-        atendente: r.atendente, status: r.status, total: r.total,
-      }))
+    const linhas = this.db.prepare(
+      'SELECT id, os, data, cliente_id, cliente_json, atendente, status, total, dados_json FROM orcamento ORDER BY id DESC',
+    ).all() as Linha[]
+    return linhas.map((r) => {
+      const cliente = JSON.parse(r.cliente_json) as Cliente
+      const dados = JSON.parse(r.dados_json) as { itens?: { descricao: string }[]; validadeDias?: number }
+      const itens = dados.itens ?? []
+      const resto = itens.length - 1
+      const resumoItens = itens.length === 0 ? '' : resto <= 0 ? itens[0].descricao : `${itens[0].descricao} + ${resto} ${resto === 1 ? 'item' : 'itens'}`
+      return {
+        id: r.id, os: r.os, data: r.data, clienteId: r.cliente_id ?? null, clienteNome: cliente.nome, telefone: cliente.telefone ?? '',
+        atendente: r.atendente, status: r.status, total: r.total, resumoItens,
+        // Task 2 passa a ler as colunas reais
+        ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: dados.validadeDias ?? 30,
+      }
+    })
   }
 
   duplicarOrcamento(id: number): number {

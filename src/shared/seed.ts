@@ -6,7 +6,10 @@ export interface SeedPrecoFornecedor { materialId: number; fornecedorId: number;
 export interface SeedEmpresa {
   nome: string; cnpj: string; whatsapp: string; email: string; endereco: string; pix: string; titularPix: string
 }
-export interface ConfigOrcamentoSeed { proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string }
+export interface ConfigOrcamentoSeed {
+  proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string
+  diasParado: number; mensagemRetorno: string
+}
 export interface SeedJson {
   config: { valorMinimo: number; passoArredondamento: number }
   categorias: SeedCategoria[]
