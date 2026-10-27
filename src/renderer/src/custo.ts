@@ -1,5 +1,5 @@
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import type { Material, TipoMaterial } from '@shared/motor/tipos'
+import type { Material, Produto, TipoMaterial } from '@shared/motor/tipos'
 
 export const NOMES_TIPO: Record<TipoMaterial, string> = {
   bobina: 'Bobina', chapa: 'Chapa', folha: 'Folha', barra: 'Barra', unidade: 'Unidade', area: 'Por m²', lote: 'Lote',
@@ -52,4 +52,27 @@ export function dataBr(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+}
+
+/** Prévia curta do custo do material do 1º componente do produto ("R$ 26,00/m²", "1.000 un: R$ 55,00"); "—" se não houver. */
+export function custoBase(produto: Pick<Produto, 'componentes'>, materiais: Material[]): string {
+  const comp = produto.componentes[0]
+  const m = comp ? materiais.find((x) => x.id === comp.materialId) : undefined
+  if (!m) return '—'
+  if (m.tipo === 'lote') {
+    const menor = [...m.lotes].filter((l) => positivo(l.quantidade)).sort((a, b) => a.quantidade - b.quantidade)[0]
+    return menor ? `${formatarNumero(menor.quantidade, 0)} un: ${formatarReais(menor.custo)}` : '—'
+  }
+  if (!positivo(m.qtdCompra) || !Number.isFinite(m.custoCompra)) return '—'
+  const unit = m.custoCompra / m.qtdCompra
+  switch (m.tipo) {
+    case 'bobina': return `${formatarReais(unit * 100)}/m`
+    case 'area': return `${formatarReais(unit)}/m²`
+    case 'chapa':
+      return positivo(m.larguraCm) && positivo(m.alturaCm)
+        ? `${formatarReais(unit / ((m.larguraCm * m.alturaCm) / 10000))}/m²` : `${formatarReais(unit)}/chapa`
+    case 'folha': return `${formatarReais(unit)}/folha`
+    case 'barra': return `${formatarReais(unit)}/barra`
+    default: return `${formatarReais(unit)}/un`
+  }
 }

@@ -33,8 +33,8 @@ export function Topo({ titulo, children }: { titulo: string; children?: ReactNod
 /** Diálogos abertos, do mais antigo ao mais novo. */
 const pilhaDialogos: object[] = []
 
-export function Dialogo({ titulo, onFechar, children, rodape, estreito, sobre, larga }: {
-  titulo: string; onFechar: () => void; children: ReactNode; rodape?: ReactNode; estreito?: boolean; sobre?: boolean; larga?: boolean
+export function Dialogo({ titulo, onFechar, children, rodape, estreito, sobre, larga, classe }: {
+  titulo: string; onFechar: () => void; children: ReactNode; rodape?: ReactNode; estreito?: boolean; sobre?: boolean; larga?: boolean; classe?: string
 }): React.JSX.Element {
   const id = useId()
   const fecharRef = useRef(onFechar)
@@ -54,7 +54,7 @@ export function Dialogo({ titulo, onFechar, children, rodape, estreito, sobre, l
   }, [])
   return (
     <div className={`veu${sobre ? ' sobre' : ''}`}>
-      <div className={`modal${estreito ? ' estreito' : ''}${larga ? ' larga' : ''}`} role="dialog" aria-modal="true" aria-labelledby={id}>
+      <div className={`modal${estreito ? ' estreito' : ''}${larga ? ' larga' : ''}${classe ? ` ${classe}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className="cabm">
           <h2 id={id}>{titulo}</h2>
           <button type="button" className="fechar" aria-label="Fechar" onClick={onFechar}>×</button>
