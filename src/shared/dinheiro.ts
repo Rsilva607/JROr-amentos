@@ -21,7 +21,7 @@ export function formatarReais(c: Centavos): string {
 
 const NUMERO_VALIDO = /^-?(\d+\.?\d*|\.\d+)$/
 /** Ponto sem vírgula é milhar só neste padrão (ex.: "1.234", "12.345.678"). */
-const MILHAR_SEM_VIRGULA = /^\d{1,3}(\.\d{3})+$/
+const MILHAR_SEM_VIRGULA = /^[1-9]\d{0,2}(\.\d{3})+$/
 
 /**
  * Lê número digitado em pt-BR. Retorna null se vazio ou inválido.

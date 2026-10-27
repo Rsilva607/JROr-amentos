@@ -28,6 +28,14 @@ describe('formatarNumero', () => {
   })
 })
 
+describe('lerNumero com zero à esquerda e três casas', () => {
+  it('não trata 0.500 como milhar', () => {
+    expect(lerNumero('0.500')).toBe(0.5)
+    expect(lerNumero('0.250')).toBe(0.25)
+    expect(lerNumero('1.500')).toBe(1500)
+  })
+})
+
 describe('lerNumero', () => {
   it('lê formato brasileiro', () => {
     expect(lerNumero('1,5')).toBe(1.5)
