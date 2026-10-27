@@ -8,7 +8,7 @@ import type { ItemEntrada } from '../../src/shared/motor/item'
 import type { Produto } from '../../src/shared/motor/tipos'
 import { seedParaCadastro } from '../../src/shared/seed'
 import type { SeedJson } from '../../src/shared/seed'
-import { itemDoCalculo, orcamentoVazio } from '../../src/shared/orcamento'
+import { itemDoCalculo, orcamentoVazio, resumir } from '../../src/shared/orcamento'
 import type { Cliente, ItemListaOrcamento, ItemOrcamento, Orcamento } from '../../src/shared/orcamento'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
 import Orcamento_ from '../../src/renderer/src/telas/Orcamento'
@@ -232,6 +232,96 @@ describe('tela de orçamento', () => {
     expect(texto).toContain('Erika')
     expect(texto).toContain('981')
     expect(texto).toMatch(/R\$\s250,00/)
+  })
+
+  test('WhatsApp com alterações não salvas salva antes e usa o total salvo', async () => {
+    instalarApi([salvo([cavalete()], { cliente: { ...cli, nome: 'Erika Vilhalva', telefone: '(67) 99812-4410' } })])
+    await montar(1)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s250,00/))
+    fireEvent.click(botao('Editar item'))
+    const q = (await screen.findByLabelText('Quantidade')) as HTMLInputElement
+    await waitFor(() => expect(q.value).toBe('1'))
+    fireEvent.change(q, { target: { value: '2' } })
+    await waitFor(() => expect(botao(/Salvar alterações/).disabled).toBe(false))
+    fireEvent.click(botao(/Salvar alterações/))
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s500,00/))
+    fireEvent.click(botao('WhatsApp'))
+    await waitFor(() => expect(zap).toHaveBeenCalledTimes(1))
+    expect(salvar).toHaveBeenCalledTimes(1)
+    expect(salvar.mock.invocationCallOrder[0]).toBeLessThan(zap.mock.invocationCallOrder[0])
+    const enviado = salvar.mock.calls[0][0] as Orcamento
+    expect(resumir(enviado, seed.config).total).toBe(50000)
+    expect(decodeURIComponent((zap.mock.calls[0][0] as string).split('?text=')[1])).toMatch(/R\$\s500,00/)
+  })
+
+  test('WhatsApp não abre se o salvamento falhar', async () => {
+    instalarApi([salvo([cavalete()], { cliente: { ...cli, nome: 'Erika', telefone: '(67) 99812-4410' } })])
+    await montar(1)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika V' } })
+    salvar.mockImplementation(async () => ({ ok: false, erro: 'falhou' }))
+    fireEvent.click(botao('WhatsApp'))
+    await waitFor(() => expect(salvar).toHaveBeenCalled())
+    expect(zap).not.toHaveBeenCalled()
+  })
+
+  test('WhatsApp sem itens recusa como o PDF', async () => {
+    instalarApi()
+    await montar(null)
+    fireEvent.change(campo('WhatsApp'), { target: { value: '(67) 99812-4410' } })
+    fireEvent.click(botao('WhatsApp'))
+    expect((await screen.findByRole('status')).textContent).toContain('Adicione pelo menos um item')
+    expect(zap).not.toHaveBeenCalled()
+    expect(salvar).not.toHaveBeenCalled()
+  })
+
+  test('item sem preço: PDF e WhatsApp recusam', async () => {
+    const ruim: ItemOrcamento = { ...cavalete(), calculado: { ...cavalete().calculado, total: null } }
+    instalarApi([salvo([ruim], { cliente: { ...cli, nome: 'Erika', telefone: '(67) 99812-4410' } })])
+    await montar(1)
+    fireEvent.click(botao('PDF do cliente'))
+    expect((await screen.findByRole('status')).textContent).toContain('Há itens sem preço — revise antes de enviar')
+    expect(pdf).not.toHaveBeenCalled()
+    fireEvent.click(botao('WhatsApp'))
+    await waitFor(() => expect(screen.getAllByText('Há itens sem preço — revise antes de enviar').length).toBeGreaterThan(0))
+    expect(zap).not.toHaveBeenCalled()
+    expect(salvar).not.toHaveBeenCalled()
+  })
+
+  test('orçamento novo congela o valor mínimo da config ao salvar', async () => {
+    instalarApi()
+    await montar(null)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+    expect((salvar.mock.calls[0][0] as Orcamento).valorMinimo).toBe(seed.config.valorMinimo)
+  })
+
+  test('recalcular: item que ficou sem preço é listado e não é aplicado', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s250,00/))
+    ;(window.api as unknown as { listarProdutos: unknown }).listarProdutos = vi.fn(async () => ({ ok: true, valor: [] }))
+    fireEvent.click(botao('Recalcular com custos atuais'))
+    const dlg = await screen.findByRole('dialog', { name: /Recalcular/ })
+    expect(dlg.textContent).toContain('não foi possível recalcular')
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(txt('total')).toMatch(/R\$\s250,00/)
+    expect(linhasItens().length).toBe(1)
+  })
+
+  test('aplicar o recálculo atualiza o valor mínimo congelado', async () => {
+    instalarApi([salvo([cavalete()], { valorMinimo: 1 })])
+    await montar(1)
+    materiais = (JSON.parse(JSON.stringify(seed.materiais)) as { nome: string; custoCompra: number }[]).map((m) => (m.nome === 'Lona brilho' ? { ...m, custoCompra: 3500 } : m))
+    ;(window.api as unknown as { lerConfig: unknown }).lerConfig = vi.fn(async () => ({ ok: true, valor: { ...seed.config, valorMinimo: 7777 } }))
+    fireEvent.click(botao('Recalcular com custos atuais'))
+    const dlg = await screen.findByRole('dialog', { name: /Recalcular/ })
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+    expect((salvar.mock.calls[0][0] as Orcamento).valorMinimo).toBe(7777)
   })
 
   test('F2 abre a janela de adicionar; Ctrl+S salva', async () => {

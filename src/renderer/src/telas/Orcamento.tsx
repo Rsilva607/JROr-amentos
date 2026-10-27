@@ -100,7 +100,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
   const [editar, setEditar] = useState<ItemOrcamento | null>(null)
   const [maisDados, setMaisDados] = useState(false)
   const [tipoDesc, setTipoDesc] = useState<'reais' | 'pct'>('reais')
-  const [diferencas, setDiferencas] = useState<{ lista: Diferenca[]; itens: ItemOrcamento[] } | null>(null)
+  const [diferencas, setDiferencas] = useState<{ lista: Diferenca[]; itens: ItemOrcamento[]; valorMinimo: number | undefined } | null>(null)
 
   // cliente: busca com atraso
   const [termo, setTermo] = useState('')
@@ -116,7 +116,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
       if (!vivo || !c || !co || !eq) return
       setConfig(c); setCfg(co); setEquipe(eq)
       if (id === null) {
-        const v = orcamentoVazio(co, atendenteInicial(eq), hoje())
+        const v = { ...orcamentoVazio(co, atendenteInicial(eq), hoje()), valorMinimo: c.valorMinimo }
         prazoEditado.current = false; entradaEditada.current = false
         setO(v); setSnap(JSON.stringify(v))
       } else {
@@ -229,13 +229,23 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
   const salvarRef = useRef(salvar)
   salvarRef.current = salvar
 
+  /** Recusa o envio (PDF/WhatsApp) quando o orçamento não está pronto; devolve true se recusou. */
+  function recusaEnvio(atual: OrcamentoDados): boolean {
+    if (atual.itens.length === 0) { informar('Adicione pelo menos um item'); return true }
+    if (atual.itens.some((i) => i.calculado.total === null)) { informar('Há itens sem preço — revise antes de enviar'); return true }
+    return false
+  }
+  /** Novo ou com alterações: grava antes de gerar PDF/mensagem, para tudo sair com o total salvo. */
+  async function salvarSeNecessario(atual: OrcamentoDados): Promise<boolean> {
+    if (atual.id === null || JSON.stringify(atual) !== snap) return salvar()
+    return true
+  }
+
   async function gerarPdf(): Promise<void> {
     const atual = oRef.current
     if (!atual) return
-    if (atual.itens.length === 0) { informar('Adicione pelo menos um item'); return }
-    if (atual.id === null || JSON.stringify(atual) !== snap) {
-      if (!(await salvar())) return
-    }
+    if (recusaEnvio(atual)) return
+    if (!(await salvarSeNecessario(atual))) return
     const orcId = oRef.current?.id
     if (orcId === null || orcId === undefined) return
     const caminho = await chamar(window.sistema.salvarPdfCliente(orcId))
@@ -246,8 +256,9 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
   async function enviarWhatsapp(): Promise<void> {
     const atual = oRef.current
     if (!atual || !cfg || !config) return
+    if (recusaEnvio(atual)) return
     if (telefoneWhatsapp(atual.cliente.telefone) === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
-    if (atual.id === null && !(await salvar())) return
+    if (!(await salvarSeNecessario(atual))) return
     const final = oRef.current
     if (!final) return
     const url = linkWhatsapp(final.cliente.telefone, mensagemWhatsapp(cfg.mensagemWhatsapp, final, resumir(final, config).total))
@@ -265,12 +276,13 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
     if (!ms || !as || !ps || !c) return
     const r = recalcular(atual, montarCadastro(ms, as, ps, c))
     if (r.diferencas.length === 0) { informar('Nenhum preço mudou'); return }
-    setDiferencas({ lista: r.diferencas, itens: r.orcamento.itens })
+    setDiferencas({ lista: r.diferencas, itens: r.orcamento.itens, valorMinimo: r.orcamento.valorMinimo })
   }
   function aplicarRecalculo(): void {
     if (!diferencas) return
     const novos = diferencas.itens
-    mudarItens((atuais) => atuais.map((i) => novos.find((n) => n.chave === i.chave) ?? i))
+    const minimo = diferencas.valorMinimo
+    setO((p) => (p ? { ...comDerivados({ ...p, itens: p.itens.map((i) => novos.find((n) => n.chave === i.chave) ?? i) }), valorMinimo: minimo } : p))
     setDiferencas(null)
   }
 
@@ -496,7 +508,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
                 <tr key={d.chave}>
                   <td>{d.descricao}</td>
                   <td className="n">{d.antes === null ? '—' : formatarReais(d.antes)}</td>
-                  <td className="n"><b>{d.depois === null ? '—' : formatarReais(d.depois)}</b></td>
+                  <td className="n">{d.depois === null ? <span>não foi possível recalcular</span> : <b>{formatarReais(d.depois)}</b>}</td>
                 </tr>
               ))}
             </tbody>
