@@ -62,6 +62,7 @@ describe('calcularItem', () => {
   it('precoManual', () => {
     const r = calcularItem({ ...pl, precoManual: 7000 }, cad)
     expect(r.total).toBe(7000); expect(r.ajustadoManualmente).toBe(true); expect(r.precoCalculado).toBe(6000)
+    expect(r.maoDeObra).toBe(7000 - 1789); expect(r.maoDeObraPct).toBeCloseTo(291.3, 1)
   })
   it('instalação soma ao total', () => {
     const a: ItemEntrada = { ...base, produtoId: ADESIVO, quantidade: 1, larguraCm: 50, alturaCm: 30 }

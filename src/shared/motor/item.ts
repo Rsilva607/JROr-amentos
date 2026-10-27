@@ -164,20 +164,19 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
   out.precoCalculado = totalFormula
   const fixos = e.instalacao + e.arte
   let total = totalFormula
-  if (e.precoManual !== null) {
-    total = e.precoManual
-    out.ajustadoManualmente = true
-  } else if (e.precoAlvo !== null) {
-    total = e.precoAlvo
+  const alvo = e.precoManual ?? e.precoAlvo
+  if (e.precoManual !== null) out.ajustadoManualmente = true
+  if (alvo !== null) {
+    total = alvo
     if (n.materialBruto > 0) {
-      out.maoDeObraPct = Math.round(((e.precoAlvo - fixos) / n.materialBruto - 1) * 1000) / 10
+      out.maoDeObraPct = Math.round(((alvo - fixos) / n.materialBruto - 1) * 1000) / 10
     } else {
-      avisos.push('Material zerado: não é possível calcular o % de mão de obra')
+      avisos.push("Material zerado: não é possível calcular o % de mão de obra")
       out.maoDeObraPct = 0
     }
   }
   out.total = total
-  out.maoDeObra = (e.precoManual !== null ? totalFormula : total) - fixos - out.material
+  out.maoDeObra = total - fixos - out.material
   out.unitario = Math.round(total / qtd)
   return out
 }
