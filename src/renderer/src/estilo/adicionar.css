@@ -17,7 +17,7 @@
 .adc-lista { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--borda); }
 .adc-busca { position: relative; margin: 14px 14px 8px; }
 .adc-busca svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--texto3); stroke-width: 2; }
-.adc-busca input { border: 1.5px solid var(--texto); border-radius: 8px; padding: 9px 12px 9px 36px; min-height: 40px; }
+.adc-busca input[type=search], .adc-busca input[type=text] { border: 1.5px solid var(--texto); border-radius: 8px; padding: 9px 12px 9px 36px; min-height: 40px; }
 .adc-rolagem { flex: 1; overflow: auto; min-height: 0; }
 .adc-lista table { font-size: 13px; }
 .adc-lista td { padding: 9px 12px; }

@@ -4,7 +4,7 @@
 .sim-rolagem { overflow: auto; min-height: 120px; }
 .busca-ico { position: relative; flex: 1; }
 .busca-ico svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--texto3); stroke-width: 1.9; }
-.busca-ico input { padding-left: 34px; }
+.busca-ico input[type=search], .busca-ico input[type=text] { padding-left: 34px; }
 .sim-lista tr.sel td { background: var(--sup); font-weight: 600; }
 .sim-lista tr.dest td:first-child { box-shadow: inset 3px 0 0 var(--texto); }
 .sim-lista td.sub-cel { color: var(--texto2); font-size: 12.5px; }
