@@ -141,3 +141,44 @@ describe('orçamento no banco', () => {
     expect(() => repo.lerOrcamento(9999)).toThrow(/Orçamento não encontrado/)
   })
 })
+
+describe('OS nunca volta para trás', () => {
+  test('config antiga não faz a OS regredir; subir proximaOs vale', () => {
+    const a = repo.salvarOrcamento(novo(repo))
+    const antiga = { ...repo.lerConfigOrcamento(), proximaOs: 1 }
+    repo.salvarConfigOrcamento({ ...antiga, validadeDias: 45 })
+    expect(repo.lerConfigOrcamento().proximaOs).toBe(a.os + 1)
+    expect(repo.lerConfigOrcamento().validadeDias).toBe(45)
+    expect(repo.salvarOrcamento(novo(repo)).os).toBe(a.os + 1)
+    repo.salvarConfigOrcamento({ ...repo.lerConfigOrcamento(), proximaOs: 2000 })
+    expect(repo.salvarOrcamento(novo(repo)).os).toBe(2000)
+  })
+
+  test('contador defasado no banco ainda usa a próxima OS livre', () => {
+    const a = repo.salvarOrcamento(novo(repo))
+    db.prepare("UPDATE config SET valor = ? WHERE chave = 'configOrcamento'")
+      .run(JSON.stringify({ ...repo.lerConfigOrcamento(), proximaOs: 1 }))
+    const b = repo.salvarOrcamento(novo(repo))
+    expect(b.os).toBe(a.os + 1)
+    expect(repo.lerConfigOrcamento().proximaOs).toBe(a.os + 2)
+  })
+
+  test('cliente sem nome: cliente_id nulo e snapshot com id null', () => {
+    const o = novo(repo, '  ')
+    o.cliente.id = 77
+    const { id } = repo.salvarOrcamento(o)
+    expect(repo.lerOrcamento(id).cliente.id).toBeNull()
+    expect((db.prepare('SELECT cliente_id FROM orcamento WHERE id = ?').get(id) as { cliente_id: number | null }).cliente_id).toBeNull()
+  })
+
+  test('ida e volta completa', () => {
+    const o = {
+      ...novo(repo), desconto: { tipo: 'pct', valor: 10 } as Orcamento['desconto'], pagamento: ['PIX', 'Dinheiro'],
+      anexo: 'C:/arq/briefing.pdf', prazo: '5 dias úteis', entradaPct: 30, validadeDias: 15, observacoes: 'Obs\nlinha 2',
+      aplicarMinimo: false, status: 'producao' as const,
+    }
+    const { id } = repo.salvarOrcamento(o)
+    const l = repo.lerOrcamento(id)
+    expect(l).toEqual({ ...o, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
+  })
+})

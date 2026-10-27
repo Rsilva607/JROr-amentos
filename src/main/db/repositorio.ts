@@ -489,7 +489,13 @@ export class Repositorio {
     return c
   }
 
-  salvarConfigOrcamento(c: ConfigOrcamento): void { this.escrever(() => this.gravarChave('configOrcamento', c))() }
+  /** A numeração nunca volta: mantém o proximaOs gravado, a menos que o novo valor seja maior. */
+  salvarConfigOrcamento(c: ConfigOrcamento): void {
+    this.escrever(() => {
+      const atual = this.lerChave<ConfigOrcamento>('configOrcamento')
+      this.gravarChave('configOrcamento', { ...c, proximaOs: Math.max(c.proximaOs, atual?.proximaOs ?? 0) })
+    })()
+  }
 
   /** Grava a configuração inicial se o banco ainda não tiver (bancos da Etapa 1). */
   garantirConfigOrcamento(inicial: ConfigOrcamento): void {
@@ -501,7 +507,7 @@ export class Repositorio {
     return this.escrever((): { id: number; os: number; versao: number } => {
       const agora = new Date().toISOString()
       const cliente: Cliente = { ...o.cliente }
-      if (cliente.nome.trim() !== '') cliente.id = this.gravarCliente(cliente)
+      cliente.id = cliente.nome.trim() !== '' ? this.gravarCliente(cliente) : null
       const dados = JSON.stringify({
         itens: o.itens, desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct,
         prazo: o.prazo, validadeDias: o.validadeDias, pagamento: o.pagamento, observacoes: o.observacoes, anexo: o.anexo,
@@ -510,7 +516,8 @@ export class Repositorio {
       const clienteJson = JSON.stringify(cliente)
       if (o.id === null) {
         const cfg = this.lerConfigOrcamento()
-        const os = cfg.proximaOs
+        const livre = (this.db.prepare('SELECT COALESCE(MAX(os), 0) + 1 AS n FROM orcamento').get() as { n: number }).n
+        const os = Math.max(cfg.proximaOs, livre)
         this.gravarChave('configOrcamento', { ...cfg, proximaOs: os + 1 })
         const id = Number(this.db.prepare(
           `INSERT INTO orcamento (os, data, cliente_id, cliente_json, atendente, status, dados_json, total, versao, criado_em, atualizado_em)
