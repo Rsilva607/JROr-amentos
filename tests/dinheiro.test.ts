@@ -38,6 +38,13 @@ describe('lerNumero', () => {
   it('lê sem vírgula como número simples', () => {
     expect(lerNumero('1234')).toBe(1234)
   })
+  it('ponto sem vírgula é milhar só no padrão de grupos de 3 dígitos', () => {
+    expect(lerNumero('1.234')).toBe(1234)
+    expect(lerNumero('1.500')).toBe(1500)
+    expect(lerNumero('12.345.678')).toBe(12345678)
+    expect(lerNumero('1.5')).toBe(1.5)
+    expect(lerNumero('0.25')).toBe(0.25)
+  })
   it('aceita vírgula final', () => {
     expect(lerNumero('1,')).toBe(1)
   })

@@ -20,6 +20,8 @@ export function formatarReais(c: Centavos): string {
 }
 
 const NUMERO_VALIDO = /^-?(\d+\.?\d*|\.\d+)$/
+/** Ponto sem vírgula é milhar só neste padrão (ex.: "1.234", "12.345.678"). */
+const MILHAR_SEM_VIRGULA = /^\d{1,3}(\.\d{3})+$/
 
 /**
  * Lê número digitado em pt-BR. Retorna null se vazio ou inválido.
@@ -30,6 +32,7 @@ export function lerNumero(texto: string): number | null {
   let t = texto.replace(/R\$/g, '').replace(/\s+/g, '')
   if (t === '') return null
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
+  else if (MILHAR_SEM_VIRGULA.test(t)) t = t.replace(/\./g, '')
   if (!NUMERO_VALIDO.test(t)) return null
   const n = Number(t)
   return Number.isFinite(n) ? n : null
