@@ -163,7 +163,7 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
               {TIPOS.map((t) => <option key={t} value={t}>{NOMES_TIPO[t]}</option>)}
             </select>
           </div>
-          {r.tipo !== 'lote' && <CampoMedida rotulo="Perda (%)" sufixo="%" valor={r.perda} onChange={(v) => set({ perda: v })} />}
+          {r.tipo === 'bobina' && <CampoMedida rotulo="Perda (%)" sufixo="%" valor={r.perda} onChange={(v) => set({ perda: v })} />}
         </div>
 
         {r.tipo === 'bobina' && (

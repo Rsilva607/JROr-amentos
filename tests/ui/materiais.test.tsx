@@ -58,3 +58,18 @@ describe('Esc nos diálogos', () => {
     expect(screen.queryByText('Editar material')).toBeNull()
   })
 })
+
+describe('campo Perda (%)', () => {
+  test('só aparece para bobina', async () => {
+    instalarApi()
+    montar()
+    fireEvent.click(await screen.findByText('Lona brilho'))
+    const tipo = await screen.findByLabelText('Como é comprado')
+    fireEvent.change(tipo, { target: { value: 'chapa' } })
+    expect(screen.queryByText(/Perda/)).toBeNull()
+    fireEvent.change(tipo, { target: { value: 'bobina' } })
+    expect(screen.getByText(/Perda/)).toBeTruthy()
+    fireEvent.change(tipo, { target: { value: 'area' } })
+    expect(screen.queryByText(/Perda/)).toBeNull()
+  })
+})
