@@ -6,6 +6,7 @@ import type { ItemEntrada } from '@shared/motor/item'
 import { calcularTotais } from '@shared/motor/orcamento'
 import { seedParaCadastro } from '@shared/seed'
 import type { SeedJson } from '@shared/seed'
+import { GABARITOS } from './fixtures/gabaritos'
 
 const json = JSON.parse(readFileSync(resolve(__dirname, '../seed/cadastro-inicial.json'), 'utf-8')) as SeedJson
 const cad = seedParaCadastro(json)
@@ -23,17 +24,9 @@ const g = (nome: string, e: Partial<ItemEntrada>) => calcularItem({ ...vazio, pr
 const opc = { desconto: null, aplicarMinimo: true, entradaPct: 70 }
 
 describe('gabaritos (spec seção 6)', () => {
-  test('1 cartão 4x0 1000', () => expect(g('Cartão 4x0', { quantidade: 1000, loteQtd: 1000 })).toBe(12000))
-  test('2 cartão 4x4 1000', () => expect(g('Cartão 4x4', { quantidade: 1000, loteQtd: 1000 })).toBe(13000))
-  test('3 camiseta MC 38', () => expect(g('Camiseta sublimação manga curta', { quantidade: 38 })).toBe(190000))
-  test('4 camiseta ML 9', () => expect(g('Camiseta sublimação manga longa', { quantidade: 9 })).toBe(58500))
+  for (const t of GABARITOS) test(t.nome, () => expect(g(t.produto, t.entrada)).toBe(t.total))
   test('5 totais camisetas', () =>
     expect(calcularTotais([190000, 58500], opc, cad.config)).toMatchObject({ entrada: 173950, restante: 74550 }))
-  test('6 placa PVC 60x40', () => expect(g('Placa PVC + adesivo impresso', { quantidade: 1, larguraCm: 60, alturaCm: 40 })).toBe(6000))
-  test('7 cavalete 70x100', () => expect(g('Cavalete', { quantidade: 1, larguraCm: 70, alturaCm: 100 })).toBe(25000))
-  test('8 cartão Canon 100', () => expect(g('Cartão de visita (Canon)', { quantidade: 100, larguraCm: 9, alturaCm: 5 })).toBe(8000))
-  test('9 adesivo contorno 50', () =>
-    expect(g('Adesivo com corte de contorno (Canon)', { quantidade: 50, larguraCm: 6, alturaCm: 6 })).toBe(6000))
   test('10 mínimo aplicado', () => {
     const t = calcularTotais([2000], opc, cad.config)
     expect(t.total).toBe(5000); expect(t.minimoAplicado).toBe(true)
