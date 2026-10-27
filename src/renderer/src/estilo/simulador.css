@@ -36,4 +36,4 @@
 .detalhe-custo tfoot tr.tot td { font-weight: 600; }
 .detalhe-custo td, .detalhe-custo th { padding: 7px 8px; }
 .mo-linha { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.mo-linha .campo { width: 150px; }
+.mo-linha .campo { width: 175px; }

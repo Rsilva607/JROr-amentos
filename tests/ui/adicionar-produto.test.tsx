@@ -172,7 +172,10 @@ describe('janela adicionar produto', () => {
     expect(screen.getAllByText('Placa PVC + adesivo impresso').length).toBeGreaterThan(0)
     fireEvent.change(campo('Quantidade'), { target: { value: '5' } })
     await waitFor(() => expect(preco()).not.toMatch(/R\$\s240,00/))
-    fireEvent.click(botaoAdicionar())
+    expect(screen.queryByRole('button', { name: /Adicionar ao orçamento/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }))
+    expect(outro.onAdicionar).toHaveBeenCalledTimes(1)
+    expect(outro.onFechar).toHaveBeenCalledTimes(1)
     const editado = outro.onAdicionar.mock.calls[0][0] as ItemOrcamento
     expect(editado.chave).toBe(original.chave)
     expect(editado.ocultarUnitario).toBe(true)

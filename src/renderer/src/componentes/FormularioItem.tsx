@@ -107,12 +107,12 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
         </div>
       )}
 
-      <div className="grade2">
+      <div className="grade2 fi-arte">
         <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: v ?? 0 })} />
         {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: v ?? 0 })} />}
       </div>
 
-      <div className="campo">
+      <div className="campo fi-mo">
         <div className="mo-linha">
           <div className="seg" role="group" aria-label="Como definir o preço">
             <button type="button" aria-pressed={!modoAlvo} onClick={() => trocarModo(false)}>Mão de obra %</button>

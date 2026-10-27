@@ -126,7 +126,8 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
     onAdicionar(editar
       ? { ...novo, chave: editar.chave, ocultarUnitario: editar.ocultarUnitario, descricao: editouDescricao ? editar.descricao : novo.descricao }
       : novo)
-    // volta para a busca, pronto para o próximo produto
+    // editar é uma operação de um item só: fecha; novo continua aberto e volta para a busca
+    if (editar) { onFechar(); return }
     setProduto(null); setValor(null); setModo('produto'); setResultado(null); setBusca('')
     setAvulso({ descricao: '', quantidade: 1, total: null })
     campoBusca.current?.focus()
@@ -248,7 +249,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
                 </div>
               )}
             <button type="button" className="btn prim adc-add" disabled={!podeAdicionar} onClick={adicionar}>
-              Adicionar ao orçamento <span className="kbd">Enter</span>
+              {editar ? 'Salvar alterações' : 'Adicionar ao orçamento'} <span className="kbd">Enter</span>
             </button>
             {motivo && !podeAdicionar && <div className="adc-motivo" role="note">{motivo}</div>}
           </div>
