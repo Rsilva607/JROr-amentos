@@ -218,14 +218,22 @@ export class Repositorio {
   salvarPreco(p: PrecoMaterial): number {
     return this.escrever((): number => {
       let id = p.id
+      let jaPadrao = false
       if (id) {
+        const antes = this.db.prepare('SELECT custo_compra, qtd_compra, padrao FROM material_preco WHERE id = ?').get(id) as Linha | undefined
         this.db.prepare('UPDATE material_preco SET fornecedor_id = ?, custo_compra = ?, qtd_compra = ? WHERE id = ?')
           .run(p.fornecedorId, p.custoCompra, p.qtdCompra, id)
+        if (antes?.padrao) {
+          jaPadrao = true
+          const u0 = antes.custo_compra / antes.qtd_compra
+          const u1 = p.custoCompra / p.qtdCompra
+          if (u0 !== u1) this.registrarHistorico(p.materialId, u0, u1, p.qtdCompra)
+        }
       } else {
         id = Number(this.db.prepare('INSERT INTO material_preco (material_id, fornecedor_id, custo_compra, qtd_compra, padrao) VALUES (?,?,?,?,0)')
           .run(p.materialId, p.fornecedorId, p.custoCompra, p.qtdCompra).lastInsertRowid)
       }
-      if (p.padrao) this.tornarPadrao(id)
+      if (p.padrao && !jaPadrao) this.tornarPadrao(id)
       return id
     })()
   }
@@ -368,6 +376,11 @@ export class Repositorio {
   salvarCategoria(c: Categoria): number {
     return this.escrever((): number => {
       if (c.id) {
+        const velha = this.db.prepare('SELECT nome FROM categoria WHERE id = ?').get(c.id) as { nome: string } | undefined
+        if (velha && velha.nome !== c.nome) {
+          this.db.prepare('UPDATE material SET categoria = ? WHERE categoria = ?').run(c.nome, velha.nome)
+          this.db.prepare('UPDATE produto SET categoria = ? WHERE categoria = ?').run(c.nome, velha.nome)
+        }
         this.db.prepare(
           `INSERT INTO categoria (id, nome, icone, ordem, ativo) VALUES (?,?,?,?,?)
            ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, icone=excluded.icone, ordem=excluded.ordem, ativo=excluded.ativo`)

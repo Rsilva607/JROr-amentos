@@ -188,6 +188,28 @@ describe('banco', () => {
     expect(mat(repo.carregarCadastro(), 'Lona brilho').custoCompra).toBe(2900)
   })
 
+  test('salvarPreco no preço padrão grava histórico', () => {
+    const lona = mat(repo.carregarCadastro(), 'Lona brilho')
+    const padrao = repo.listarPrecos(lona.id).find((p) => p.padrao)!
+    repo.salvarPreco({ ...padrao, custoCompra: 3300 })
+    const h = repo.historicoMaterial(lona.id)
+    expect(h).toHaveLength(1)
+    expect(h[0]).toMatchObject({ custoAntigo: 3100, custoNovo: 3300 })
+    expect(mat(repo.carregarCadastro(), 'Lona brilho').custoCompra).toBe(3300)
+  })
+
+  test('renomear categoria acompanha materiais e produtos', () => {
+    const cat = repo.listarCategorias().find((c) => c.nome === 'Adesivos')!
+    const cad0 = repo.carregarCadastro()
+    const prods = [...cad0.produtos.values()].filter((p) => p.categoria === 'Adesivos').length
+    repo.salvarCategoria({ ...cat, nome: 'Adesivos vinil' })
+    const cad1 = repo.carregarCadastro()
+    expect(mat(cad1, 'Adesivo brilho').categoria).toBe('Adesivos vinil')
+    expect([...cad1.produtos.values()].filter((p) => p.categoria === 'Adesivos vinil')).toHaveLength(prods)
+    expect([...cad1.materiais.values()].some((m) => m.categoria === 'Adesivos')).toBe(false)
+    expect(repo.reajustarCategoria('Adesivos vinil', 8)).toBeGreaterThan(0)
+  })
+
   test('config, empresa, equipe e categorias', () => {
     expect(repo.lerConfig()).toEqual(json.config)
     repo.salvarConfig({ valorMinimo: 6000, passoArredondamento: 50 })
