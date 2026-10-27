@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircle, Plus } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import {
@@ -7,6 +7,7 @@ import {
 import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
 import { atendenteLembrado } from '../atendente'
 import { useAviso } from '../aviso'
+import { Dialogo } from '../ui'
 
 const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
@@ -22,13 +23,15 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   const [lista, setLista] = useState<ItemListaOrcamento[]>([])
   const [cfg, setCfg] = useState<ConfigOrcamento | null>(null)
   const [carregado, setCarregado] = useState(false)
+  const [entregando, setEntregando] = useState<ItemListaOrcamento | null>(null)
+  const ocupado = useRef(false)
   const hoje = hojeLocal()
 
   const carregar = useCallback(async () => {
     const [l, c] = [await chamar(window.api.listarOrcamentos()), await chamar(window.api.lerConfigOrcamento())]
     if (l) setLista(l)
     if (c) setCfg(c)
-    setCarregado(true)
+    if (l && c) setCarregado(true)
   }, [chamar])
   useEffect(() => { void carregar() }, [carregar])
 
@@ -43,7 +46,11 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   )
 
   async function chamarCliente(o: ItemListaOrcamento): Promise<void> {
-    if (!cfg) return
+    if (!cfg || ocupado.current) return
+    ocupado.current = true
+    try { await chamarWhatsapp(o, cfg) } finally { ocupado.current = false }
+  }
+  async function chamarWhatsapp(o: ItemListaOrcamento, cfg: ConfigOrcamento): Promise<void> {
     const url = linkWhatsapp(o.telefone, mensagemRetorno(cfg.mensagemRetorno, o))
     if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
     if (!(await tentar(window.sistema.abrirWhatsapp(url)))) return
@@ -53,8 +60,12 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   }
   async function entregar(o: ItemListaOrcamento): Promise<void> {
     // a lista não traz a versão: lê a atual do orçamento (se mudou em outro computador, o conflito aparece no aviso)
-    const atual = await chamar(window.api.lerOrcamento(o.id))
-    if (atual && await tentar(window.api.mudarStatus(o.id, 'entregue', atual.versao))) await carregar()
+    if (ocupado.current) return
+    ocupado.current = true
+    try {
+      const atual = await chamar(window.api.lerOrcamento(o.id))
+      if (atual && await tentar(window.api.mudarStatus(o.id, 'entregue', atual.versao))) await carregar()
+    } finally { ocupado.current = false }
   }
 
   const atendente = atendenteLembrado()
@@ -115,7 +126,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
                       <td>{o.os}</td>
                       <td><b>{o.clienteNome || 'sem nome'}</b><div className="sub">{o.resumoItens}</div></td>
                       <td>{o.aprovadoEm ? dm(o.aprovadoEm) : ''}</td>
-                      <td className="n"><button type="button" className="btn mini" onClick={(e) => { e.stopPropagation(); void entregar(o) }}>Entregue</button></td>
+                      <td className="n"><button type="button" className="btn mini" onClick={(e) => { e.stopPropagation(); setEntregando(o) }}>Entregue</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -123,6 +134,16 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             )}
         </section>
       </div>
+      {entregando && (
+        <Dialogo titulo="Marcar como entregue?" estreito onFechar={() => setEntregando(null)}
+          rodape={<>
+            <span className="espaco" />
+            <button type="button" className="btn" onClick={() => setEntregando(null)}>Voltar</button>
+            <button type="button" className="btn prim" onClick={() => { const o = entregando; setEntregando(null); void entregar(o) }}>Confirmar entrega</button>
+          </>}>
+          <p style={{ margin: 0 }}>Pedido {entregando.os} de {entregando.clienteNome || 'sem nome'}. Depois de entregue, não pode mais voltar para produção.</p>
+        </Dialogo>
+      )}
     </>
   )
 }

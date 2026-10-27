@@ -91,3 +91,9 @@ test('numerosCliente', () => {
   expect(numerosCliente(listaErika)).toEqual({ orcado: 129000, aprovado: 90000, fechados: 3, total: 4, ultimoPedido: '2026-10-19' })
   expect(numerosCliente([]).ultimoPedido).toBeNull()
 })
+
+test('pedido cancelado com aprovado_em não conta como aprovado nem como último pedido', () => {
+  const canc = mk({ id: 8, status: 'cancelado', data: '2026-10-10', total: 1000, aprovadoEm: '2026-10-25T10:00:00' })
+  expect(numerosInicio([...listaExemplo, canc], '2026-10-27', cfg).aprovadosMes).toBe(2)
+  expect(numerosCliente([...listaErika, canc]).ultimoPedido).toBe('2026-10-19')
+})

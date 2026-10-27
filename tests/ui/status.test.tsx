@@ -155,6 +155,19 @@ describe('status na tela de orçamento', () => {
     expect(document.querySelector('.pilula-canc')?.textContent).toBe('Cancelado')
   })
 
+  test('Entregue pede confirmação antes de mudar o status', async () => {
+    instalarApi(salvo({ status: 'producao' }))
+    await montar()
+    fireEvent.click(botao('Entregue'))
+    const dlg = await screen.findByRole('dialog')
+    expect(mudarStatus).not.toHaveBeenCalled()
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Voltar' }))
+    expect(mudarStatus).not.toHaveBeenCalled()
+    fireEvent.click(botao('Entregue'))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar entrega' }))
+    await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'entregue', 1))
+  })
+
   test('entregue mostra só o texto com a data', async () => {
     instalarApi(salvo({ status: 'entregue' }))
     ;(window.api as unknown as { listarOrcamentos: unknown }).listarOrcamentos = vi.fn(async () => ({

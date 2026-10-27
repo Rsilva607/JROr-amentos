@@ -203,7 +203,7 @@ export function numerosInicio(lista: ItemListaOrcamento[], hoje: string, cfg: Co
   const aguardando = lista.filter((o) => o.status === 'aguardando')
   const parados = aguardando.filter((o) => estaParado(o, hoje, cfg))
   const soma = (xs: ItemListaOrcamento[]): Centavos => xs.reduce((s, o) => s + o.total, 0)
-  const aprovadosMes = lista.filter((o) => o.aprovadoEm !== null && dataLocal(o.aprovadoEm).slice(0, 7) === mes).length
+  const aprovadosMes = lista.filter((o) => o.status !== 'cancelado' && o.aprovadoEm !== null && dataLocal(o.aprovadoEm).slice(0, 7) === mes).length
   const criados = lista.filter((o) => o.status !== 'cancelado' && o.data.slice(0, 7) === mes).length
   return {
     aguardando: aguardando.length, valorAguardando: soma(aguardando), parados: parados.length, valorParados: soma(parados),
@@ -216,7 +216,7 @@ export interface NumerosCliente { orcado: Centavos; aprovado: Centavos; fechados
 export function numerosCliente(lista: ItemListaOrcamento[]): NumerosCliente {
   const ativos = lista.filter((o) => o.status !== 'cancelado')
   const fechados = ativos.filter((o) => o.status === 'producao' || o.status === 'entregue')
-  const datas = lista.filter((o) => o.aprovadoEm !== null).map((o) => dataLocal(o.aprovadoEm as string)).sort()
+  const datas = ativos.filter((o) => o.aprovadoEm !== null).map((o) => dataLocal(o.aprovadoEm as string)).sort()
   return {
     orcado: ativos.reduce((s, o) => s + o.total, 0), aprovado: fechados.reduce((s, o) => s + o.total, 0),
     fechados: fechados.length, total: ativos.length, ultimoPedido: datas.length === 0 ? null : datas[datas.length - 1],

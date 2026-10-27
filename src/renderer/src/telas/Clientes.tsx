@@ -12,6 +12,10 @@ import type { OpcoesAbrir } from './Orcamentos'
 type ClienteLista = Cliente & { orcamentos: number }
 
 const VAZIO: Cliente = { id: null, nome: '', documento: '', telefone: '', rua: '', numero: '', bairro: '', cidade: '' }
+/** Só os campos do Cliente: a contagem de orçamentos da lista não vai para o orçamento nem para o cadastro. */
+function limpo(c: ClienteLista): Cliente {
+  return { id: c.id, nome: c.nome, documento: c.documento, telefone: c.telefone, rua: c.rua, numero: c.numero, bairro: c.bairro, cidade: c.cidade }
+}
 const digitos = (s: string): string => s.replace(/\D/g, '')
 
 function enderecoDe(c: Cliente): string {
@@ -148,8 +152,8 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
                 <h3>{atual.nome}</h3>
                 <div className="cli-acoes">
                   <button type="button" className="btn mini zap" onClick={() => void whatsapp(atual)}><MessageCircle /> WhatsApp</button>
-                  <button type="button" className="btn mini" onClick={() => { setExistente(null); setEdit({ ...atual }) }}>Editar</button>
-                  <button type="button" className="btn mini prim" onClick={() => onNovoOrcamento({ ...atual })}><Plus /> Novo orçamento</button>
+                  <button type="button" className="btn mini" onClick={() => { setExistente(null); setEdit(limpo(atual)) }}>Editar</button>
+                  <button type="button" className="btn mini prim" onClick={() => onNovoOrcamento(limpo(atual))}><Plus /> Novo orçamento</button>
                 </div>
               </div>
               <div className="ficha">

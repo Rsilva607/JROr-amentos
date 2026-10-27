@@ -117,6 +117,9 @@ describe('Início', () => {
     await montar()
     expect(ordem(secao('Em produção'))).toEqual(['973', '976'])
     fireEvent.click(within(linha(976)).getByRole('button', { name: 'Entregue' }))
+    const dlg = await screen.findByRole('dialog')
+    expect(mudarStatus).not.toHaveBeenCalled()
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Confirmar entrega' }))
     await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(5, 'entregue', 4))
     await waitFor(() => expect(screen.queryByText('976', { selector: 'td' })).toBeNull())
     expect(screen.getByText('973', { selector: 'td' })).toBeTruthy()
@@ -131,6 +134,34 @@ describe('Início', () => {
     onAbrir.mockClear()
     fireEvent.click(within(linha(971)).getByRole('button', { name: /Chamar/ }))
     expect(onAbrir).not.toHaveBeenCalled()
+  })
+
+  test('Entregue: Voltar fecha a confirmação sem mudar o status', async () => {
+    instalar(lista.map((o) => ({ ...o, status: o.id === 5 || o.id === 6 ? 'producao' : o.status })))
+    await montar()
+    fireEvent.click(within(linha(976)).getByRole('button', { name: 'Entregue' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Voltar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(mudarStatus).not.toHaveBeenCalled()
+  })
+
+  test('Chamar com clique duplo abre o WhatsApp uma vez só', async () => {
+    instalar(lista)
+    await montar()
+    const b = within(linha(971)).getByRole('button', { name: /Chamar/ })
+    fireEvent.click(b)
+    fireEvent.click(b)
+    await waitFor(() => expect(registrarEnvio).toHaveBeenCalledTimes(1))
+    expect(abrirWhatsapp).toHaveBeenCalledTimes(1)
+  })
+
+  test('falha ao carregar não mostra os textos de vazio', async () => {
+    instalar(lista)
+    ;(window.api as unknown as { listarOrcamentos: unknown }).listarOrcamentos = vi.fn(async () => ({ ok: false, erro: 'falhou' }))
+    render(<AvisoProvider><Inicio onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
+    await screen.findByText('falhou')
+    expect(screen.queryByText('Nenhum orçamento parado 🎉')).toBeNull()
+    expect(screen.queryByText('Nada em produção')).toBeNull()
   })
 
   test('listas vazias', async () => {

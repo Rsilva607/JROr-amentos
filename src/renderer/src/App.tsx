@@ -85,7 +85,10 @@ function App(): React.JSX.Element {
   // Ctrl+N: novo orçamento de qualquer tela (o aviso de alterações não salvas vale igual)
   useEffect(() => {
     function tecla(e: KeyboardEvent): void {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); abrir(null) }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+        if (document.querySelector('[role="dialog"]')) return // janela aberta: não perde o que foi digitado
+        e.preventDefault(); abrir(null)
+      }
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)

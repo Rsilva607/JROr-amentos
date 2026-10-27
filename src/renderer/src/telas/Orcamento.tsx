@@ -100,7 +100,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const [tipoDesc, setTipoDesc] = useState<'reais' | 'pct'>('reais')
   // aprovar: o recálculo foi pedido por "Recalcular e aprovar"; aprova depois de aplicar
   const [diferencas, setDiferencas] = useState<{ lista: Diferenca[]; itens: ItemOrcamento[]; valorMinimo: number | undefined; aprovar: boolean } | null>(null)
-  const [pergunta, setPergunta] = useState<'vencido' | 'cancelar' | null>(null)
+  const [pergunta, setPergunta] = useState<'vencido' | 'cancelar' | 'entregar' | null>(null)
   const [avisoCopia, setAvisoCopia] = useState(copiaVencida)
   const [entregueEm, setEntregueEm] = useState<string | null>(null)
   const [semelhante, setSemelhante] = useState<Cliente | null>(null)
@@ -407,7 +407,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               <>
                 <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Voltar para aguardando</button>
                 <button type="button" className="btn" onClick={() => setPergunta('cancelar')}>Cancelar pedido</button>
-                <button type="button" className="btn prim" onClick={() => void mudarStatus('entregue')}><Check /> Entregue</button>
+                <button type="button" className="btn prim" onClick={() => setPergunta('entregar')}><Check /> Entregue</button>
               </>
             )}
             {o.status === 'cancelado' && <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Reabrir</button>}
@@ -617,6 +617,16 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
             <button type="button" className="btn prim" onClick={() => { setPergunta(null); void pedirRecalculo(true) }}>Recalcular e aprovar</button>
           </>}>
           <p style={{ margin: 0 }}>Este orçamento já passou da validade e os custos podem ter mudado. Quer recalcular com os custos atuais antes de aprovar?</p>
+        </Dialogo>
+      )}
+      {pergunta === 'entregar' && (
+        <Dialogo titulo="Marcar como entregue?" estreito onFechar={() => setPergunta(null)}
+          rodape={<>
+            <span className="espaco" />
+            <button type="button" className="btn" onClick={() => setPergunta(null)}>Voltar</button>
+            <button type="button" className="btn prim" onClick={() => { setPergunta(null); void mudarStatus('entregue') }}>Confirmar entrega</button>
+          </>}>
+          <p style={{ margin: 0 }}>Depois de entregue, o pedido não pode mais voltar para produção.</p>
         </Dialogo>
       )}
       {pergunta === 'cancelar' && (
