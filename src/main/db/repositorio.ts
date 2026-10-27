@@ -1,0 +1,432 @@
+import type Database from 'better-sqlite3'
+import type {
+  Acabamento, Cadastro, Componente, Config, Faixa, Lote, Material, Produto,
+} from '@shared/motor/tipos'
+import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
+
+export interface Categoria extends SeedCategoria { id: number; ativo: boolean }
+export interface Fornecedor extends SeedFornecedor { ativo: boolean }
+export interface PrecoMaterial {
+  id?: number; materialId: number; fornecedorId: number | null
+  custoCompra: number; qtdCompra: number; padrao: boolean
+}
+export interface HistoricoMaterial { data: string; custoAntigo: number; custoNovo: number }
+export interface MembroEquipe { id: number; nome: string; ativo: boolean }
+
+type Linha = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const b = (v: boolean): number => (v ? 1 : 0)
+
+function lotesDe(l: Lote[]): Lote[] {
+  return [...l].sort((x, y) => x.quantidade - y.quantidade)
+}
+
+/** Acesso ao SQLite. Toda gravação roda em `BEGIN IMMEDIATE`. */
+export class Repositorio {
+  constructor(private readonly db: Database.Database) {}
+
+  private escrever<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+    const t = this.db.transaction(fn)
+    return (...args: A) => t.immediate(...args)
+  }
+
+  // ---------- seed ----------
+  semear(seed: SeedJson): void {
+    this.escrever(() => {
+      if ((this.db.prepare('SELECT COUNT(*) AS n FROM material').get() as { n: number }).n > 0) return
+      for (const c of seed.categorias) {
+        this.db.prepare('INSERT INTO categoria (nome, icone, ordem, ativo) VALUES (?,?,?,1)').run(c.nome, c.icone, c.ordem)
+      }
+      for (const f of seed.fornecedores) this.db.prepare('INSERT INTO fornecedor (id, nome, ativo) VALUES (?,?,1)').run(f.id, f.nome)
+      for (const m of seed.materiais) this.gravarMaterial(m)
+      const comPreco = new Set<number>()
+      for (const p of seed.precosFornecedor) {
+        comPreco.add(p.materialId)
+        this.db.prepare('INSERT INTO material_preco (material_id, fornecedor_id, custo_compra, qtd_compra, padrao) VALUES (?,?,?,?,?)')
+          .run(p.materialId, p.fornecedorId, p.custoCompra, p.qtdCompra, b(p.padrao))
+      }
+      for (const m of seed.materiais) {
+        if (comPreco.has(m.id)) {
+          const tem = this.db.prepare('SELECT 1 FROM material_preco WHERE material_id = ? AND padrao = 1').get(m.id)
+          if (!tem) this.db.prepare('UPDATE material_preco SET padrao = 1 WHERE id = (SELECT MIN(id) FROM material_preco WHERE material_id = ?)').run(m.id)
+        } else {
+          this.db.prepare('INSERT INTO material_preco (material_id, fornecedor_id, custo_compra, qtd_compra, padrao) VALUES (?,NULL,?,?,1)')
+            .run(m.id, m.custoCompra, m.qtdCompra)
+        }
+      }
+      for (const a of seed.acabamentos) this.gravarAcabamento(a)
+      for (const p of seed.produtos) this.gravarProduto(p)
+      this.gravarConfig(seed.config)
+      this.gravarChave('empresa', seed.empresa)
+      this.gravarChave('condicoes', seed.condicoes)
+      for (const nome of seed.equipe) this.db.prepare('INSERT INTO equipe (nome, ativo) VALUES (?,1)').run(nome)
+    })()
+  }
+
+  // ---------- leitura ----------
+  private materialDe(r: Linha): Material {
+    return {
+      id: r.id, nome: r.nome, categoria: r.categoria, tipo: r.tipo,
+      custoCompra: r.custo_compra ?? 0, qtdCompra: r.qtd_compra ?? 1,
+      larguraCm: r.largura_cm, alturaCm: r.altura_cm, perdaPct: r.perda_pct,
+      lotes: JSON.parse(r.lotes_json) as Lote[], ativo: !!r.ativo, estimado: !!r.estimado,
+    }
+  }
+
+  listarMateriais(): Material[] {
+    const rows = this.db.prepare(
+      `SELECT m.*, p.custo_compra, p.qtd_compra FROM material m
+       LEFT JOIN material_preco p ON p.material_id = m.id AND p.padrao = 1 ORDER BY m.id`).all() as Linha[]
+    return rows.map((r) => this.materialDe(r))
+  }
+
+  listarAcabamentos(): Acabamento[] {
+    return (this.db.prepare('SELECT * FROM acabamento ORDER BY id').all() as Linha[]).map((r) => ({
+      id: r.id, nome: r.nome, cobranca: r.cobranca, custo: r.custo, sugestaoCadaCm: r.sugestao_cada_cm,
+      ativo: !!r.ativo, estimado: !!r.estimado,
+    }))
+  }
+
+  listarProdutos(): Produto[] {
+    const comps = new Map<number, Componente[]>()
+    for (const c of this.db.prepare('SELECT * FROM produto_componente ORDER BY produto_id, ordem, id').all() as Linha[]) {
+      const l = comps.get(c.produto_id) ?? []
+      l.push({ materialId: c.material_id, regra: JSON.parse(c.regra_json), arredondarCm: c.arredondar_cm })
+      comps.set(c.produto_id, l)
+    }
+    return (this.db.prepare('SELECT * FROM produto ORDER BY id').all() as Linha[]).map((r) => ({
+      id: r.id, nome: r.nome, categoria: r.categoria, origem: r.origem, pedeMedida: !!r.pede_medida,
+      larguraPadraoCm: r.largura_padrao_cm, alturaPadraoCm: r.altura_padrao_cm,
+      componentes: comps.get(r.id) ?? [], acabamentos: JSON.parse(r.acabamentos_json) as number[],
+      maoDeObraPct: r.mao_de_obra_pct, faixas: JSON.parse(r.faixas_json) as Faixa[],
+      entradaPct: r.entrada_pct, prazoDias: r.prazo_dias, temInstalacao: !!r.tem_instalacao,
+      descricaoModelo: r.descricao_modelo, ativo: !!r.ativo, favorito: !!r.favorito, estimado: !!r.estimado,
+    }))
+  }
+
+  listarFornecedores(): Fornecedor[] {
+    return (this.db.prepare('SELECT * FROM fornecedor ORDER BY id').all() as Linha[])
+      .map((r) => ({ id: r.id, nome: r.nome, ativo: !!r.ativo }))
+  }
+
+  listarCategorias(): Categoria[] {
+    return (this.db.prepare('SELECT * FROM categoria ORDER BY ordem, id').all() as Linha[])
+      .map((r) => ({ id: r.id, nome: r.nome, icone: r.icone, ordem: r.ordem, ativo: !!r.ativo }))
+  }
+
+  listarEquipe(): MembroEquipe[] {
+    return (this.db.prepare('SELECT * FROM equipe ORDER BY id').all() as Linha[])
+      .map((r) => ({ id: r.id, nome: r.nome, ativo: !!r.ativo }))
+  }
+
+  listarPrecos(materialId: number): PrecoMaterial[] {
+    return (this.db.prepare('SELECT * FROM material_preco WHERE material_id = ? ORDER BY id').all(materialId) as Linha[]).map((r) => ({
+      id: r.id, materialId: r.material_id, fornecedorId: r.fornecedor_id,
+      custoCompra: r.custo_compra, qtdCompra: r.qtd_compra, padrao: !!r.padrao,
+    }))
+  }
+
+  carregarCadastro(): Cadastro {
+    const porId = <T extends { id: number }>(l: T[]): Map<number, T> => new Map(l.map((x) => [x.id, x]))
+    return {
+      materiais: porId(this.listarMateriais()), acabamentos: porId(this.listarAcabamentos()),
+      produtos: porId(this.listarProdutos()), config: this.lerConfig(),
+    }
+  }
+
+  // ---------- material ----------
+  private gravarMaterial(m: Material): number {
+    const campos = [m.nome, m.categoria, m.tipo, m.larguraCm, m.alturaCm, m.perdaPct, JSON.stringify(m.lotes), b(m.ativo), b(m.estimado)]
+    if (m.id) {
+      this.db.prepare(
+        `INSERT INTO material (id, nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado)
+         VALUES (?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, categoria=excluded.categoria, tipo=excluded.tipo,
+           largura_cm=excluded.largura_cm, altura_cm=excluded.altura_cm, perda_pct=excluded.perda_pct,
+           lotes_json=excluded.lotes_json, ativo=excluded.ativo, estimado=excluded.estimado`).run(m.id, ...campos)
+      return m.id
+    }
+    const r = this.db.prepare(
+      `INSERT INTO material (nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado)
+       VALUES (?,?,?,?,?,?,?,?,?)`).run(...campos)
+    return Number(r.lastInsertRowid)
+  }
+
+  private registrarHistorico(materialId: number, antigo: number, novo: number, qtd: number): void {
+    this.db.prepare('INSERT INTO material_historico (material_id, data, custo_antigo, custo_novo, qtd) VALUES (?,?,?,?,?)')
+      .run(materialId, new Date().toISOString(), antigo, novo, qtd)
+  }
+
+  /** Grava o material e o preço padrão; registra histórico se o custo mudou. */
+  salvarMaterial(m: Material): number {
+    return this.escrever((): number => {
+      const antes = m.id
+        ? (this.db.prepare(
+          `SELECT m.lotes_json, p.id AS preco_id, p.custo_compra, p.qtd_compra FROM material m
+           LEFT JOIN material_preco p ON p.material_id = m.id AND p.padrao = 1 WHERE m.id = ?`).get(m.id) as Linha | undefined)
+        : undefined
+      const id = this.gravarMaterial(m)
+      if (antes?.preco_id) {
+        this.db.prepare('UPDATE material_preco SET custo_compra = ?, qtd_compra = ? WHERE id = ?').run(m.custoCompra, m.qtdCompra, antes.preco_id)
+      } else {
+        this.db.prepare('INSERT INTO material_preco (material_id, fornecedor_id, custo_compra, qtd_compra, padrao) VALUES (?,NULL,?,?,1)')
+          .run(id, m.custoCompra, m.qtdCompra)
+      }
+      if (antes) {
+        const lotesAntes = lotesDe(JSON.parse(antes.lotes_json) as Lote[])
+        const lotesDepois = lotesDe(m.lotes)
+        const lotesMudaram = m.tipo === 'lote' && lotesDepois.length > 0 &&
+          (lotesAntes.length !== lotesDepois.length || lotesDepois.some((l, i) => l.custo !== lotesAntes[i].custo))
+        if (lotesMudaram) {
+          this.registrarHistorico(id, lotesAntes[0]?.custo ?? lotesDepois[0].custo, lotesDepois[0].custo, lotesDepois[0].quantidade)
+        } else if (antes.preco_id) {
+          const u0 = antes.custo_compra / antes.qtd_compra
+          const u1 = m.custoCompra / m.qtdCompra
+          if (u0 !== u1) this.registrarHistorico(id, u0, u1, m.qtdCompra)
+        }
+      }
+      return id
+    })()
+  }
+
+  desativarMaterial(id: number): void {
+    this.escrever(() => { this.db.prepare('UPDATE material SET ativo = 0 WHERE id = ?').run(id) })()
+  }
+
+  historicoMaterial(id: number): HistoricoMaterial[] {
+    return (this.db.prepare('SELECT * FROM material_historico WHERE material_id = ? ORDER BY id').all(id) as Linha[])
+      .map((r) => ({ data: r.data, custoAntigo: r.custo_antigo, custoNovo: r.custo_novo }))
+  }
+
+  usadoEm(materialId: number): { id: number; nome: string }[] {
+    return this.db.prepare(
+      `SELECT DISTINCT p.id, p.nome FROM produto p JOIN produto_componente c ON c.produto_id = p.id
+       WHERE c.material_id = ? ORDER BY p.nome`).all(materialId) as { id: number; nome: string }[]
+  }
+
+  excluirMaterial(id: number): void {
+    this.escrever(() => {
+      const uso = this.usadoEm(id)
+      if (uso.length > 0) throw new Error(`Material usado em: ${uso.map((u) => u.nome).join(', ')}`)
+      this.db.prepare('DELETE FROM material_preco WHERE material_id = ?').run(id)
+      this.db.prepare('DELETE FROM material_historico WHERE material_id = ?').run(id)
+      this.db.prepare('DELETE FROM material WHERE id = ?').run(id)
+    })()
+  }
+
+  // ---------- preços por fornecedor ----------
+  salvarPreco(p: PrecoMaterial): number {
+    return this.escrever((): number => {
+      let id = p.id
+      if (id) {
+        this.db.prepare('UPDATE material_preco SET fornecedor_id = ?, custo_compra = ?, qtd_compra = ? WHERE id = ?')
+          .run(p.fornecedorId, p.custoCompra, p.qtdCompra, id)
+      } else {
+        id = Number(this.db.prepare('INSERT INTO material_preco (material_id, fornecedor_id, custo_compra, qtd_compra, padrao) VALUES (?,?,?,?,0)')
+          .run(p.materialId, p.fornecedorId, p.custoCompra, p.qtdCompra).lastInsertRowid)
+      }
+      if (p.padrao) this.tornarPadrao(id)
+      return id
+    })()
+  }
+
+  private tornarPadrao(precoId: number): void {
+    const r = this.db.prepare('SELECT material_id FROM material_preco WHERE id = ?').get(precoId) as { material_id: number } | undefined
+    if (!r) throw new Error('Preço não encontrado')
+    const atual = this.db.prepare('SELECT custo_compra, qtd_compra FROM material_preco WHERE material_id = ? AND padrao = 1').get(r.material_id) as Linha | undefined
+    this.db.prepare('UPDATE material_preco SET padrao = 0 WHERE material_id = ?').run(r.material_id)
+    this.db.prepare('UPDATE material_preco SET padrao = 1 WHERE id = ?').run(precoId)
+    const novo = this.db.prepare('SELECT custo_compra, qtd_compra FROM material_preco WHERE id = ?').get(precoId) as Linha
+    if (atual) {
+      const u0 = atual.custo_compra / atual.qtd_compra
+      const u1 = novo.custo_compra / novo.qtd_compra
+      if (u0 !== u1) this.registrarHistorico(r.material_id, u0, u1, novo.qtd_compra)
+    }
+  }
+
+  definirPadrao(precoId: number): void {
+    this.escrever(() => this.tornarPadrao(precoId))()
+  }
+
+  // ---------- reajuste ----------
+  reajustarCategoria(categoria: string, pct: number): number {
+    return this.escrever((): number => {
+      const fator = 1 + pct / 100
+      let n = 0
+      const mats = this.db.prepare('SELECT id FROM material WHERE categoria = ? AND ativo = 1 ORDER BY id').all(categoria) as { id: number }[]
+      const ms = this.listarMateriais().filter((m) => mats.some((x) => x.id === m.id))
+      for (const m of ms) {
+        const novoCusto = Math.round(m.custoCompra * fator)
+        const lotes = m.lotes.map((l) => ({ ...l, custo: Math.round(l.custo * fator) }))
+        const lotesMudaram = lotes.some((l, i) => l.custo !== m.lotes[i].custo)
+        const custoMudou = novoCusto !== m.custoCompra
+        if (!custoMudou && !lotesMudaram) continue
+        if (custoMudou) {
+          this.db.prepare('UPDATE material_preco SET custo_compra = ? WHERE material_id = ? AND padrao = 1').run(novoCusto, m.id)
+        }
+        if (lotesMudaram) this.db.prepare('UPDATE material SET lotes_json = ? WHERE id = ?').run(JSON.stringify(lotes), m.id)
+        if (m.tipo === 'lote' && lotesMudaram) {
+          const a = lotesDe(m.lotes)[0]; const d = lotesDe(lotes)[0]
+          this.registrarHistorico(m.id, a.custo, d.custo, a.quantidade)
+        } else {
+          this.registrarHistorico(m.id, m.custoCompra / m.qtdCompra, novoCusto / m.qtdCompra, m.qtdCompra)
+        }
+        n++
+      }
+      return n
+    })()
+  }
+
+  // ---------- acabamento ----------
+  private gravarAcabamento(a: Acabamento): number {
+    const campos = [a.nome, a.cobranca, a.custo, a.sugestaoCadaCm, b(a.ativo), b(a.estimado)]
+    if (a.id) {
+      this.db.prepare(
+        `INSERT INTO acabamento (id, nome, cobranca, custo, sugestao_cada_cm, ativo, estimado) VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, cobranca=excluded.cobranca, custo=excluded.custo,
+           sugestao_cada_cm=excluded.sugestao_cada_cm, ativo=excluded.ativo, estimado=excluded.estimado`).run(a.id, ...campos)
+      return a.id
+    }
+    return Number(this.db.prepare(
+      'INSERT INTO acabamento (nome, cobranca, custo, sugestao_cada_cm, ativo, estimado) VALUES (?,?,?,?,?,?)').run(...campos).lastInsertRowid)
+  }
+
+  salvarAcabamento(a: Acabamento): number { return this.escrever(() => this.gravarAcabamento(a))() }
+
+  desativarAcabamento(id: number): void {
+    this.escrever(() => { this.db.prepare('UPDATE acabamento SET ativo = 0 WHERE id = ?').run(id) })()
+  }
+
+  // ---------- produto ----------
+  private gravarProduto(p: Produto): number {
+    const campos = [
+      p.nome, p.categoria, p.origem, b(p.pedeMedida), p.larguraPadraoCm, p.alturaPadraoCm, p.maoDeObraPct,
+      JSON.stringify(p.faixas), JSON.stringify(p.acabamentos), p.entradaPct, p.prazoDias, b(p.temInstalacao),
+      p.descricaoModelo, b(p.ativo), b(p.favorito), b(p.estimado),
+    ]
+    let id = p.id
+    if (id) {
+      this.db.prepare(
+        `INSERT INTO produto (id, nome, categoria, origem, pede_medida, largura_padrao_cm, altura_padrao_cm, mao_de_obra_pct,
+           faixas_json, acabamentos_json, entrada_pct, prazo_dias, tem_instalacao, descricao_modelo, ativo, favorito, estimado)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, categoria=excluded.categoria, origem=excluded.origem,
+           pede_medida=excluded.pede_medida, largura_padrao_cm=excluded.largura_padrao_cm, altura_padrao_cm=excluded.altura_padrao_cm,
+           mao_de_obra_pct=excluded.mao_de_obra_pct, faixas_json=excluded.faixas_json, acabamentos_json=excluded.acabamentos_json,
+           entrada_pct=excluded.entrada_pct, prazo_dias=excluded.prazo_dias, tem_instalacao=excluded.tem_instalacao,
+           descricao_modelo=excluded.descricao_modelo, ativo=excluded.ativo, favorito=excluded.favorito, estimado=excluded.estimado`)
+        .run(id, ...campos)
+    } else {
+      id = Number(this.db.prepare(
+        `INSERT INTO produto (nome, categoria, origem, pede_medida, largura_padrao_cm, altura_padrao_cm, mao_de_obra_pct,
+           faixas_json, acabamentos_json, entrada_pct, prazo_dias, tem_instalacao, descricao_modelo, ativo, favorito, estimado)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...campos).lastInsertRowid)
+    }
+    this.db.prepare('DELETE FROM produto_componente WHERE produto_id = ?').run(id)
+    p.componentes.forEach((c, i) => {
+      this.db.prepare('INSERT INTO produto_componente (produto_id, material_id, regra_json, arredondar_cm, ordem) VALUES (?,?,?,?,?)')
+        .run(id, c.materialId, JSON.stringify(c.regra), c.arredondarCm, i)
+    })
+    return id
+  }
+
+  salvarProduto(p: Produto): number { return this.escrever(() => this.gravarProduto(p))() }
+
+  desativarProduto(id: number): void {
+    this.escrever(() => { this.db.prepare('UPDATE produto SET ativo = 0 WHERE id = ?').run(id) })()
+  }
+
+  alternarFavorito(produtoId: number): void {
+    this.escrever(() => { this.db.prepare('UPDATE produto SET favorito = 1 - favorito WHERE id = ?').run(produtoId) })()
+  }
+
+  duplicarProduto(id: number): number {
+    return this.escrever((): number => {
+      const p = this.listarProdutos().find((x) => x.id === id)
+      if (!p) throw new Error('Produto não encontrado')
+      return this.gravarProduto({ ...p, id: 0, nome: `${p.nome} (cópia)`, favorito: false })
+    })()
+  }
+
+  // ---------- fornecedor, categoria, equipe ----------
+  salvarFornecedor(f: Fornecedor): number {
+    return this.escrever((): number => {
+      if (f.id) {
+        this.db.prepare(
+          `INSERT INTO fornecedor (id, nome, ativo) VALUES (?,?,?)
+           ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, ativo=excluded.ativo`).run(f.id, f.nome, b(f.ativo))
+        return f.id
+      }
+      return Number(this.db.prepare('INSERT INTO fornecedor (nome, ativo) VALUES (?,?)').run(f.nome, b(f.ativo)).lastInsertRowid)
+    })()
+  }
+
+  desativarFornecedor(id: number): void {
+    this.escrever(() => { this.db.prepare('UPDATE fornecedor SET ativo = 0 WHERE id = ?').run(id) })()
+  }
+
+  salvarCategoria(c: Categoria): number {
+    return this.escrever((): number => {
+      if (c.id) {
+        this.db.prepare(
+          `INSERT INTO categoria (id, nome, icone, ordem, ativo) VALUES (?,?,?,?,?)
+           ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, icone=excluded.icone, ordem=excluded.ordem, ativo=excluded.ativo`)
+          .run(c.id, c.nome, c.icone, c.ordem, b(c.ativo))
+        return c.id
+      }
+      return Number(this.db.prepare('INSERT INTO categoria (nome, icone, ordem, ativo) VALUES (?,?,?,?)')
+        .run(c.nome, c.icone, c.ordem, b(c.ativo)).lastInsertRowid)
+    })()
+  }
+
+  desativarCategoria(id: number): void {
+    this.escrever(() => { this.db.prepare('UPDATE categoria SET ativo = 0 WHERE id = ?').run(id) })()
+  }
+
+  salvarEquipe(e: MembroEquipe): number {
+    return this.escrever((): number => {
+      if (e.id) {
+        this.db.prepare(
+          `INSERT INTO equipe (id, nome, ativo) VALUES (?,?,?)
+           ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, ativo=excluded.ativo`).run(e.id, e.nome, b(e.ativo))
+        return e.id
+      }
+      return Number(this.db.prepare('INSERT INTO equipe (nome, ativo) VALUES (?,?)').run(e.nome, b(e.ativo)).lastInsertRowid)
+    })()
+  }
+
+  // ---------- config ----------
+  private lerChave<T>(chave: string): T | undefined {
+    const r = this.db.prepare('SELECT valor FROM config WHERE chave = ?').get(chave) as { valor: string } | undefined
+    return r ? (JSON.parse(r.valor) as T) : undefined
+  }
+
+  private gravarChave(chave: string, valor: unknown): void {
+    this.db.prepare(
+      'INSERT INTO config (chave, valor) VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor').run(chave, JSON.stringify(valor))
+  }
+
+  private gravarConfig(c: Config): void {
+    this.gravarChave('valorMinimo', c.valorMinimo)
+    this.gravarChave('passoArredondamento', c.passoArredondamento)
+  }
+
+  lerConfig(): Config {
+    return {
+      valorMinimo: this.lerChave<number>('valorMinimo') ?? 0,
+      passoArredondamento: this.lerChave<number>('passoArredondamento') ?? 1,
+    }
+  }
+
+  salvarConfig(c: Config): void { this.escrever(() => this.gravarConfig(c))() }
+
+  lerEmpresa(): SeedEmpresa {
+    return this.lerChave<SeedEmpresa>('empresa') ?? { nome: '', cnpj: '', whatsapp: '', email: '', endereco: '', pix: '', titularPix: '' }
+  }
+
+  salvarEmpresa(e: SeedEmpresa): void { this.escrever(() => this.gravarChave('empresa', e))() }
+
+  lerCondicoes(): string[] { return this.lerChave<string[]>('condicoes') ?? [] }
+
+  salvarCondicoes(c: string[]): void { this.escrever(() => this.gravarChave('condicoes', c))() }
+}
