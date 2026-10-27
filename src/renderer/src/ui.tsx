@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import {
   Briefcase, Box, Contact, Flag, Gift, Hammer, Image, Layers, Notebook, Package, PenTool, Palette, Printer,
@@ -30,15 +30,28 @@ export function Topo({ titulo, children }: { titulo: string; children?: ReactNod
   )
 }
 
+/** Diálogos abertos, do mais antigo ao mais novo. */
+const pilhaDialogos: object[] = []
+
 export function Dialogo({ titulo, onFechar, children, rodape, estreito, sobre }: {
   titulo: string; onFechar: () => void; children: ReactNode; rodape?: ReactNode; estreito?: boolean; sobre?: boolean
 }): React.JSX.Element {
   const id = useId()
+  const fecharRef = useRef(onFechar)
+  fecharRef.current = onFechar
   useEffect(() => {
-    const tecla = (e: KeyboardEvent): void => { if (e.key === 'Escape') onFechar() }
+    const ficha = {}
+    pilhaDialogos.push(ficha)
+    const tecla = (e: KeyboardEvent): void => {
+      // só o diálogo do topo reage ao Esc
+      if (e.key === 'Escape' && pilhaDialogos[pilhaDialogos.length - 1] === ficha) fecharRef.current()
+    }
     window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
-  }, [onFechar])
+    return () => {
+      window.removeEventListener('keydown', tecla)
+      pilhaDialogos.splice(pilhaDialogos.indexOf(ficha), 1)
+    }
+  }, [])
   return (
     <div className={`veu${sobre ? ' sobre' : ''}`}>
       <div className={`modal${estreito ? ' estreito' : ''}`} role="dialog" aria-modal="true" aria-labelledby={id}>

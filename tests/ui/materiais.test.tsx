@@ -43,3 +43,18 @@ describe('tela Materiais', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('x'))
   })
 })
+
+describe('Esc nos diálogos', () => {
+  test('com a confirmação aberta sobre o editor, Esc fecha só a confirmação', async () => {
+    instalarApi()
+    montar()
+    fireEvent.click(await screen.findByText('Lona brilho'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }))
+    expect(await screen.findByRole('button', { name: 'Sim, desativar' })).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('button', { name: 'Sim, desativar' })).toBeNull()
+    expect(screen.getByText('Editar material')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByText('Editar material')).toBeNull()
+  })
+})
