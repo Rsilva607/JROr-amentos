@@ -2079,5 +2079,17 @@
     "Josevaldo",
     "EXEMPLO — ajustar",
     "EXEMPLO — ajustar"
-  ]
+  ],
+  "configOrcamento": {
+    "proximaOs": 981,
+    "validadeDias": 30,
+    "formasPagamento": [
+      "PIX",
+      "Dinheiro",
+      "Cartão de débito",
+      "Cartão de crédito"
+    ],
+    "modeloPrazo": "{dias} dias úteis após a confirmação do sinal",
+    "mensagemWhatsapp": "Olá, {cliente}! Segue o orçamento nº {os} da JR Comunicação Visual, no valor de {total}. O PDF vai em anexo. Qualquer dúvida, estou à disposição."
+  }
 }

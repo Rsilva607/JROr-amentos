@@ -6,6 +6,7 @@ export interface SeedPrecoFornecedor { materialId: number; fornecedorId: number;
 export interface SeedEmpresa {
   nome: string; cnpj: string; whatsapp: string; email: string; endereco: string; pix: string; titularPix: string
 }
+export interface ConfigOrcamentoSeed { proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string }
 export interface SeedJson {
   config: { valorMinimo: number; passoArredondamento: number }
   categorias: SeedCategoria[]
@@ -17,6 +18,7 @@ export interface SeedJson {
   empresa: SeedEmpresa
   condicoes: string[]
   equipe: string[]
+  configOrcamento: ConfigOrcamentoSeed
 }
 
 const porId = <T extends { id: number }>(lista: T[]): Map<number, T> => new Map(lista.map((x) => [x.id, x]))
