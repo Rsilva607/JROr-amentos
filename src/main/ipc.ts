@@ -17,7 +17,13 @@ function resposta<T>(fn: () => T): Resposta<T> {
 /** Registra um canal `repo:<método>` por método do Repositorio, mais `motor:calcularItem`. */
 export function registrarIpc(repo: Repositorio, handle: Handle): void {
   let cache: Cadastro | null = null
-  const cadastro = (): Cadastro => (cache ??= repo.carregarCadastro())
+  let versao = -1
+  // Outro computador pode gravar no mesmo arquivo: se a versão dos dados mudou, o cache vale menos.
+  const cadastro = (): Cadastro => {
+    const v = repo.versaoDados()
+    if (cache === null || v !== versao) { cache = repo.carregarCadastro(); versao = v }
+    return cache
+  }
 
   for (const nome of METODOS_REPO) {
     const leitura = METODOS_LEITURA.includes(nome)

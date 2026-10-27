@@ -57,3 +57,23 @@ describe('ipc', () => {
     expect(canais.has('repo:carregarCadastro')).toBe(false)
   })
 })
+
+describe('cache entre computadores (banco compartilhado)', () => {
+  test('alteração feita por outra conexão invalida o cache', () => {
+    const caminho = join(dir, 'compartilhado.db')
+    const dbA = abrirBanco(caminho)
+    const dbB = abrirBanco(caminho)
+    try {
+      const repoA = new Repositorio(dbA)
+      const repoB = new Repositorio(dbB)
+      const canaisA = new Map<string, Fn>()
+      registrarIpc(repoA, (c, fn) => { canaisA.set(c, fn) })
+      const e = { ...base, produtoId: repoA.listarProdutos().find((p) => p.nome === 'Cavalete')!.id, larguraCm: 70, alturaCm: 100 }
+      const antes = canaisA.get('motor:calcularItem')!(e).valor.total
+      const lona = repoB.listarMateriais().find((m) => m.nome === 'Lona brilho')!
+      repoB.salvarMaterial({ ...lona, custoCompra: lona.custoCompra + 100000 })
+      const depois = canaisA.get('motor:calcularItem')!(e).valor.total
+      expect(depois).toBeGreaterThan(antes)
+    } finally { dbA.close(); dbB.close() }
+  })
+})

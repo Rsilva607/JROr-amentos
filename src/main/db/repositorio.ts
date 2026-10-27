@@ -126,12 +126,18 @@ export class Repositorio {
     }))
   }
 
+  /** Muda quando OUTRA conexão grava no arquivo (PRAGMA data_version). */
+  versaoDados(): number {
+    return this.db.pragma('data_version', { simple: true }) as number
+  }
+
   carregarCadastro(): Cadastro {
     const porId = <T extends { id: number }>(l: T[]): Map<number, T> => new Map(l.map((x) => [x.id, x]))
-    return {
+    // Uma única leitura consistente (snapshot) das várias tabelas.
+    return this.db.transaction((): Cadastro => ({
       materiais: porId(this.listarMateriais()), acabamentos: porId(this.listarAcabamentos()),
       produtos: porId(this.listarProdutos()), config: this.lerConfig(),
-    }
+    })).deferred()
   }
 
   // ---------- material ----------

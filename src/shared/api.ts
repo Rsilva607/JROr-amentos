@@ -18,7 +18,7 @@ export const METODOS_REPO = [
 export type MetodoRepo = (typeof METODOS_REPO)[number]
 
 /** Métodos que só leem: não invalidam o cache do cadastro. Todos os outros são gravações. */
-export const METODOS_LEITURA: readonly string[] = [
+export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'listarMateriais', 'listarAcabamentos', 'listarProdutos', 'listarFornecedores', 'listarCategorias',
   'listarEquipe', 'listarPrecos', 'historicoMaterial', 'usadoEm', 'lerConfig', 'lerEmpresa', 'lerCondicoes',
 ]
