@@ -7,6 +7,7 @@ import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
 import Fornecedores from './telas/Fornecedores'
 import Materiais from './telas/Materiais'
+import Produtos from './telas/Produtos'
 import Placeholder from './telas/Placeholder'
 
 type Tela = 'inicio' | 'orcamentos' | 'clientes' | 'simulador' | 'produtos' | 'materiais' | 'acabamentos' | 'fornecedores' | 'categorias' | 'config'
@@ -38,6 +39,7 @@ const NOMES = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.id,
 
 function Conteudo({ tela }: { tela: Tela }): React.JSX.Element {
   switch (tela) {
+    case 'produtos': return <Produtos />
     case 'materiais': return <Materiais />
     case 'acabamentos': return <Acabamentos />
     case 'fornecedores': return <Fornecedores />
