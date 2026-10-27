@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** O dono fecha o mês em Relatórios (aprovados, lucro, material por fornecedor) e imprime o PDF do mês. Cada orçamento tem PDF interno. Configurações edita empresa/logo/orçamento/mensagens e escolhe o banco (pasta compartilhada) e o backup. O programa sai como instalador `.exe` com README.
+**Goal:** O dono passa a usar um banco único na pasta compartilhada, começando sem orçamentos e clientes, na OS 001. Fecha o mês em Relatórios (aprovados, lucro, material por fornecedor) e imprime o PDF do mês. Cada orçamento tem PDF interno. Configurações edita empresa/logo/orçamento/mensagens e escolhe o banco (pasta compartilhada) e o backup. O programa sai como instalador `.exe` com README.
 
 **Architecture:** Regras dos números em `src/shared/relatorios.ts` (puras, usadas pela tela, pelo PDF do mês e pelo CSV, para os números baterem). O repositório entrega os orçamentos aprovados do período. No main: `local.ts` (configuração deste computador, fora do banco), `backup.ts` (backup/restauração com a API do SQLite) e `abrirBanco` que **não cria** arquivo, salvo em "Criar banco novo". Trocar ou restaurar o banco **reinicia o programa** (`app.relaunch()`): os canais IPC ficam presos ao repositório aberto na inicialização. PDFs novos reutilizam a janela oculta de `gerarPdfCliente` com rotas novas.
 
@@ -203,6 +203,10 @@ export function limparAutomaticos(pasta: string, manter?: number): void   // só
 export function temAutomaticoDoDia(pasta: string, hoje: string): boolean
 export function ultimoBackup(pasta: string): { arquivo: string; quando: Date } | null
 export function validarBancoDoPrograma(caminho: string): void           // lança ErroBanco('invalido'|'versaoNova'); abre readonly
+export async function criarBancoNovo(dbAtual: Database.Database, destino: string): Promise<void>
+//   destino não pode existir (senão lança "Já existe um banco nesta pasta"). Cópia via db.backup(destino); no novo:
+//   DELETE FROM orcamento; DELETE FROM cliente; proximaOs = 1 (gravação direta da chave, fora da regra "só aumenta"); VACUUM.
+//   O banco atual não é alterado. Anexos não são copiados.
 export async function restaurar(dbAtual: Database.Database, caminhoBanco: string, arquivoBackup: string, pastaBackup: string): Promise<void>
 //   1) validar; 2) backup 'antes-de-restaurar'; 3) guardar proximaOs atual; 4) copiar o backup para o banco
 //   (conexão de destino = dbAtual, via backup do arquivo de origem para dbAtual, ou fechar e copiar);
@@ -222,6 +226,8 @@ test('fazerBackup gera cópia consistente com o nome do tipo', …)
 test('limparAutomaticos mantém os 30 automáticos mais novos e não apaga manual/antes-de', …)
 test('temAutomaticoDoDia e ultimoBackup', …)
 test('restaurar: cria antes-de-restaurar, traz os dados do backup, migra backup v3 e mantém proximaOs = maior', …)
+test('criarBancoNovo: leva materiais, preços, histórico, empresa, logo e config; zero orçamentos e clientes; próxima OS = 1; banco atual intacto', …)
+test('criarBancoNovo num destino que já existe lança e não sobrescreve', …)
 test('config local: ausente → padrão; grava e lê de volta', …)
 ```
 
@@ -241,7 +247,7 @@ test('config local: ausente → padrão; grava e lê de volta', …)
 estadoBanco(): Promise<Resposta<{ aberto: true; caminho: string } | { aberto: false; caminho: string; motivo: MotivoErroBanco; mensagem: string }>>
 tentarDeNovo(): Promise<Resposta<void>>                        // app.relaunch(); app.exit(0)
 escolherBanco(): Promise<Resposta<string | null>>             // diálogo .db → validarBancoDoPrograma → grava local → relaunch; null = cancelou
-criarBanco(copiarAtual: boolean): Promise<Resposta<string | null>>   // escolhe pasta; cria jr-orcamentos.db (ou copia o atual via backup + pasta anexos); grava local → relaunch
+criarBanco(): Promise<Resposta<string | null>>                // escolhe pasta → criarBancoNovo(db, join(pasta,'jr-orcamentos.db')) → grava local → relaunch; null = cancelou
 infoBanco(): Promise<Resposta<{ caminho: string; pastaBackup: string; backupAutomatico: boolean; ultimoBackup: string | null /* ISO */ }>>
 definirBackup(c: { pastaBackup?: string; backupAutomatico?: boolean }): Promise<Resposta<void>>
 escolherPastaBackup(): Promise<Resposta<string | null>>
@@ -257,7 +263,7 @@ Comportamento (design §6–§7, §12):
 - Backup automático: se `backupAutomatico`, ao abrir e a cada 60 min: `temAutomaticoDoDia` ? nada : `fazerBackup('auto')` + `limparAutomaticos`. Falha → `aoAvisoSistema` com o motivo; não trava.
 - `pastaBanco` dos anexos passa a ser `dirname(caminho escolhido)`.
 
-- [ ] **Step 1: testes:** `sistema.test.ts` (deps falsas): escolherBanco valida e grava local antes de reiniciar; arquivo inválido não grava; criarBanco com cópia copia a pasta `anexos`; restaurarBackup cancelado não toca em nada. `banco-indisponivel.test.tsx`: mostra caminho e mensagem do motivo; "Tentar de novo" chama `tentarDeNovo`; "Escolher outro arquivo…" chama `escolherBanco`.
+- [ ] **Step 1: testes:** `sistema.test.ts` (deps falsas): escolherBanco valida e grava local antes de reiniciar; arquivo inválido não grava; criarBanco grava o caminho novo e reinicia, e com pasta que já tem banco devolve o erro sem gravar; restaurarBackup cancelado não toca em nada. `banco-indisponivel.test.tsx`: mostra caminho e mensagem do motivo; "Tentar de novo" chama `tentarDeNovo`; "Escolher outro arquivo…" chama `escolherBanco`.
 - [ ] **Step 2:** FAIL. **Step 3:** implementar. **Step 4:** `npm test` → PASS; abrir o app com `npm run dev` apontando a config local para um caminho inexistente e conferir a tela (print `t4-banco-indisponivel.png`). **Step 5:** commit `feat: banco escolhido por computador e backup automático`.
 
 ---
@@ -293,7 +299,7 @@ PDF interno (protótipo `e4-pdf-interno.png`): selo "USO INTERNO — não enviar
 
 **Interfaces — Consumes:** `lerEmpresa/salvarEmpresa`, `lerCondicoes/salvarCondicoes`, `lerConfig/salvarConfig`, `lerConfigOrcamento/salvarConfigOrcamento`, `lerLogo/salvarLogo` (Task 2); `infoBanco`, `escolherBanco`, `criarBanco`, `definirBackup`, `escolherPastaBackup`, `fazerBackupAgora`, `abrirPastaBackup`, `restaurarBackup` (Task 4).
 
-Igual a `e4-config-empresa.png` / `e4-config-banco.png`. Abas: **Empresa e PDF** (logo: escolher PNG/JPG pelo `<input type=file>` → data URL → `salvarLogo`; "Usar o logo padrão"; nome, CNPJ, WhatsApp, e-mail, endereço, chave PIX, titular; condições uma por linha, linhas vazias descartadas), **Orçamento** (valor mínimo e passo de arredondamento em R$; validade em dias; formas de pagamento uma por linha; modelo de prazo; dias para "parado"; número da próxima OS — menor que o atual → erro "O número da próxima OS só pode aumentar (atual: N)." antes de salvar), **Mensagens** (mensagem do WhatsApp e mensagem de retorno, com a lista dos marcadores aceitos pelos modelos existentes), **Banco de dados e backup** (protótipo; "Criar banco novo numa pasta…" pergunta "Copiar os dados atuais para o banco novo?" Sim/Não; restaurar e trocar de banco avisam que o programa vai reiniciar). "Salvar configurações" grava a aba atual; "Descartar" volta ao gravado. Dinheiro digitado em reais é convertido com o parser de dinheiro existente (sem conta na UI).
+Igual a `e4-config-empresa.png` / `e4-config-banco.png`. Abas: **Empresa e PDF** (logo: escolher PNG/JPG pelo `<input type=file>` → data URL → `salvarLogo`; "Usar o logo padrão"; nome, CNPJ, WhatsApp, e-mail, endereço, chave PIX, titular; condições uma por linha, linhas vazias descartadas), **Orçamento** (valor mínimo e passo de arredondamento em R$; validade em dias; formas de pagamento uma por linha; modelo de prazo; dias para "parado"; número da próxima OS — menor que o atual → erro "O número da próxima OS só pode aumentar (atual: N)." antes de salvar), **Mensagens** (mensagem do WhatsApp e mensagem de retorno, com a lista dos marcadores aceitos pelos modelos existentes), **Banco de dados e backup** (protótipo; "Criar banco novo numa pasta…" confirma antes: "O banco novo leva o cadastro, a empresa e as configurações deste computador, começa sem orçamentos e sem clientes, na OS 001. O programa vai reiniciar."; trocar de banco e restaurar também avisam que o programa vai reiniciar). "Salvar configurações" grava a aba atual; "Descartar" volta ao gravado. Dinheiro digitado em reais é convertido com o parser de dinheiro existente (sem conta na UI).
 
 - [ ] **Step 1: testes:** carrega e salva Empresa (chama `salvarEmpresa`, `salvarCondicoes` sem linhas vazias); logo grande demais mostra o erro do repositório; OS menor recusada sem chamar `salvarConfigOrcamento`; mínimo "R$ 50,00" grava 5000; aba Banco mostra caminho e último backup, "Fazer backup agora" mostra o arquivo criado; falha de carga mostra erro e não formulário vazio; sair da tela com alterações pergunta.
 - [ ] **Step 2:** FAIL. **Step 3:** implementar. **Step 4:** `npm test` → PASS; prints `t4-config-empresa.png` e `t4-config-banco.png` comparados com os protótipos. **Step 5:** commit `feat: configurações`.
@@ -321,13 +327,30 @@ Tela igual a `e4-relatorios.png`: período (mês atual por padrão; meses anteri
 
 ---
 
-### Task 8: Instalador e README
+### Task 8: OS com três dígitos
+
+**Files:** Modify `src/shared/orcamento.ts` (`formatarOs`; `nomeArquivoPdf`, `mensagemWhatsapp`, `mensagemRetorno` passam a usá-lo), todas as telas e PDFs que mostram a OS (`grep -rn "\.os\b" src/renderer src/shared src/main/sistema.ts`), a busca de orçamentos. Testes nos arquivos existentes de cada parte.
+
+**Interfaces — Produces:**
+
+```ts
+export function formatarOs(os: number): string   // 1 → "001", 42 → "042", 999 → "999", 1000 → "1000"
+```
+
+Design §5.5: a OS aparece com no mínimo 3 dígitos em todo lugar (telas, listas, Início, Clientes, Relatórios, PDF do cliente, PDF interno, PDF do mês, CSV, nomes de arquivo `OS 001 …`, marcador `{os}` das mensagens). No banco continua inteiro. A busca por "1" ou "001" acha a OS 1.
+
+- [ ] **Step 1: testes:** `formatarOs` com 1, 42, 999 e 1000; `nomeArquivoPdf` e `mensagemRetorno` com OS 7 mostram "007"; telas existentes (`orcamento`, `status`, `inicio`, `clientes`, `relatorios`) ajustadas para esperar o formato novo; busca "001" na lista de orçamentos acha a OS 1.
+- [ ] **Step 2:** FAIL. **Step 3:** implementar trocando cada exibição de `os` por `formatarOs(os)`. **Step 4:** `npm test` → PASS. **Step 5:** commit `feat: os com três dígitos`.
+
+---
+
+### Task 9: Instalador e README
 
 **Files:** Create `electron-builder.yml`, `build/icon.ico` (gerado a partir de `Logo JR.png`, 256×256), `README.md`. Modify `package.json` (`"version": "1.0.0"`, `"productName": "JR Orçamentos"`, script `"instalador": "electron-vite build && electron-builder --win nsis"`, devDependency `electron-builder`).
 
 `electron-builder.yml`: `appId: br.com.jrcomunicacao.orcamentos`; `productName: JR Orçamentos`; `files: [out/**, package.json]`; `asarUnpack: ['**/node_modules/better-sqlite3/**']`; `win.target: nsis`, `win.icon: build/icon.ico`; `nsis: { oneClick: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: always, createStartMenuShortcut: true, shortcutName: JR Orçamentos }`. O binário nativo do better-sqlite3 precisa ser o da versão do Electron (`npmRebuild` do electron-builder ou `@electron/rebuild`).
 
-README em português (design §8): instalar (aviso do SmartScreen: "Mais informações → Executar assim mesmo"); **criar a pasta compartilhada** no computador do Josevaldo (pasta `JR-Dados`, Propriedades → Compartilhamento → Compartilhamento avançado → permissões de leitura e alteração para os usuários dos outros 2 computadores) e apontar cada computador em Configurações → Banco de dados e backup; levar o banco atual para a pasta ("Criar banco novo numa pasta…" com "copiar os dados atuais"); ligar o backup automático **só** no computador do Josevaldo; fazer backup e restaurar; atualizar (instalar o `.exe` novo por cima nos 3 computadores, começando pelo do Josevaldo; os dados não são apagados; backup antes de atualizar o banco); o que fazer com "Banco de dados inacessível" e com "versão mais nova".
+README em português (design §8): instalar (aviso do SmartScreen: "Mais informações → Executar assim mesmo"); **criar a pasta compartilhada** no computador do Josevaldo (pasta `JR-Dados`, Propriedades → Compartilhamento → Compartilhamento avançado → permissões de leitura e alteração para os usuários dos outros 2 computadores) e apontar cada computador em Configurações → Banco de dados e backup; no computador do Josevaldo, "Criar banco novo numa pasta…" escolhendo a pasta compartilhada (leva o cadastro e as configurações, começa sem orçamentos e clientes, na OS 001); nos outros 2, "Escolher arquivo existente…" apontando para `\\<computador do Josevaldo>\JR-Dados\jr-orcamentos.db`; ligar o backup automático **só** no computador do Josevaldo; fazer backup e restaurar; atualizar (instalar o `.exe` novo por cima nos 3 computadores, começando pelo do Josevaldo; os dados não são apagados; backup antes de atualizar o banco); o que fazer com "Banco de dados inacessível" e com "versão mais nova".
 
 - [ ] **Step 1:** `npm i -D electron-builder`; criar a configuração e o ícone.
 - [ ] **Step 2:** `npm run instalador` → gera `dist/JR Orçamentos Setup 1.0.0.exe` sem erro.

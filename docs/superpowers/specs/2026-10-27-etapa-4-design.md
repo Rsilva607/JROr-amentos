@@ -112,6 +112,10 @@ Abas à esquerda. Cada aba salva com "Salvar configurações" e tem "Descartar".
 - **Mensagens**: mensagem do WhatsApp do orçamento e mensagem de retorno dos parados, com a lista dos marcadores aceitos (`{cliente}`, `{os}`, `{total}` etc., os que já existem).
 - **Banco de dados e backup**: ver 6 e 7.
 
+## 5.5 Número da OS com três dígitos [dono]
+
+A OS aparece sempre com no mínimo 3 dígitos: 001, 002, …, 999, 1000. Isso vale na tela, nas listas, nos PDFs, nos nomes de arquivo (`OS 001 …`) e no marcador `{os}` das mensagens. No banco, a OS continua sendo um número inteiro. A busca por "1" ou por "001" encontra a OS 1.
+
 ## 6. Banco em rede: local do arquivo
 
 - O caminho do banco e as opções de backup ficam num **arquivo de configuração local** em `userData` (ex.: `config-local.json`), **fora do banco** (especificação §3). Cada computador tem o seu.
@@ -119,7 +123,7 @@ Abas à esquerda. Cada aba salva com "Salvar configurações" e tem "Descartar".
   - Sem configuração local, usar o banco em `userData`, como hoje, para não quebrar quem já usa.
   - Se já existir um `jr-orcamentos.db` em `userData` com dados (o dono pode ter usado as Etapas 1–3), ele **continua sendo o banco**. Nada é apagado.
 - **Escolher arquivo existente…**: abre o diálogo de arquivo. Valida que é um banco deste programa (tem a tabela `config`/`material` e `user_version` ≤ o atual). Grava o caminho e reabre o banco **sem reiniciar o programa**, ou reinicia o programa se for mais simples e confiável (**fica a critério de quem constrói**; dizer qual foi a escolha).
-- **Criar banco novo numa pasta…**: escolhe a pasta, cria `jr-orcamentos.db` com o cadastro inicial e passa a usá-lo. Oferece **copiar o banco atual para lá** (o caminho natural para mover os dados do dono para a pasta compartilhada).
+- **Criar banco novo numa pasta…** **[dono]**: escolhe a pasta e cria `jr-orcamentos.db` **a partir do banco atual**. Leva os materiais, produtos, acabamentos, fornecedores, categorias, preços e o histórico deles, equipe, empresa, logo, condições e toda a configuração. **Não leva orçamentos nem clientes**, que eram de teste, nem a pasta `anexos`. A **próxima OS volta para 1**. Depois passa a usar o banco novo. O banco antigo fica intacto onde estava. É assim que o dono começa a usar o sistema de verdade: "do zero, a 001 será criada".
 - **Pasta inacessível** (computador do dono desligado ou rede fora):
   - na abertura, mostrar uma tela clara com o caminho, "Tentar de novo" e "Escolher outro arquivo…";
   - **nunca** criar um banco vazio no caminho configurado (o `new Database(caminho)` atual cria; isso precisa mudar para abrir **só se o arquivo existir**, exceto no "Criar banco novo");
@@ -154,7 +158,7 @@ Abas à esquerda. Cada aba salva com "Salvar configurações" e tem "Descartar".
   - as migrações rodam ao abrir, com backup antes (seção 7).
 - **README.md em português**:
   - instalar;
-  - **criar a pasta compartilhada no Windows**, porque ela ainda não existe **[dono]**: compartilhar a pasta no computador do dono com permissão de leitura e gravação para os outros 2, e apontar cada computador para ela em Configurações;
+  - **criar a pasta compartilhada no Windows**, porque ela ainda não existe **[dono]**: compartilhar a pasta no computador do dono com permissão de leitura e gravação para os outros 2; no computador do dono, usar "Criar banco novo numa pasta…" (começa sem orçamentos e sem clientes, na OS 001); nos outros 2, "Escolher arquivo existente…";
   - iniciar;
   - fazer backup e restaurar;
   - atualizar o programa;
