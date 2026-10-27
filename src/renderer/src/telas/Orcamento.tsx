@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Eye, EyeOff, FileText, MessageCircle, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, Check, Eye, EyeOff, FileText, MessageCircle, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { entradaPadrao } from '@shared/motor/orcamento'
 import {
-  formatarData, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir, ROTULO_STATUS, telefoneWhatsapp,
-  validadeAte,
+  dataLocal, estaVencido, formatarData, hojeLocal, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir,
+  ROTULO_STATUS, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
-import type { Cliente, ConfigOrcamento, Diferenca, ItemOrcamento, Orcamento as OrcamentoDados } from '@shared/orcamento'
+import type {
+  Cliente, ConfigOrcamento, Diferenca, ItemOrcamento, Orcamento as OrcamentoDados, StatusOrcamento,
+} from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { CampoMedida } from '../CampoMedida'
 import { CampoReais } from '../CampoReais'
@@ -19,11 +21,6 @@ import { useLista } from '../useLista'
 interface Membro { id: number; nome: string; ativo: boolean }
 
 const CHAVE_ATENDENTE = 'jr.atendente'
-const dois = (n: number): string => String(n).padStart(2, '0')
-function hoje(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
-}
 function atendenteLembrado(): string | null {
   try { return localStorage.getItem(CHAVE_ATENDENTE) } catch { return null }
 }
@@ -80,18 +77,25 @@ function DescricaoEditavel({ valor, onChange }: { valor: string; onChange: (v: s
   )
 }
 
-interface Props { id: number | null; onSujo?: (sujo: boolean) => void }
+const ETAPAS: { status: StatusOrcamento; rotulo: string }[] = [
+  { status: 'aguardando', rotulo: 'Aguardando' }, { status: 'producao', rotulo: 'Em produção' }, { status: 'entregue', rotulo: 'Entregue' },
+]
 
-export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
-  const { chamar, informar } = useAviso()
+interface Props { id: number | null; onSujo?: (sujo: boolean) => void; /** Aberto por Duplicar de um orçamento vencido. */ copiaVencida?: boolean }
+
+export default function Orcamento({ id, onSujo, copiaVencida = false }: Props): React.JSX.Element {
+  const { chamar, tentar, informar } = useAviso()
   const { lista: produtos } = useLista<Produto>(() => window.api.listarProdutos())
   const [config, setConfig] = useState<Config | null>(null)
   const [cfg, setCfg] = useState<ConfigOrcamento | null>(null)
   const [equipe, setEquipe] = useState<Membro[]>([])
   const [o, setO] = useState<OrcamentoDados | null>(null)
-  const [snap, setSnap] = useState('')
+  const [snap, setSnapEstado] = useState('')
+  const snapRef = useRef('')
+  const setSnap = useCallback((s: string): void => { snapRef.current = s; setSnapEstado(s) }, [])
   const oRef = useRef<OrcamentoDados | null>(null)
   oRef.current = o
+  const mudandoStatus = useRef(false)
   const prazoEditado = useRef(false)
   const entradaEditada = useRef(false)
   const salvando = useRef<Promise<boolean> | null>(null)
@@ -100,7 +104,12 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
   const [editar, setEditar] = useState<ItemOrcamento | null>(null)
   const [maisDados, setMaisDados] = useState(false)
   const [tipoDesc, setTipoDesc] = useState<'reais' | 'pct'>('reais')
-  const [diferencas, setDiferencas] = useState<{ lista: Diferenca[]; itens: ItemOrcamento[]; valorMinimo: number | undefined } | null>(null)
+  // aprovar: o recálculo foi pedido por "Recalcular e aprovar"; aprova depois de aplicar
+  const [diferencas, setDiferencas] = useState<{ lista: Diferenca[]; itens: ItemOrcamento[]; valorMinimo: number | undefined; aprovar: boolean } | null>(null)
+  const [pergunta, setPergunta] = useState<'vencido' | 'cancelar' | null>(null)
+  const [avisoCopia, setAvisoCopia] = useState(copiaVencida)
+  const [entregueEm, setEntregueEm] = useState<string | null>(null)
+  const [semelhante, setSemelhante] = useState<Cliente | null>(null)
 
   // cliente: busca com atraso
   const [termo, setTermo] = useState('')
@@ -116,7 +125,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
       if (!vivo || !c || !co || !eq) return
       setConfig(c); setCfg(co); setEquipe(eq)
       if (id === null) {
-        const v = { ...orcamentoVazio(co, atendenteInicial(eq), hoje()), valorMinimo: c.valorMinimo }
+        const v = { ...orcamentoVazio(co, atendenteInicial(eq), hojeLocal()), valorMinimo: c.valorMinimo }
         prazoEditado.current = false; entradaEditada.current = false
         setO(v); setSnap(JSON.stringify(v))
       } else {
@@ -126,10 +135,16 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
         nomeBase.current = l.cliente.nome
         setTipoDesc(l.desconto?.tipo ?? 'reais')
         setO(l); setSnap(JSON.stringify(l))
+        if (l.status === 'entregue') {
+          // a data da entrega fica só na lista (não no orçamento): busca para o texto "Entregue em …"
+          const lista = await chamar(window.api.listarOrcamentos())
+          const e = lista?.find((x) => x.id === id)?.entregueEm
+          if (vivo && e) setEntregueEm(e)
+        }
       }
     })()
     return () => { vivo = false }
-  }, [id, chamar])
+  }, [id, chamar, setSnap])
 
   // ---------- alterações ----------
   const comDerivados = useCallback((novo: OrcamentoDados): OrcamentoDados => {
@@ -182,11 +197,22 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
   function digitarNome(v: string): void {
     atualizar((p) => ({ ...p, cliente: { ...p.cliente, nome: v, id: v !== nomeBase.current ? null : p.cliente.id } }))
     setTermo(v)
+    setSemelhante(null)
   }
   function escolherCliente(c: Cliente): void {
     nomeBase.current = c.nome
     atualizar((p) => ({ ...p, cliente: { ...c } }))
-    setTermo(''); setSugestoes([])
+    setTermo(''); setSugestoes([]); setSemelhante(null)
+  }
+  /** Ao sair do Nome sem ter escolhido da lista: avisa se já existe um cadastro com esse nome. */
+  async function procurarSemelhante(): Promise<void> {
+    setSugestoes([]); setTermo('')
+    const c = oRef.current?.cliente
+    if (!c || c.id !== null || c.nome.trim() === '') return
+    try {
+      const r = await window.api.clienteSemelhante(c.nome, c.id)
+      if (r.ok && oRef.current?.cliente.nome === c.nome) setSemelhante(r.valor)
+    } catch { /* a sugestão é só uma ajuda: segue como cliente novo */ }
   }
   function teclaNome(e: React.KeyboardEvent): void {
     if (sugestoes.length === 0) return
@@ -205,14 +231,8 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
       if (!enviado) return false
       const v = await chamar(window.api.salvarOrcamento(enviado))
       if (!v) return false
-      // o banco grava o cliente novo; busca o id dele para as próximas gravações não duplicarem
-      let clienteId = enviado.cliente.id
-      if (clienteId === null && enviado.cliente.nome.trim() !== '') {
-        try {
-          const r = await window.api.lerOrcamento(v.id)
-          if (r.ok) clienteId = r.valor.cliente.id
-        } catch { /* sem o id: segue */ }
-      }
+      // o banco grava o cliente novo; o id dele volta junto para as próximas gravações não duplicarem
+      const clienteId = v.clienteId
       const gravado = { ...enviado, id: v.id, os: v.os, versao: v.versao, cliente: { ...enviado.cliente, id: clienteId } }
       setSnap(JSON.stringify(gravado))
       const aplicar = (x: OrcamentoDados): OrcamentoDados => ({
@@ -250,6 +270,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
     if (orcId === null || orcId === undefined) return
     const caminho = await chamar(window.sistema.salvarPdfCliente(orcId))
     if (caminho === undefined || caminho === null) return
+    await registrarEnvio(orcId)
     informar('PDF salvo', { rotulo: 'Abrir PDF', aoClicar: () => { void chamar(window.sistema.abrirArquivo(caminho)) } })
   }
 
@@ -263,10 +284,41 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
     if (!final) return
     const url = linkWhatsapp(final.cliente.telefone, mensagemWhatsapp(cfg.mensagemWhatsapp, final, resumir(final, config).total))
     if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
-    await chamar(window.sistema.abrirWhatsapp(url))
+    if (await tentar(window.sistema.abrirWhatsapp(url)) && final.id !== null) await registrarEnvio(final.id)
   }
 
-  async function pedirRecalculo(): Promise<void> {
+  /** Marca o envio (zera o "parado" da Início). Falha aqui não atrapalha o envio, que já aconteceu. */
+  async function registrarEnvio(orcId: number): Promise<void> {
+    try { await window.api.registrarEnvio(orcId) } catch { /* só o aviso de parado fica sem atualizar */ }
+  }
+
+  // ---------- status ----------
+  /** Muda o status só por mudarStatus (nunca salvando o status editado); salva antes se houver alterações. */
+  async function mudarStatus(para: StatusOrcamento): Promise<void> {
+    if (mudandoStatus.current) return
+    mudandoStatus.current = true
+    try {
+      const atual = oRef.current
+      if (!atual || atual.id === null) return
+      if (JSON.stringify(atual) !== snapRef.current && !(await salvar())) return
+      const gravado = oRef.current
+      if (!gravado || gravado.id === null) return
+      const r = await chamar(window.api.mudarStatus(gravado.id, para, gravado.versao))
+      if (!r) return
+      const aplicar = (x: OrcamentoDados): OrcamentoDados => ({ ...x, status: para, versao: r.versao })
+      oRef.current = aplicar(gravado)
+      setO((x) => (x ? aplicar(x) : x))
+      setSnap(JSON.stringify(aplicar(JSON.parse(snapRef.current) as OrcamentoDados)))
+      if (para === 'entregue') setEntregueEm(new Date().toISOString())
+    } finally { mudandoStatus.current = false }
+  }
+  function aprovar(): void {
+    const atual = oRef.current
+    if (atual && estaVencido(atual, hojeLocal())) setPergunta('vencido')
+    else void mudarStatus('producao')
+  }
+
+  async function pedirRecalculo(aprovando = false): Promise<void> {
     const atual = oRef.current
     if (!atual) return
     const [ms, as, ps, c] = [
@@ -275,15 +327,24 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
     ]
     if (!ms || !as || !ps || !c) return
     const r = recalcular(atual, montarCadastro(ms, as, ps, c))
-    if (r.diferencas.length === 0) { informar('Nenhum preço mudou'); return }
-    setDiferencas({ lista: r.diferencas, itens: r.orcamento.itens, valorMinimo: r.orcamento.valorMinimo })
+    if (r.diferencas.length === 0) {
+      informar('Nenhum preço mudou')
+      if (aprovando) await mudarStatus('producao')
+      return
+    }
+    setDiferencas({ lista: r.diferencas, itens: r.orcamento.itens, valorMinimo: r.orcamento.valorMinimo, aprovar: aprovando })
   }
   function aplicarRecalculo(): void {
-    if (!diferencas) return
-    const novos = diferencas.itens
-    const minimo = diferencas.valorMinimo
-    setO((p) => (p ? { ...comDerivados({ ...p, itens: p.itens.map((i) => novos.find((n) => n.chave === i.chave) ?? i) }), valorMinimo: minimo } : p))
+    const p = oRef.current
+    if (!diferencas || !p) return
+    const { itens: novos, valorMinimo: minimo, aprovar: aprovando } = diferencas
+    // oRef já recebe o novo valor: o mudarStatus logo abaixo precisa enxergar a alteração para salvar antes
+    const novo = { ...comDerivados({ ...p, itens: p.itens.map((i) => novos.find((n) => n.chave === i.chave) ?? i) }), valorMinimo: minimo }
+    oRef.current = novo
+    setO(novo)
     setDiferencas(null)
+    setAvisoCopia(false)
+    if (aprovando) void mudarStatus('producao')
   }
 
   // ---------- atalhos ----------
@@ -323,6 +384,58 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
         </div>
       </div>
 
+      {o.id !== null && (
+        <section className="cartao barra-status">
+          {o.status === 'cancelado'
+            ? <span className="pilula-canc">Cancelado</span>
+            : (
+              <div className="etapas" aria-label="Etapas do pedido">
+                {ETAPAS.map((e, n) => {
+                  const atualN = ETAPAS.findIndex((x) => x.status === o.status)
+                  return (
+                    <Fragment key={e.status}>
+                      {n > 0 && <span className="seta" aria-hidden>›</span>}
+                      <span className={`e${n < atualN ? ' feito' : n === atualN ? ' atual' : ''}`}>{n + 1} · {e.rotulo}</span>
+                    </Fragment>
+                  )
+                })}
+              </div>
+            )}
+          <div className="acoes-status">
+            {o.status === 'aguardando' && (
+              <>
+                <button type="button" className="btn" onClick={() => setPergunta('cancelar')}>Cancelar pedido</button>
+                <button type="button" className="btn prim" onClick={aprovar}><Check /> Aprovado — iniciar produção</button>
+              </>
+            )}
+            {o.status === 'producao' && (
+              <>
+                <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Voltar para aguardando</button>
+                <button type="button" className="btn" onClick={() => setPergunta('cancelar')}>Cancelar pedido</button>
+                <button type="button" className="btn prim" onClick={() => void mudarStatus('entregue')}><Check /> Entregue</button>
+              </>
+            )}
+            {o.status === 'cancelado' && <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Reabrir</button>}
+            {o.status === 'entregue' && entregueEm !== null && <span className="entregue-em">Entregue em {formatarData(dataLocal(entregueEm))}</span>}
+          </div>
+        </section>
+      )}
+
+      {o.id !== null && estaVencido(o, hojeLocal()) && (
+        <div className="vencido" role="note">
+          <AlertTriangle aria-hidden />
+          <span>Este orçamento venceu em {formatarData(validadeAte(o))} ({o.validadeDias} dias depois de {formatarData(o.data)}). Os custos podem ter mudado desde então.</span>
+          <button type="button" className="btn mini" onClick={() => void pedirRecalculo()}>Recalcular com custos atuais</button>
+        </div>
+      )}
+      {avisoCopia && (
+        <div className="vencido" role="note">
+          <AlertTriangle aria-hidden />
+          <span>Cópia de um orçamento vencido — confira os preços.</span>
+          <button type="button" className="btn mini" onClick={() => void pedirRecalculo()}>Recalcular com custos atuais</button>
+        </div>
+      )}
+
       <div className="grade">
         <div className="coluna">
           <section className="cartao">
@@ -335,7 +448,7 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
                 <label htmlFor="orc-nome">Nome</label>
                 <input id="orc-nome" type="text" autoComplete="off" role="combobox" aria-expanded={sugestoes.length > 0} aria-controls="orc-sugestoes"
                   aria-autocomplete="list" value={o.cliente.nome} onChange={(e) => digitarNome(e.target.value)} onKeyDown={teclaNome}
-                  onBlur={() => { setSugestoes([]); setTermo('') }} />
+                  onBlur={() => void procurarSemelhante()} />
                 {sugestoes.length > 0 && (
                   <ul id="orc-sugestoes" role="listbox" className="sugestoes">
                     {sugestoes.map((c, i) => (
@@ -355,6 +468,13 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
                 </select>
               </div>
             </div>
+            {semelhante && (
+              <div className="semelhante" role="note">
+                <span>Já existe <b>{semelhante.nome}</b>{semelhante.telefone && ` — ${semelhante.telefone}`}.</span>
+                <button type="button" className="link" onClick={() => escolherCliente(semelhante)}>Usar este cadastro</button>
+                <button type="button" className="link" onClick={() => setSemelhante(null)}>Ignorar</button>
+              </div>
+            )}
             <div className="mais-dados">
               <button type="button" className="link" aria-expanded={maisDados} onClick={() => setMaisDados((v) => !v)}>
                 {maisDados ? 'Menos dados' : 'Mais dados'}
@@ -492,6 +612,28 @@ export default function Orcamento({ id, onSujo }: Props): React.JSX.Element {
       </div>
 
       <AdicionarProduto aberto={adicionar} editar={editar} onAdicionar={aoAdicionar} onFechar={fecharJanela} />
+
+      {pergunta === 'vencido' && (
+        <Dialogo titulo="Orçamento vencido" estreito onFechar={() => setPergunta(null)}
+          rodape={<>
+            <button type="button" className="btn" onClick={() => setPergunta(null)}>Voltar</button>
+            <span className="espaco" />
+            <button type="button" className="btn" onClick={() => { setPergunta(null); void mudarStatus('producao') }}>Aprovar como está</button>
+            <button type="button" className="btn prim" onClick={() => { setPergunta(null); void pedirRecalculo(true) }}>Recalcular e aprovar</button>
+          </>}>
+          <p style={{ margin: 0 }}>Este orçamento já passou da validade e os custos podem ter mudado. Quer recalcular com os custos atuais antes de aprovar?</p>
+        </Dialogo>
+      )}
+      {pergunta === 'cancelar' && (
+        <Dialogo titulo="Cancelar este pedido?" estreito onFechar={() => setPergunta(null)}
+          rodape={<>
+            <span className="espaco" />
+            <button type="button" className="btn" onClick={() => setPergunta(null)}>Voltar</button>
+            <button type="button" className="btn prim" onClick={() => { setPergunta(null); void mudarStatus('cancelado') }}>Cancelar pedido</button>
+          </>}>
+          <p style={{ margin: 0 }}>O orçamento continua guardado e pode ser reaberto depois.</p>
+        </Dialogo>
+      )}
 
       {diferencas && (
         <Dialogo titulo="Recalcular com custos atuais" onFechar={() => setDiferencas(null)}

@@ -1,22 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, Plus, Search } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData, ROTULO_STATUS } from '@shared/orcamento'
+import { estaVencido, formatarData, hojeLocal, ROTULO_STATUS } from '@shared/orcamento'
 import type { ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { Topo } from '../ui'
 import { useLista } from '../useLista'
 
-export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number) => void }): React.JSX.Element {
+export interface OpcoesAbrir { copiaVencida?: boolean }
+
+type Filtro = 'todos' | StatusOrcamento
+const FILTROS: { id: Filtro; rotulo: string }[] = [
+  { id: 'todos', rotulo: 'Todos' }, { id: 'aguardando', rotulo: 'Aguardando' }, { id: 'producao', rotulo: 'Em produção' },
+  { id: 'entregue', rotulo: 'Entregues' }, { id: 'cancelado', rotulo: 'Cancelados' },
+]
+const CLASSE_ST: Record<StatusOrcamento, string> = { aguardando: '', producao: ' prod', entregue: ' ent', cancelado: ' canc' }
+
+export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
   const { chamar } = useAviso()
   const { lista, carregando } = useLista<ItemListaOrcamento>(() => window.api.listarOrcamentos())
   const [busca, setBusca] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todos')
   const [selecionado, setSelecionado] = useState<number | null>(null)
 
   const q = normalizarBusca(busca)
   const visiveis = useMemo(
-    () => lista.filter((i) => q === '' || normalizarBusca(i.clienteNome).includes(q) || String(i.os).includes(q)),
-    [lista, q],
+    () => lista.filter((i) => (filtro === 'todos' || i.status === filtro)
+      && (q === '' || normalizarBusca(i.clienteNome).includes(q) || String(i.os).includes(q))),
+    [lista, q, filtro],
   )
   // sem seleção válida na lista filtrada, vale a primeira linha
   const atual = visiveis.find((i) => i.id === selecionado) ?? visiveis[0] ?? null
@@ -28,7 +39,10 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
   async function duplicar(): Promise<void> {
     if (!atual) return
     const novo = await chamar(window.api.duplicarOrcamento(atual.id))
-    if (novo !== undefined) onAbrir(novo)
+    if (novo === undefined) return
+    // a cópia nasce com a data de hoje, então o editor precisa saber que o original estava vencido
+    if (estaVencido(atual, hojeLocal())) onAbrir(novo, { copiaVencida: true })
+    else onAbrir(novo)
   }
 
   function tecla(e: React.KeyboardEvent): void {
@@ -58,6 +72,12 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
             <input type="search" autoFocus placeholder="Buscar por cliente ou número da OS…" aria-label="Buscar orçamento"
               value={busca} onChange={(e) => { setBusca(e.target.value); setSelecionado(null) }} />
           </div>
+          <div className="filtros" role="group" aria-label="Filtrar por status">
+            {FILTROS.map((f) => (
+              <button key={f.id} type="button" className={`chip${filtro === f.id ? ' on' : ''}`} aria-pressed={filtro === f.id}
+                onClick={() => { setFiltro(f.id); setSelecionado(null) }}>{f.rotulo}</button>
+            ))}
+          </div>
         </div>
         <table>
           <thead>
@@ -72,7 +92,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
                 <td>{i.clienteNome || <span className="fraco">sem nome</span>}</td>
                 <td>{i.atendente}</td>
                 <td className="n">{formatarReais(i.total)}</td>
-                <td><span className={`st st-${i.status}`}>{ROTULO_STATUS[i.status]}</span></td>
+                <td><span className={`st${CLASSE_ST[i.status]}`}>{ROTULO_STATUS[i.status]}</span></td>
               </tr>
             ))}
           </tbody>

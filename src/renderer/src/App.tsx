@@ -9,6 +9,7 @@ import Fornecedores from './telas/Fornecedores'
 import Materiais from './telas/Materiais'
 import Orcamento from './telas/Orcamento'
 import Orcamentos from './telas/Orcamentos'
+import type { OpcoesAbrir } from './telas/Orcamentos'
 import Produtos from './telas/Produtos'
 import Placeholder from './telas/Placeholder'
 import Simulador from './telas/Simulador'
@@ -41,7 +42,7 @@ const GRUPOS: { grupo: string | null; itens: { id: Tela; nome: string; icone: Lu
 
 const NOMES = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.id, i.nome]))) as Record<Tela, string>
 
-interface Editor { id: number | null; k: number }
+interface Editor { id: number | null; k: number; copiaVencida?: boolean }
 
 function Inicio({ onNovo }: { onNovo: () => void }): React.JSX.Element {
   return (
@@ -54,7 +55,7 @@ function Inicio({ onNovo }: { onNovo: () => void }): React.JSX.Element {
   )
 }
 
-function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; onAbrir: (id: number) => void }): React.JSX.Element {
+function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
   switch (tela) {
     case 'inicio': return <Inicio onNovo={onNovo} />
     case 'orcamentos': return <Orcamentos onNovo={onNovo} onAbrir={onAbrir} />
@@ -84,8 +85,8 @@ function App(): React.JSX.Element {
   function ir(destino: Tela): void {
     sair(() => { sujo.current = false; setEditor(null); setTela(destino) })
   }
-  function abrir(id: number | null): void {
-    sair(() => { sujo.current = false; contador.current += 1; setTela('orcamentos'); setEditor({ id, k: contador.current }) })
+  function abrir(id: number | null, opcoes?: OpcoesAbrir): void {
+    sair(() => { sujo.current = false; contador.current += 1; setTela('orcamentos'); setEditor({ id, k: contador.current, copiaVencida: opcoes?.copiaVencida }) })
   }
 
   const ativa: Tela = editor ? 'orcamentos' : tela
@@ -112,8 +113,8 @@ function App(): React.JSX.Element {
         </aside>
         <main className="conteudo" key={editor ? `orc-${editor.k}` : tela}>
           {editor
-            ? <Orcamento id={editor.id} onSujo={aoMudarSujo} />
-            : <Conteudo tela={tela} onNovo={() => abrir(null)} onAbrir={(id) => abrir(id)} />}
+            ? <Orcamento id={editor.id} copiaVencida={editor.copiaVencida} onSujo={aoMudarSujo} />
+            : <Conteudo tela={tela} onNovo={() => abrir(null)} onAbrir={abrir} />}
         </main>
       </div>
       {pendente && (

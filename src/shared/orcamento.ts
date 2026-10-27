@@ -68,6 +68,12 @@ export function resumir(o: Orcamento, config: Config): Resumo {
 }
 
 const dois = (n: number) => String(n).padStart(2, '0')
+
+/** Data de hoje no relógio local, AAAA-MM-DD. */
+export function hojeLocal(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
+}
 function partesData(iso: string): [number, number, number] {
   const [a, m, d] = iso.split('-').map(Number)
   return [a, m, d]
@@ -151,7 +157,7 @@ export function podeMudarStatus(de: StatusOrcamento, para: StatusOrcamento): boo
 }
 
 /** Data local AAAA-MM-DD de uma data pura ou de um ISO com hora. */
-function dataLocal(iso: string): string {
+export function dataLocal(iso: string): string {
   if (!iso.includes('T')) return iso
   const d = new Date(iso)
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`

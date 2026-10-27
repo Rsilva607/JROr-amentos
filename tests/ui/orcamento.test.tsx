@@ -8,7 +8,7 @@ import type { ItemEntrada } from '../../src/shared/motor/item'
 import type { Produto } from '../../src/shared/motor/tipos'
 import { seedParaCadastro } from '../../src/shared/seed'
 import type { SeedJson } from '../../src/shared/seed'
-import { itemDoCalculo, orcamentoVazio, resumir } from '../../src/shared/orcamento'
+import { hojeLocal, itemDoCalculo, orcamentoVazio, resumir } from '../../src/shared/orcamento'
 import type { Cliente, ItemListaOrcamento, ItemOrcamento, Orcamento } from '../../src/shared/orcamento'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
 import Orcamento_ from '../../src/renderer/src/telas/Orcamento'
@@ -36,7 +36,7 @@ const cli: Cliente = { id: null, nome: '', documento: '', telefone: '', rua: '',
 const equipe = [{ id: 1, nome: 'Josevaldo', ativo: true }, { id: 2, nome: 'Maria', ativo: true }]
 
 function salvo(itens: ItemOrcamento[], extra: Partial<Orcamento> = {}): Orcamento {
-  return { ...orcamentoVazio(seed.configOrcamento, 'Josevaldo', '2026-10-27'), id: 1, os: 981, versao: 1, itens, ...extra }
+  return { ...orcamentoVazio(seed.configOrcamento, 'Josevaldo', hojeLocal()), id: 1, os: 981, versao: 1, itens, ...extra }
 }
 
 let salvar = vi.fn()
@@ -48,7 +48,7 @@ let materiais: unknown[] = []
 function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
   materiais = seed.materiais
   const ok = (valor: () => unknown) => vi.fn(async () => ({ ok: true, valor: valor() }))
-  salvar = vi.fn(async (o: Orcamento) => ({ ok: true, valor: { id: o.id ?? 1, os: o.os ?? 981, versao: o.versao + 1 } }))
+  salvar = vi.fn(async (o: Orcamento) => ({ ok: true, valor: { id: o.id ?? 1, os: o.os ?? 981, versao: o.versao + 1, clienteId: o.cliente.id } }))
   pdf = vi.fn(async () => ({ ok: true, valor: 'C:\\pdf\\Orcamento-981.pdf' }))
   zap = vi.fn(async () => ({ ok: true, valor: undefined }))
   abrirArquivo = vi.fn(async () => ({ ok: true, valor: undefined }))
@@ -65,6 +65,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
       return o ? { ok: true, valor: o } : { ok: false, erro: 'Orçamento não encontrado' }
     }),
     alternarFavorito: ok(() => undefined),
+    registrarEnvio: ok(() => undefined), clienteSemelhante: ok(() => null),
   }
   ;(window as unknown as { sistema: unknown }).sistema = {
     salvarPdfCliente: pdf, abrirWhatsapp: zap, abrirArquivo, escolherAnexo: vi.fn(async () => ({ ok: true, valor: null })), pdfPronto: vi.fn(), definirAlteracoes,
