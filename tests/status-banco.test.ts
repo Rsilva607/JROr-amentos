@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import type Database from 'better-sqlite3'
+import Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
+import { aplicarMigracao, migrar } from '../src/main/db/migracoes'
 import { Repositorio } from '../src/main/db/repositorio'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
@@ -169,5 +170,37 @@ describe('configOrcamento', () => {
     expect(c.mensagemRetorno).toBe(json.configOrcamento.mensagemRetorno)
     const cru = JSON.parse((db2.prepare("SELECT valor FROM config WHERE chave = 'configOrcamento'").get() as { valor: string }).valor)
     expect(cru.diasParado).toBe(json.configOrcamento.diasParado)
+  })
+})
+
+describe('migração v3→v4 com dados existentes', () => {
+  test('orçamento e cliente de um banco v3 sobrevivem com datas nulas', () => {
+    const antigo = new Database(join(dir, 'antigo.db'))
+    abertos.push(antigo)
+    for (let v = 0; v < 3; v++) aplicarMigracao(antigo, v)
+    expect(antigo.pragma('user_version', { simple: true })).toBe(3)
+
+    antigo.prepare("INSERT INTO config (chave, valor) VALUES ('configOrcamento', ?)").run(JSON.stringify(json.configOrcamento))
+    antigo.prepare("INSERT INTO cliente (id, nome, telefone, atualizado_em) VALUES (1, 'Maria Souza', '11999990000', '2026-10-01')").run()
+    const cliente = { nome: 'Maria Souza', documento: '', telefone: '11999990000', rua: '', numero: '', bairro: '', cidade: '' }
+    const dados = { itens: [{ descricao: 'Banner 100x100' }], validadeDias: 15 }
+    antigo.prepare(
+      `INSERT INTO orcamento (id, os, data, cliente_id, cliente_json, atendente, status, dados_json, total, versao, criado_em, atualizado_em)
+       VALUES (1, 950, '2026-10-01', 1, ?, 'Ana', 'enviado', ?, 12345, 1, '2026-10-01', '2026-10-01')`,
+    ).run(JSON.stringify(cliente), JSON.stringify(dados))
+
+    migrar(antigo)
+
+    expect(antigo.pragma('user_version', { simple: true })).toBe(4)
+    const l = antigo.prepare('SELECT * FROM orcamento WHERE id = 1').get() as Record<string, unknown>
+    expect(l).toMatchObject({ os: 950, total: 12345, status: 'enviado', cliente_id: 1 })
+    for (const c of ['ultimo_envio_em', 'aprovado_em', 'entregue_em', 'cancelado_em']) expect(l[c]).toBeNull()
+
+    const lista = new Repositorio(antigo).listarOrcamentos()
+    expect(lista).toHaveLength(1)
+    expect(lista[0]).toMatchObject({
+      id: 1, os: 950, clienteId: 1, clienteNome: 'Maria Souza', status: 'enviado', total: 12345,
+      resumoItens: 'Banner 100x100', validadeDias: 15, ultimoEnvio: null, aprovadoEm: null, entregueEm: null,
+    })
   })
 })
