@@ -61,6 +61,7 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
   const endereco = [[c.rua, c.numero].filter(cheio).join(', '), c.bairro, c.cidade].filter(cheio)
   const temEndereco = [c.rua, c.bairro, c.cidade].some(cheio)
   const formas = o.pagamento.filter(cheio)
+  const temPagamento = formas.length > 0 || cheio(e.pix)
 
   return (
     <div className="pdf-pagina">
@@ -120,7 +121,7 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
       <div className="pdf-rodape">
         <div className="pdf-info">
           {cheio(o.prazo) && <><div className="pdf-lbl">Prazo de entrega</div><div>{o.prazo}</div></>}
-          <div className="pdf-lbl">Pagamento</div>
+          {temPagamento && <div className="pdf-lbl">Pagamento</div>}
           {formas.length > 0 && <div>{formas.join(' · ')}</div>}
           {cheio(e.pix) && <div>PIX: {e.pix}{cheio(e.titularPix) && <> — {e.titularPix}</>}</div>}
           {cheio(o.observacoes) && <><div className="pdf-lbl">Observações</div><div className="pdf-obs">{o.observacoes}</div></>}

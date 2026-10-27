@@ -149,3 +149,21 @@ describe('PdfCliente', () => {
     expect(onPronto).not.toHaveBeenCalled()
   })
 })
+
+describe('PdfCliente: pagamento', () => {
+  test('sem formas de pagamento e sem PIX não mostra o título Pagamento', async () => {
+    ;(window as unknown as { api: unknown }).api = {
+      lerOrcamento: vi.fn(async () => ({ ok: true, valor: camisetas({ pagamento: [] }) })),
+      lerEmpresa: vi.fn(async () => ({ ok: true, valor: { ...seed.empresa, pix: '', titularPix: '' } })),
+      lerCondicoes: vi.fn(async () => ({ ok: true, valor: seed.condicoes })),
+      lerConfig: vi.fn(async () => ({ ok: true, valor: seed.config })),
+    }
+    const { container } = render(<PdfCliente orcamentoId={5} onPronto={vi.fn()} />)
+    await screen.findByText(/Orçamento nº 981/)
+    expect(container.textContent).not.toContain('Pagamento')
+  })
+  test('com PIX mostra o título Pagamento mesmo sem formas', async () => {
+    const { container } = await montar(camisetas({ pagamento: [] }))
+    expect(container.textContent).toContain('Pagamento')
+  })
+})
