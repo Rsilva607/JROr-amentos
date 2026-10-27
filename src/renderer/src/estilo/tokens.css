@@ -1,0 +1,11 @@
+:root {
+  --bg: #ffffff; --sup: #f1f2f4; --sup2: #f7f8f9; --borda: #e6e8ec;
+  --texto: #0b0f19; --texto2: #4a5160; --texto3: #7a8190;
+  --c: #05ace6; --m: #ff0a8c; --y: #ffe900; --k: #0b0f19;
+  --aviso-bg: #fffbe0; --aviso-borda: #f1e48a; --aviso-texto: #5c5200;
+  --erro-bg: #fdf1f5; --erro-borda: #f3c4d6; --erro-texto: #7a1d44;
+  --ok: #0e7a3a;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color: var(--texto);
+  font-size: 14px;
+}
