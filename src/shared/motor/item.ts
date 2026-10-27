@@ -129,7 +129,9 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
 
   const p = cad.produtos.get(e.produtoId)
   if (!p) { base.avisos.push(`Produto ${e.produtoId} não encontrado`); return base }
-  const qtd = e.quantidade
+  const temLote = p.componentes.some((c) => c.regra.tipo === 'lote')
+  if (temLote && e.loteQtd === null) { base.avisos.push('Escolha o lote'); return base }
+  const qtd = temLote ? e.loteQtd : e.quantidade
   if (qtd === null || !(qtd > 0) || !Number.isFinite(qtd)) { base.avisos.push('Informe a quantidade'); return base }
   const medidaOk = e.larguraCm !== null && e.alturaCm !== null && e.larguraCm > 0 && e.alturaCm > 0
   const medida: Peca | null = medidaOk ? { l: e.larguraCm as number, a: e.alturaCm as number } : null

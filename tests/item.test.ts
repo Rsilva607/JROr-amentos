@@ -10,7 +10,7 @@ const mats = [
   mat(7, 'Papel 230g', 'folha', 785, 9, { larguraCm: 21, alturaCm: 29.7 }),
   mat(8, 'Tinta', 'unidade', 50, 1), mat(9, 'Depreciação', 'unidade', 20, 1),
   mat(11, 'Vinil', 'area', 2600, 1),
-  mat(12, 'Cartão lote', 'lote', 0, 1, { lotes: [{ quantidade: 50, custo: 2000, prazoDias: 3, maoDeObraPct: 100 }, { quantidade: 100, custo: 3000, prazoDias: 3, maoDeObraPct: null }] }),
+  mat(12, 'Cartão lote', 'lote', 0, 1, { lotes: [{ quantidade: 50, custo: 2000, prazoDias: 3, maoDeObraPct: 100 }, { quantidade: 100, custo: 3000, prazoDias: 3, maoDeObraPct: null }, { quantidade: 1000, custo: 5500, prazoDias: 3, maoDeObraPct: 118.2 }] }),
 ]
 const PLACA = 1, ADESIVO = 2, CARTAO = 3, BANNER = 4, LOTEP = 5, INATIVO = 6
 const placa = prod(PLACA, 'Placa PVC', [
@@ -71,7 +71,7 @@ describe('calcularItem', () => {
   })
   it('faixas e sugestão', () => {
     expect(calcularItem({ ...cart, quantidade: 100 }, cad).total).toBe(8000)
-    expect(calcularItem({ ...cart, quantidade: 101 }, cad).total!).toBeGreaterThanOrEqual(calcularItem({ ...cart, quantidade: 100 }, cad).total!)
+    expect(calcularItem({ ...cart, quantidade: 101 }, cad).total!).toBe(8000)
     expect(calcularItem({ ...cart, quantidade: 100 }, cad).sugestaoQtd).toBe(108)
   })
   it('item livre', () => {
@@ -107,6 +107,12 @@ describe('calcularItem', () => {
     expect(r.maoDeObraPct).toBe(100); expect(r.total).toBe(4000)
     expect(calcularItem({ ...base, produtoId: LOTEP, quantidade: 100, loteQtd: 100 }, cad).maoDeObraPct).toBe(300)
     expect(calcularItem({ ...base, produtoId: LOTEP, quantidade: 50, loteQtd: 50, maoDeObraPct: 0 }, cad).total).toBe(2000)
+  })
+  it('lote define a quantidade', () => {
+    const r = calcularItem({ ...base, produtoId: LOTEP, quantidade: null, loteQtd: 1000 }, cad)
+    expect(r.total).toBe(12000); expect(r.unitario).toBe(12)
+    const s = calcularItem({ ...base, produtoId: LOTEP, quantidade: 5, loteQtd: null }, cad)
+    expect(s.total).toBeNull(); expect(s.avisos).toContain('Escolha o lote')
   })
   it('descrição com modelo vazio e produto inexistente', () => {
     expect(calcularItem({ ...base, produtoId: ADESIVO, larguraCm: 1.5, alturaCm: 2 }, cad).descricao).toBe('Adesivo 1,5x2cm')
