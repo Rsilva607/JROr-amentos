@@ -248,3 +248,34 @@ describe('migrações concorrentes', () => {
     expect(n).toBe(1)
   })
 })
+
+describe('migração v3: condições do orçamento', () => {
+  const antigas = [
+    'Só trabalhamos após a confirmação do sinal estipulado na Ordem de Serviço.',
+    'Não fazemos devolução de valores em caso de cancelamento do pedido.',
+    'Orçamento válido por 30 dias corridos.',
+    'Limite de 4 alterações gratuitas na arte; acima disso, acréscimo de R$ 25,00 por alteração.',
+  ]
+  const gravar = (v: unknown): void => {
+    db.prepare("INSERT INTO config (chave, valor) VALUES ('condicoes', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").run(JSON.stringify(v))
+    db.pragma('user_version = 2')
+  }
+
+  test('lista padrão antiga de 4 itens vira os 7 itens', () => {
+    gravar(antigas)
+    migrar(db)
+    expect(db.pragma('user_version', { simple: true })).toBe(3)
+    expect(repo.lerCondicoes()).toEqual(json.condicoes)
+    expect(repo.lerCondicoes()).toHaveLength(7)
+  })
+
+  test('lista editada pelo dono não é tocada', () => {
+    const propria = [...antigas.slice(0, 3), 'Entrega em 5 dias úteis.']
+    gravar(propria)
+    migrar(db)
+    expect(repo.lerCondicoes()).toEqual(propria)
+    gravar(antigas.slice(0, 4).reverse())
+    migrar(db)
+    expect(repo.lerCondicoes()).toEqual(antigas.slice(0, 4).reverse())
+  })
+})

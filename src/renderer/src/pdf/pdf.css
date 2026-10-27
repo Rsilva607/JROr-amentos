@@ -1,0 +1,46 @@
+@page { size: A4; margin: 0 }
+.pdf-pagina {
+  width: 210mm; min-height: 296mm; box-sizing: border-box; padding: 14mm; background: #fff; color: #0b0f19;
+  font-family: Inter, "Segoe UI", Arial, sans-serif; font-size: 12px; line-height: 1.4;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.pdf-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px }
+.pdf-hd img { width: 120px; height: auto }
+.pdf-emp { text-align: right; font-size: 10.5px; line-height: 1.5; color: #4a5160 }
+.pdf-emp b { color: #0b0f19; font-size: 12px }
+.pdf-regua { border-top: 2px solid #0b0f19 }
+.pdf-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+.pdf-tit h1 { margin: 0; font-size: 20px; letter-spacing: .3px }
+.pdf-tit span { font-size: 12px; color: #4a5160 }
+.pdf-cli { font-size: 12px; line-height: 1.5 }
+.pdf-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: .8px; color: #7a8190; font-weight: 600 }
+.pdf-itens { width: 100%; border-collapse: collapse; font-size: 12px }
+.pdf-itens thead { display: table-header-group }
+.pdf-itens tr { break-inside: avoid }
+.pdf-itens tr:last-child { break-after: avoid }
+.pdf-itens th { font-size: 9.5px; text-transform: uppercase; letter-spacing: .6px; color: #7a8190; text-align: left; padding: 5px 4px; font-weight: 600 }
+.pdf-itens td { padding: 8px 4px; border-top: 1px solid #e6e8ec; vertical-align: top }
+.pdf-itens td.q { white-space: nowrap }
+.pdf-itens td.d { overflow-wrap: anywhere; white-space: pre-wrap }
+.pdf-itens .n { text-align: right; white-space: nowrap }
+.pdf-totais { break-inside: avoid; display: flex; flex-direction: column; gap: 8px }
+.pdf-linhas { display: flex; flex-direction: column; font-size: 12px; color: #4a5160 }
+.pdf-linhas div { display: flex; justify-content: space-between; border-top: 1px solid #e6e8ec; padding: 5px 4px }
+.pdf-tot { display: flex; gap: 8px }
+.pdf-tot > div { flex: 1; padding: 9px 10px; border-radius: 6px; border: 1px solid #e6e8ec }
+.pdf-tot b { display: block; font-size: 17px; margin-top: 2px }
+.pdf-tot .t-entrada { background: #0b0f19; color: #fff; border-color: #0b0f19 }
+.pdf-tot .t-entrada .pdf-lbl { color: #c9ccd3 }
+.pdf-rodape { margin-top: auto; break-inside: avoid; display: flex; flex-direction: column; gap: 12px }
+.pdf-info { font-size: 10.5px; color: #4a5160; line-height: 1.5 }
+.pdf-info .pdf-lbl { margin-top: 6px }
+.pdf-obs { white-space: pre-wrap }
+.pdf-cond { margin: 0; padding-left: 16px }
+.pdf-faixa { display: flex; height: 6px; gap: 4px }
+.pdf-faixa i { flex: 1; transform: skewX(-35deg) }
+.pdf-faixa .c { background: #05ace6 }
+.pdf-faixa .m { background: #ff0a8c }
+.pdf-faixa .y { background: #ffe900 }
+.pdf-faixa .k { background: #0b0f19 }
+.pdf-erro { padding: 12px 0; color: #0b0f19; font-family: Inter, "Segoe UI", Arial, sans-serif; font-weight: 600 }
+.pdf-carregando { padding: 24px; color: #7a8190 }

@@ -124,6 +124,11 @@ const MIGRACOES: string[] = [
   );
   CREATE INDEX ix_orcamento_data ON orcamento(data);
   `,
+  // v3: condições do orçamento passam a 7 itens (só se ainda forem as 4 originais, sem edição do dono)
+  `
+  UPDATE config SET valor = '["Só trabalhamos após a confirmação do sinal estipulado na Ordem de Serviço.","Não fazemos devolução de valores em caso de cancelamento do pedido.","Orçamento válido por 30 dias corridos.","Limite de 4 alterações gratuitas na arte; acima disso, acréscimo de R$ 25,00 por alteração.","É de responsabilidade do cliente conferir atentamente nomes, medidas, cores, tamanhos e quantidades antes da aprovação.","Após a aprovação, alterações poderão gerar custos adicionais.","As cores podem apresentar pequenas variações entre a tela e o material impresso."]'
+  WHERE chave = 'condicoes' AND valor = '["Só trabalhamos após a confirmação do sinal estipulado na Ordem de Serviço.","Não fazemos devolução de valores em caso de cancelamento do pedido.","Orçamento válido por 30 dias corridos.","Limite de 4 alterações gratuitas na arte; acima disso, acréscimo de R$ 25,00 por alteração."]';
+  `,
 ]
 /** Aplica a migração v (→ v+1) sob lock de escrita; se outro processo já avançou o banco, não faz nada. */
 export function aplicarMigracao(db: Database.Database, v: number): void {
