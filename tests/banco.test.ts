@@ -263,7 +263,7 @@ describe('migração v3: condições do orçamento', () => {
 
   test('lista padrão antiga de 4 itens vira os 7 itens', () => {
     gravar(antigas)
-    migrar(db)
+    aplicarMigracao(db, 2) // só a v3 (o banco de teste já está na v4)
     expect(db.pragma('user_version', { simple: true })).toBe(3)
     expect(repo.lerCondicoes()).toEqual(json.condicoes)
     expect(repo.lerCondicoes()).toHaveLength(7)
@@ -272,10 +272,10 @@ describe('migração v3: condições do orçamento', () => {
   test('lista editada pelo dono não é tocada', () => {
     const propria = [...antigas.slice(0, 3), 'Entrega em 5 dias úteis.']
     gravar(propria)
-    migrar(db)
+    aplicarMigracao(db, 2) // só a v3 (o banco de teste já está na v4)
     expect(repo.lerCondicoes()).toEqual(propria)
     gravar(antigas.slice(0, 4).reverse())
-    migrar(db)
+    aplicarMigracao(db, 2) // só a v3 (o banco de teste já está na v4)
     expect(repo.lerCondicoes()).toEqual(antigas.slice(0, 4).reverse())
   })
 })

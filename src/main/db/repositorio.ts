@@ -3,9 +3,8 @@ import type {
   Acabamento, Cadastro, Componente, Config, Faixa, Lote, Material, Produto,
 } from '@shared/motor/tipos'
 import { normalizarBusca } from '@shared/dinheiro'
-import { resumir } from '@shared/orcamento'
-import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento } from '@shared/orcamento'
-import seedPadrao from '../../../seed/cadastro-inicial.json'
+import { podeMudarStatus, resumir, ROTULO_STATUS } from '@shared/orcamento'
+import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
 
 export interface Categoria extends SeedCategoria { id: number; ativo: boolean }
@@ -19,6 +18,7 @@ export interface MembroEquipe { id: number; nome: string; ativo: boolean }
 
 type Linha = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
+const CONFLITO = 'Este orçamento foi alterado em outro computador. Reabra para ver a versão atual.'
 const b = (v: boolean): number => (v ? 1 : 0)
 
 function lotesDe(l: Lote[]): Lote[] {
@@ -468,31 +468,61 @@ export class Repositorio {
 
   salvarCliente(c: Cliente): number { return this.escrever(() => this.gravarCliente(c))() }
 
-  buscarClientes(texto: string): Cliente[] {
-    const linha = (r: Linha): Cliente => ({
+  private clienteDe(r: Linha): Cliente {
+    return {
       id: r.id, nome: r.nome, documento: r.documento, telefone: r.telefone,
       rua: r.rua, numero: r.numero, bairro: r.bairro, cidade: r.cidade,
-    })
-    const todos = (this.db.prepare('SELECT * FROM cliente ORDER BY atualizado_em DESC, id DESC').all() as Linha[])
+    }
+  }
+
+  private filtrarClientes(texto: string): Linha[] {
+    const todos = this.db.prepare('SELECT * FROM cliente ORDER BY atualizado_em DESC, id DESC').all() as Linha[]
     const q = normalizarBusca(texto).trim()
-    if (q === '') return todos.slice(0, 20).map(linha)
+    if (q === '') return todos
     const dig = q.replace(/\D/g, '')
     return todos.filter((r) =>
       normalizarBusca(r.nome).includes(q) ||
       (dig !== '' && (String(r.telefone).replace(/\D/g, '').includes(dig) || String(r.documento).replace(/\D/g, '').includes(dig))),
-    ).slice(0, 20).map(linha)
+    )
+  }
+
+  buscarClientes(texto: string): Cliente[] {
+    return this.filtrarClientes(texto).slice(0, 20).map((r) => this.clienteDe(r))
+  }
+
+  listarClientes(texto: string): (Cliente & { orcamentos: number })[] {
+    const cont = new Map((this.db.prepare('SELECT cliente_id, COUNT(*) AS n FROM orcamento WHERE cliente_id IS NOT NULL GROUP BY cliente_id')
+      .all() as { cliente_id: number; n: number }[]).map((r) => [r.cliente_id, r.n]))
+    return this.filtrarClientes(texto)
+      .map((r) => ({ c: { ...this.clienteDe(r), orcamentos: cont.get(r.id) ?? 0 }, chave: normalizarBusca(r.nome) }))
+      .sort((x, y) => (x.chave < y.chave ? -1 : x.chave > y.chave ? 1 : (x.c.id as number) - (y.c.id as number)))
+      .map((x) => x.c)
+  }
+
+  lerCliente(id: number): Cliente {
+    const r = this.db.prepare('SELECT * FROM cliente WHERE id = ?').get(id) as Linha | undefined
+    if (!r) throw new Error('Cliente não encontrado')
+    return this.clienteDe(r)
+  }
+
+  orcamentosDoCliente(clienteId: number): ItemListaOrcamento[] {
+    return this.listarOrcamentos().filter((o) => o.clienteId === clienteId)
+  }
+
+  clienteSemelhante(nome: string, ignorarId: number | null): Cliente | null {
+    const norm = (t: string): string => normalizarBusca(t).trim().replace(/\s+/g, ' ')
+    const q = norm(nome)
+    if (q === '') return null
+    const r = (this.db.prepare('SELECT * FROM cliente ORDER BY id').all() as Linha[])
+      .find((x) => x.id !== ignorarId && norm(x.nome) === q)
+    return r ? this.clienteDe(r) : null
   }
 
   // ---------- configuração do orçamento ----------
   lerConfigOrcamento(): ConfigOrcamento {
     const c = this.lerChave<ConfigOrcamento>('configOrcamento')
     if (!c) throw new Error('Configuração de orçamento não encontrada')
-    // bancos antigos podem não ter as chaves novas: completa com o padrão do seed
-    return {
-      ...c,
-      diasParado: c.diasParado ?? seedPadrao.configOrcamento.diasParado,
-      mensagemRetorno: c.mensagemRetorno ?? seedPadrao.configOrcamento.mensagemRetorno,
-    }
+    return c
   }
 
   /** A numeração nunca volta: mantém o proximaOs gravado, a menos que o novo valor seja maior. */
@@ -503,17 +533,36 @@ export class Repositorio {
     })()
   }
 
-  /** Grava a configuração inicial se o banco ainda não tiver (bancos da Etapa 1). */
+  /** Grava a configuração inicial se faltar e completa chaves ausentes (bancos antigos); as existentes vencem. */
   garantirConfigOrcamento(inicial: ConfigOrcamento): void {
-    this.escrever(() => { if (this.lerChave('configOrcamento') === undefined) this.gravarChave('configOrcamento', inicial) })()
+    this.escrever(() => {
+      const atual = this.lerChave<ConfigOrcamento>('configOrcamento')
+      if (atual === undefined) { this.gravarChave('configOrcamento', inicial); return }
+      const completo = { ...inicial, ...atual }
+      if (Object.keys(completo).length !== Object.keys(atual).length) this.gravarChave('configOrcamento', completo)
+    })()
   }
 
   // ---------- orçamentos ----------
-  salvarOrcamento(o: Orcamento): { id: number; os: number; versao: number } {
-    return this.escrever((): { id: number; os: number; versao: number } => {
+  salvarOrcamento(o: Orcamento): { id: number; os: number; versao: number; clienteId: number | null } {
+    return this.escrever((): { id: number; os: number; versao: number; clienteId: number | null } => {
       const agora = new Date().toISOString()
       const cliente: Cliente = { ...o.cliente }
-      cliente.id = cliente.nome.trim() !== '' ? this.gravarCliente(cliente) : null
+      if (cliente.nome.trim() === '') cliente.id = null
+      else {
+        // o cadastro só muda se os dados mudaram em relação ao snapshot já salvo neste orçamento
+        let mudou = true
+        if (o.id !== null) {
+          const ant = this.db.prepare('SELECT cliente_json FROM orcamento WHERE id = ?').get(o.id) as { cliente_json: string } | undefined
+          if (ant) {
+            const a = JSON.parse(ant.cliente_json) as Cliente
+            const campos = ['nome', 'documento', 'telefone', 'rua', 'numero', 'bairro', 'cidade'] as const
+            mudou = a.id !== cliente.id || campos.some((k) => a[k] !== cliente[k])
+          }
+        }
+        const existe = cliente.id !== null && !!this.db.prepare('SELECT 1 FROM cliente WHERE id = ?').get(cliente.id)
+        cliente.id = mudou || !existe ? this.gravarCliente(cliente) : cliente.id
+      }
       const config = this.lerConfig()
       const valorMinimo = o.valorMinimo ?? config.valorMinimo
       const dados = JSON.stringify({
@@ -530,15 +579,44 @@ export class Repositorio {
         const id = Number(this.db.prepare(
           `INSERT INTO orcamento (os, data, cliente_id, cliente_json, atendente, status, dados_json, total, versao, criado_em, atualizado_em)
            VALUES (?,?,?,?,?,?,?,?,1,?,?)`).run(os, o.data, cliente.id, clienteJson, o.atendente, o.status, dados, total, agora, agora).lastInsertRowid)
-        return { id, os, versao: 1 }
+        return { id, os, versao: 1, clienteId: cliente.id }
       }
       const r = this.db.prepare(
         `UPDATE orcamento SET data=?, cliente_id=?, cliente_json=?, atendente=?, status=?, dados_json=?, total=?,
            versao=versao+1, atualizado_em=? WHERE id=? AND versao=?`)
         .run(o.data, cliente.id, clienteJson, o.atendente, o.status, dados, total, agora, o.id, o.versao)
-      if (r.changes === 0) throw new Error('Este orçamento foi alterado em outro computador. Reabra para ver a versão atual.')
+      if (r.changes === 0) throw new Error(CONFLITO)
       const lin = this.db.prepare('SELECT os, versao FROM orcamento WHERE id = ?').get(o.id) as { os: number; versao: number }
-      return { id: o.id, os: lin.os, versao: lin.versao }
+      return { id: o.id, os: lin.os, versao: lin.versao, clienteId: cliente.id }
+    })()
+  }
+
+  mudarStatus(id: number, para: StatusOrcamento, versao: number): { versao: number } {
+    return this.escrever((): { versao: number } => {
+      const r = this.db.prepare('SELECT status, dados_json FROM orcamento WHERE id = ?').get(id) as Linha | undefined
+      if (!r) throw new Error('Orçamento não encontrado')
+      const de = r.status as StatusOrcamento
+      if (!podeMudarStatus(de, para)) throw new Error(`Não é possível passar de ${ROTULO_STATUS[de]} para ${ROTULO_STATUS[para]}.`)
+      if (para === 'producao') {
+        const itens = (JSON.parse(r.dados_json) as { itens?: { calculado?: { total: number | null } }[] }).itens ?? []
+        if (!itens.some((i) => i.calculado?.total != null)) throw new Error('Adicione pelo menos um item com preço antes de aprovar.')
+      }
+      const agora = new Date().toISOString()
+      const datas =
+        para === 'aguardando' ? 'aprovado_em = NULL, cancelado_em = NULL'
+          : para === 'producao' ? 'aprovado_em = @agora'
+            : para === 'entregue' ? 'entregue_em = @agora' : 'cancelado_em = @agora'
+      const c = this.db.prepare(
+        `UPDATE orcamento SET status = @para, versao = versao + 1, atualizado_em = @agora, ${datas} WHERE id = @id AND versao = @versao`)
+        .run({ para, agora, id, versao })
+      if (c.changes === 0) throw new Error(CONFLITO)
+      return { versao: versao + 1 }
+    })()
+  }
+
+  registrarEnvio(id: number): void {
+    this.escrever(() => {
+      this.db.prepare('UPDATE orcamento SET ultimo_envio_em = ? WHERE id = ?').run(new Date().toISOString(), id)
     })()
   }
 
@@ -557,8 +635,9 @@ export class Repositorio {
 
   listarOrcamentos(): ItemListaOrcamento[] {
     const linhas = this.db.prepare(
-      'SELECT id, os, data, cliente_id, cliente_json, atendente, status, total, dados_json FROM orcamento ORDER BY id DESC',
+      'SELECT id, os, data, cliente_id, cliente_json, atendente, status, total, dados_json, ultimo_envio_em, aprovado_em, entregue_em FROM orcamento ORDER BY id DESC',
     ).all() as Linha[]
+    const validadePadrao = this.lerConfigOrcamento().validadeDias
     return linhas.map((r) => {
       const cliente = JSON.parse(r.cliente_json) as Cliente
       const dados = JSON.parse(r.dados_json) as { itens?: { descricao: string }[]; validadeDias?: number }
@@ -568,8 +647,8 @@ export class Repositorio {
       return {
         id: r.id, os: r.os, data: r.data, clienteId: r.cliente_id ?? null, clienteNome: cliente.nome, telefone: cliente.telefone ?? '',
         atendente: r.atendente, status: r.status, total: r.total, resumoItens,
-        // Task 2 passa a ler as colunas reais
-        ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: dados.validadeDias ?? 30,
+        ultimoEnvio: r.ultimo_envio_em ?? null, aprovadoEm: r.aprovado_em ?? null, entregueEm: r.entregue_em ?? null,
+        validadeDias: dados.validadeDias ?? validadePadrao,
       }
     })
   }

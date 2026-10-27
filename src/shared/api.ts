@@ -15,6 +15,7 @@ export const METODOS_REPO = [
   'lerConfig', 'salvarConfig', 'lerEmpresa', 'salvarEmpresa', 'lerCondicoes', 'salvarCondicoes',
   'buscarClientes', 'salvarCliente', 'lerConfigOrcamento', 'salvarConfigOrcamento',
   'salvarOrcamento', 'lerOrcamento', 'listarOrcamentos', 'duplicarOrcamento',
+  'mudarStatus', 'registrarEnvio', 'listarClientes', 'lerCliente', 'orcamentosDoCliente', 'clienteSemelhante',
 ] as const
 
 export type MetodoRepo = (typeof METODOS_REPO)[number]
@@ -24,6 +25,7 @@ export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'listarMateriais', 'listarAcabamentos', 'listarProdutos', 'listarFornecedores', 'listarCategorias',
   'listarEquipe', 'listarPrecos', 'historicoMaterial', 'usadoEm', 'lerConfig', 'lerEmpresa', 'lerCondicoes',
   'buscarClientes', 'lerConfigOrcamento', 'lerOrcamento', 'listarOrcamentos',
+  'listarClientes', 'lerCliente', 'orcamentosDoCliente', 'clienteSemelhante',
 ]
 
 export interface SistemaApi {
