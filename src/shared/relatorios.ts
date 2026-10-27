@@ -1,0 +1,165 @@
+import { dataAprovacao, dataLocal, formatarData, resumir } from './orcamento'
+import type { Orcamento, StatusOrcamento } from './orcamento'
+import type { Centavos, Config } from './motor/tipos'
+
+export { dataAprovacao }
+
+export interface Periodo { de: string; ate: string }
+
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+const dois = (n: number) => String(n).padStart(2, '0')
+
+export function periodoDoMes(ano: number, mes: number): Periodo {
+  const ultimo = new Date(ano, mes, 0).getDate()
+  return { de: `${ano}-${dois(mes)}-01`, ate: `${ano}-${dois(mes)}-${dois(ultimo)}` }
+}
+
+export function rotuloPeriodo(p: Periodo): string {
+  const [a, m] = p.de.split('-').map(Number)
+  const mes = periodoDoMes(a, m)
+  if (p.de === mes.de && p.ate === mes.ate) return `${MESES[m - 1]} de ${a}`
+  return `${formatarData(p.de)} a ${formatarData(p.ate)}`
+}
+
+export function noPeriodo(dia: string, p: Periodo): boolean {
+  return dia >= p.de && dia <= p.ate
+}
+
+/** Um orçamento aprovado, já lido do banco. */
+export interface PedidoRelatorio {
+  orcamento: Orcamento; aprovadoEm: string | null; entregueEm: string | null
+  categoriaDoItem: (string | null)[]
+}
+export interface OrcadoRelatorio { atendente: string; data: string; total: Centavos; status: StatusOrcamento }
+export interface DadosRelatorio {
+  periodo: Periodo; aprovados: PedidoRelatorio[]; orcados: OrcadoRelatorio[]
+  fornecedorDoMaterial: Record<number, string>
+  config: Config
+}
+export interface LinhaPedido {
+  id: number; os: number; aprovado: string; clienteNome: string; telefone: string; resumoItens: string; atendente: string
+  status: 'producao' | 'entregue'; total: Centavos; material: Centavos; instalacaoArte: Centavos; lucro: Centavos
+}
+export interface Relatorio {
+  periodo: Periodo
+  aprovados: number; orcados: number; taxaFechamento: number
+  orcadoValor: Centavos
+  faturamento: Centavos; material: Centavos; instalacaoArte: Centavos; lucro: Centavos
+  porFornecedor: { nome: string; valor: Centavos }[]
+  servicos: { categoria: string; pedidos: number; valor: Centavos }[]
+  clientes: { nome: string; pedidos: number; valor: Centavos }[]
+  atendentes: { nome: string; orcados: number; aprovados: number; taxa: number; valor: Centavos }[]
+  pedidos: LinhaPedido[]
+}
+
+const SEM_FORNECEDOR = 'Sem fornecedor'
+const ACABAMENTOS = 'Acabamentos'
+const PRECO_LIVRE = 'Preço livre'
+
+const taxa = (aprovados: number, orcados: number) => (orcados === 0 ? 0 : Math.round((aprovados / orcados) * 100))
+const soma = (acc: Map<string, number>, chave: string, valor: number) => acc.set(chave, (acc.get(chave) ?? 0) + valor)
+const porValor = <T extends { valor: number; nome: string }>(a: T, b: T) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR')
+
+/** Material do item distribuído por fornecedor; a sobra do arredondamento vai para a maior linha com fornecedor. */
+function materialPorFornecedor(it: Orcamento['itens'][number], fornecedores: Record<number, string>, acc: Map<string, number>): void {
+  const linhas = it.calculado.linhas.map((l) => ({
+    nome: l.materialId === null ? ACABAMENTOS : fornecedores[l.materialId] ?? SEM_FORNECEDOR,
+    comFornecedor: l.materialId !== null, valor: Math.round(l.custo),
+  }))
+  const sobra = Math.round(it.calculado.material) - linhas.reduce((s, l) => s + l.valor, 0)
+  if (sobra !== 0) {
+    const maior = linhas.reduce<(typeof linhas)[number] | null>((m, l) => (l.comFornecedor && (m === null || l.valor > m.valor) ? l : m), null)
+    if (maior) maior.valor += sobra
+    else linhas.push({ nome: SEM_FORNECEDOR, comFornecedor: false, valor: sobra })
+  }
+  for (const l of linhas) soma(acc, l.nome, l.valor)
+}
+
+export function montarRelatorio(d: DadosRelatorio): Relatorio {
+  const aprovados = d.aprovados
+    .filter((p) => (p.orcamento.status === 'producao' || p.orcamento.status === 'entregue')
+      && noPeriodo(dataAprovacao({ aprovadoEm: p.aprovadoEm, entregueEm: p.entregueEm, data: p.orcamento.data }), d.periodo))
+    .map((p) => ({ p, dia: dataAprovacao({ aprovadoEm: p.aprovadoEm, entregueEm: p.entregueEm, data: p.orcamento.data }) }))
+    .sort((a, b) => (a.p.aprovadoEm ?? a.dia).localeCompare(b.p.aprovadoEm ?? b.dia) || (a.p.orcamento.id ?? 0) - (b.p.orcamento.id ?? 0))
+  const orcados = d.orcados.filter((o) => o.status !== 'cancelado' && noPeriodo(dataLocal(o.data), d.periodo))
+
+  const fornecedores = new Map<string, number>()
+  const servicos = new Map<string, { pedidos: number; valor: number }>()
+  const clientes = new Map<string, { nome: string; pedidos: number; valor: number }>()
+  const pedidos: LinhaPedido[] = aprovados.map(({ p, dia }) => {
+    const o = p.orcamento
+    const r = resumir(o, o.valorMinimo !== undefined ? { ...d.config, valorMinimo: o.valorMinimo } : d.config)
+    const validos = o.itens.map((it, i) => ({ it, i })).filter(({ it }) => it.calculado.total !== null)
+    const instalacaoArte = validos.reduce((s, { it }) => s + it.calculado.instalacao + it.calculado.arte, 0)
+    // material = Σ round(material do item); a identidade fecha por construção e qualquer sobra cai aqui
+    const material = r.total - instalacaoArte - r.lucro
+    for (const { it } of validos) materialPorFornecedor(it, d.fornecedorDoMaterial, fornecedores)
+    const dosItens = new Set<string>()
+    for (const { it, i } of validos) {
+      const cat = p.categoriaDoItem[i] ?? PRECO_LIVRE
+      const s = servicos.get(cat) ?? { pedidos: 0, valor: 0 }
+      if (!dosItens.has(cat)) { s.pedidos++; dosItens.add(cat) }
+      s.valor += it.calculado.total as number
+      servicos.set(cat, s)
+    }
+    const nome = o.cliente.nome.trim()
+    const c = clientes.get(nome.toLowerCase()) ?? { nome, pedidos: 0, valor: 0 }
+    c.pedidos++
+    c.valor += r.total
+    clientes.set(nome.toLowerCase(), c)
+    return {
+      id: o.id as number, os: o.os as number, aprovado: dia, clienteNome: o.cliente.nome, telefone: o.cliente.telefone,
+      resumoItens: o.itens.map((it) => it.descricao).join(', '), atendente: o.atendente,
+      status: o.status as 'producao' | 'entregue', total: r.total, material, instalacaoArte, lucro: r.lucro,
+    }
+  })
+
+  const nomesAtendentes = new Set([...orcados.map((o) => o.atendente), ...pedidos.map((p) => p.atendente)])
+  const atendentes = [...nomesAtendentes].map((nome) => {
+    const meus = pedidos.filter((p) => p.atendente === nome)
+    const n = orcados.filter((o) => o.atendente === nome).length
+    return { nome, orcados: n, aprovados: meus.length, taxa: taxa(meus.length, n), valor: meus.reduce((s, p) => s + p.total, 0) }
+  }).sort(porValor)
+
+  return {
+    periodo: d.periodo,
+    aprovados: pedidos.length, orcados: orcados.length, taxaFechamento: taxa(pedidos.length, orcados.length),
+    orcadoValor: orcados.reduce((s, o) => s + o.total, 0),
+    faturamento: pedidos.reduce((s, p) => s + p.total, 0), material: pedidos.reduce((s, p) => s + p.material, 0),
+    instalacaoArte: pedidos.reduce((s, p) => s + p.instalacaoArte, 0), lucro: pedidos.reduce((s, p) => s + p.lucro, 0),
+    porFornecedor: [...fornecedores].filter(([, valor]) => valor !== 0).map(([nome, valor]) => ({ nome, valor })).sort(porValor),
+    servicos: [...servicos].map(([categoria, s]) => ({ categoria, ...s })).sort((a, b) => b.valor - a.valor || a.categoria.localeCompare(b.categoria, 'pt-BR')),
+    clientes: [...clientes.values()].sort(porValor).slice(0, 5),
+    atendentes, pedidos,
+  }
+}
+
+const reais = (c: Centavos) => (c / 100).toFixed(2).replace('.', ',')
+function campo(v: string | number): string {
+  const t = String(v)
+  return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+}
+
+export function csvRelatorio(r: Relatorio): string {
+  const secoes: (string | number)[][][] = [
+    [['Relatório', rotuloPeriodo(r.periodo)]],
+    [
+      ['Resumo', 'Valor'],
+      ['Pedidos aprovados', r.aprovados], ['Orçamentos criados', r.orcados], ['Taxa de fechamento (%)', r.taxaFechamento],
+      ['Orçado', reais(r.orcadoValor)], ['Faturamento', reais(r.faturamento)], ['Material', reais(r.material)],
+      ['Instalação e arte', reais(r.instalacaoArte)], ['Lucro', reais(r.lucro)],
+    ],
+    [['Fornecedor', 'Gasto estimado'], ...r.porFornecedor.map((f) => [f.nome, reais(f.valor)])],
+    [['Serviço', 'Pedidos', 'Valor'], ...r.servicos.map((s) => [s.categoria, s.pedidos, reais(s.valor)])],
+    [['Cliente', 'Pedidos', 'Valor'], ...r.clientes.map((c) => [c.nome, c.pedidos, reais(c.valor)])],
+    [['Atendente', 'Orçados', 'Aprovados', 'Fechamento (%)', 'Valor'], ...r.atendentes.map((a) => [a.nome, a.orcados, a.aprovados, a.taxa, reais(a.valor)])],
+    [
+      ['OS', 'Aprovado em', 'Cliente', 'Telefone', 'Itens', 'Atendente', 'Situação', 'Total', 'Material', 'Instalação e arte', 'Lucro'],
+      ...r.pedidos.map((p) => [
+        p.os, formatarData(p.aprovado), p.clienteNome, p.telefone, p.resumoItens, p.atendente,
+        p.status === 'entregue' ? 'Entregue' : 'Em produção', reais(p.total), reais(p.material), reais(p.instalacaoArte), reais(p.lucro),
+      ]),
+    ],
+  ]
+  return '﻿' + secoes.map((s) => s.map((l) => l.map(campo).join(';')).join('\r\n')).join('\r\n\r\n') + '\r\n'
+}

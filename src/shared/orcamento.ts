@@ -163,6 +163,11 @@ export function dataLocal(iso: string): string {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
 }
 
+/** Dia local em que o pedido foi aprovado: aprovado_em, senão entregue_em, senão a data do orçamento. */
+export function dataAprovacao(o: { aprovadoEm: string | null; entregueEm: string | null; data: string }): string {
+  return dataLocal(o.aprovadoEm ?? o.entregueEm ?? o.data)
+}
+
 /** Dias de calendário entre duas datas locais (sem deriva de horário de verão). */
 export function diasEntre(deIso: string, ateIso: string): number {
   const [a1, m1, d1] = partesData(dataLocal(deIso))
@@ -203,7 +208,7 @@ export function numerosInicio(lista: ItemListaOrcamento[], hoje: string, cfg: Co
   const aguardando = lista.filter((o) => o.status === 'aguardando')
   const parados = aguardando.filter((o) => estaParado(o, hoje, cfg))
   const soma = (xs: ItemListaOrcamento[]): Centavos => xs.reduce((s, o) => s + o.total, 0)
-  const aprovadosMes = lista.filter((o) => o.status !== 'cancelado' && o.aprovadoEm !== null && dataLocal(o.aprovadoEm).slice(0, 7) === mes).length
+  const aprovadosMes = lista.filter((o) => (o.status === 'producao' || o.status === 'entregue') && dataAprovacao(o).slice(0, 7) === mes).length
   const criados = lista.filter((o) => o.status !== 'cancelado' && o.data.slice(0, 7) === mes).length
   return {
     aguardando: aguardando.length, valorAguardando: soma(aguardando), parados: parados.length, valorParados: soma(parados),
