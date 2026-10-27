@@ -26,6 +26,14 @@ export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'buscarClientes', 'lerConfigOrcamento', 'lerOrcamento', 'listarOrcamentos',
 ]
 
+export interface SistemaApi {
+  salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>
+  abrirWhatsapp(url: string): Promise<Resposta<void>>
+  escolherAnexo(): Promise<Resposta<string | null>>
+  abrirArquivo(caminho: string): Promise<Resposta<void>>
+  pdfPronto(): void
+}
+
 export type Api = {
   [K in MetodoRepo]: (...a: Parameters<Repositorio[K]>) => Promise<Resposta<ReturnType<Repositorio[K]>>>
 } & {

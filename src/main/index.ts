@@ -1,9 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { join } from 'path'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { dirname, join } from 'path'
 import type Database from 'better-sqlite3'
 import { abrirBanco } from './db/abrir'
 import { Repositorio } from './db/repositorio'
 import { registrarIpc } from './ipc'
+import { registrarSistema } from './sistema'
+import { gerarPdfCliente } from './pdf'
 
 let db: Database.Database | null = null
 
@@ -56,7 +58,24 @@ function iniciar(): void {
     app.quit()
     return
   }
-  registrarIpc(new Repositorio(db), (canal, fn) => ipcMain.handle(canal, (_evt, ...a) => fn(...a)))
+  const repo = new Repositorio(db)
+  const handle = (canal: string, fn: (...a: any[]) => any): void => { ipcMain.handle(canal, (_evt, ...a) => fn(...a)) } // eslint-disable-line @typescript-eslint/no-explicit-any
+  registrarIpc(repo, handle)
+  registrarSistema({
+    pastaBanco: dirname(caminho),
+    repo,
+    gerarPdf: gerarPdfCliente,
+    perguntarOndeSalvar: async (nome) => {
+      const r = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+      return r.canceled || !r.filePath ? null : r.filePath
+    },
+    escolherArquivo: async () => {
+      const r = await dialog.showOpenDialog({ properties: ['openFile'] })
+      return r.canceled || r.filePaths.length === 0 ? null : r.filePaths[0]
+    },
+    abrirUrl: (url) => shell.openExternal(url),
+    abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) }
+  }, handle)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

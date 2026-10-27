@@ -4,9 +4,9 @@ import { METODOS_LEITURA, METODOS_REPO } from '@shared/api'
 import type { Resposta } from '@shared/api'
 import type { Repositorio } from './db/repositorio'
 
-type Handle = (canal: string, fn: (...args: any[]) => any) => void // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Handle = (canal: string, fn: (...args: any[]) => any) => void // eslint-disable-line @typescript-eslint/no-explicit-any
 
-function resposta<T>(fn: () => T): Resposta<T> {
+export function resposta<T>(fn: () => T): Resposta<T> {
   try {
     return { ok: true, valor: fn() }
   } catch (e) {
