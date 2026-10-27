@@ -99,4 +99,13 @@ describe('simulador de preço', () => {
     expect(await screen.findByText(/faixas emendadas/)).toBeTruthy()
     expect(screen.getByLabelText('Instalação (R$)')).toBeTruthy()
   })
+  test('acabamento: o placeholder da quantidade mostra a sugestão do motor (Ilhós em 100×100 = 8)', async () => {
+    instalarApi()
+    montar()
+    await escolher('Banner')
+    fireEvent.change(campo('Largura (cm)'), { target: { value: '100' } })
+    fireEvent.change(campo('Altura (cm)'), { target: { value: '100' } })
+    fireEvent.click(await screen.findByLabelText('Ilhós'))
+    await waitFor(() => expect(campo('Quantidade de Ilhós').placeholder).toBe('8'))
+  })
 })

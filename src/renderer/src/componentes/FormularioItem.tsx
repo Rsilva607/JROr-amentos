@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
+import { sugestaoAcabamento } from '@shared/motor/item'
 import type { AcabamentoEscolhido, ItemCalculado, ItemEntrada } from '@shared/motor/item'
 import type { Acabamento, Material, Produto } from '@shared/motor/tipos'
 import { CampoMedida } from '../CampoMedida'
@@ -7,15 +8,6 @@ import { CampoReais } from '../CampoReais'
 import { useLista } from '../useLista'
 
 const num = (n: number): string => formatarNumero(Math.round(n * 1000) / 1000, 3).replace(/,?0+$/, '')
-
-/** Quantidade sugerida pelo motor para um acabamento (mesma regra de `calcularItem`). */
-function sugestaoAcab(a: Acabamento, v: ItemEntrada): number | null {
-  if (a.cobranca === 'metro_largura') return 2
-  if (a.cobranca !== 'unidade') return null
-  const medida = v.larguraCm !== null && v.alturaCm !== null && v.larguraCm > 0 && v.alturaCm > 0
-  if (!medida || !a.sugestaoCadaCm || a.sugestaoCadaCm <= 0) return 1
-  return Math.ceil((2 * ((v.larguraCm as number) + (v.alturaCm as number))) / a.sugestaoCadaCm - 1e-9)
-}
 
 /**
  * Formulário de um item: mostra só o que o produto usa. Reutilizado na janela "Adicionar produto" (Etapa 2).
@@ -95,7 +87,7 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
           <div className="lista-acabs">
             {acabs.map((a) => {
               const esc = escolhido(a.id)
-              const sug = sugestaoAcab(a, valor)
+              const sug = sugestaoAcabamento(a, medidaOk ? { l: valor.larguraCm as number, a: valor.alturaCm as number } : null)
               return (
                 <div key={a.id} className="acab-linha">
                   <label className="chk"><input type="checkbox" checked={!!esc} onChange={() => alternarAcab(a.id)} /> {a.nome}</label>

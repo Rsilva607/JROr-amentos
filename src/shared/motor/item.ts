@@ -2,7 +2,7 @@ import { arredondarPreco, formatarNumero } from '../dinheiro'
 import { custoComponentes } from './componentes'
 import type { LinhaCusto, ResultadoComponentes } from './componentes'
 import type { EncaixeFolha, Peca } from './encaixe'
-import type { Cadastro, Centavos, Lote, Produto } from './tipos'
+import type { Acabamento, Cadastro, Centavos, Lote, Produto } from './tipos'
 
 export interface AcabamentoEscolhido { acabamentoId: number; quantidade: number | null }   // null = sugestão automática
 export interface ItemEntrada {
@@ -49,6 +49,18 @@ function num(n: number): string {
   return formatarNumero(Math.round(n * 1000) / 1000, 3).replace(/,?0+$/, '')
 }
 
+/**
+ * Quantidade sugerida de um acabamento, por peça (fonte única: motor e formulário).
+ * unidade: ceil(contorno / sugestaoCadaCm), ou 1 sem medida ou sem sugestão; metro_largura: 2 (lados);
+ * contorno, fixo e por folha não têm quantidade editável: null.
+ */
+export function sugestaoAcabamento(a: Acabamento, medida: Peca | null): number | null {
+  if (a.cobranca === 'metro_largura') return 2
+  if (a.cobranca !== 'unidade') return null
+  if (!medida || !a.sugestaoCadaCm || a.sugestaoCadaCm <= 0) return 1
+  return Math.ceil((2 * (medida.l + medida.a)) / a.sugestaoCadaCm - 1e-9)
+}
+
 interface Nucleo {
   linhas: LinhaCusto[]; materialBruto: number; encaixe: ResultadoComponentes['encaixe']; avisos: string[]
   pct: number; deFaixa: boolean; totalFormula: Centavos; nomesAcab: string[]
@@ -69,10 +81,9 @@ function nucleo(e: ItemEntrada, p: Produto, cad: Cadastro, qtd: number, medida: 
     let q = 0
     let un = 'un'
     if (ac.cobranca === 'unidade') {
-      const sug = medida && ac.sugestaoCadaCm && ac.sugestaoCadaCm > 0 ? Math.ceil(per / ac.sugestaoCadaCm - 1e-9) : 1
-      q = (esc.quantidade ?? sug) * qtd
+      q = (esc.quantidade ?? (sugestaoAcabamento(ac, medida) as number)) * qtd
     } else if (ac.cobranca === 'metro_largura') {
-      q = medida ? (medida.l / 100) * (esc.quantidade ?? 2) * qtd : 0
+      q = medida ? (medida.l / 100) * (esc.quantidade ?? (sugestaoAcabamento(ac, medida) as number)) * qtd : 0
       un = 'm'
     } else if (ac.cobranca === 'metro_contorno') {
       q = (per / 100) * qtd

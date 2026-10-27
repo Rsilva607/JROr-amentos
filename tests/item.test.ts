@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { calcularItem, pctDaFaixa } from '@shared/motor/item'
+import { calcularItem, pctDaFaixa, sugestaoAcabamento } from '@shared/motor/item'
+import type { Acabamento } from '@shared/motor/tipos'
 import type { ItemEntrada } from '@shared/motor/item'
 import { acab, cadastro, mat, prod } from './fixtures/cadastro'
 
@@ -123,5 +124,21 @@ describe('calcularItem', () => {
     expect(pctDaFaixa(cartao, 101, null, null)).toBe(420)
     expect(pctDaFaixa(cartao, 5000, null, null)).toBe(355)
     expect(pctDaFaixa(placa, 1, null, null)).toBe(235)
+  })
+})
+
+describe('sugestaoAcabamento (fonte única do motor e do formulário)', () => {
+  const ac = (cobranca: Acabamento['cobranca'], sug: number | null): Acabamento =>
+    ({ id: 1, nome: 'x', cobranca, custo: 100, sugestaoCadaCm: sug, ativo: true, estimado: false })
+  it('unidade: Ilhós a cada 50 cm em 100×100 = 8; sem medida ou sem sugestão = 1', () => {
+    expect(sugestaoAcabamento(ac('unidade', 50), { l: 100, a: 100 })).toBe(8)
+    expect(sugestaoAcabamento(ac('unidade', 50), null)).toBe(1)
+    expect(sugestaoAcabamento(ac('unidade', null), { l: 100, a: 100 })).toBe(1)
+  })
+  it('metro_largura = 2 lados; contorno, fixo e folha = null', () => {
+    expect(sugestaoAcabamento(ac('metro_largura', null), { l: 100, a: 100 })).toBe(2)
+    expect(sugestaoAcabamento(ac('fixo', null), { l: 100, a: 100 })).toBeNull()
+    expect(sugestaoAcabamento(ac('metro_contorno', null), null)).toBeNull()
+    expect(sugestaoAcabamento(ac('folha', null), null)).toBeNull()
   })
 })
