@@ -7,7 +7,7 @@ import { abrirBanco } from '../src/main/db/abrir'
 import { Repositorio } from '../src/main/db/repositorio'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
-import { itemDoCalculo, orcamentoVazio } from '@shared/orcamento'
+import { itemDoCalculo, orcamentoVazio, resumir } from '@shared/orcamento'
 import type { Orcamento } from '@shared/orcamento'
 import type { SeedJson } from '@shared/seed'
 
@@ -179,6 +179,27 @@ describe('OS nunca volta para trás', () => {
     }
     const { id } = repo.salvarOrcamento(o)
     const l = repo.lerOrcamento(id)
-    expect(l).toEqual({ ...o, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
+    expect(l).toEqual({ ...o, valorMinimo: repo.lerConfig().valorMinimo, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
+  })
+
+  test('valor mínimo congelado: mudar a config depois não altera total salvo nem resumo', () => {
+    repo.salvarConfig({ valorMinimo: 5000, passoArredondamento: repo.lerConfig().passoArredondamento })
+    const o = novo(repo)
+    const e: ItemEntrada = { ...vazio, descricaoLivre: 'x', precoManual: 1000 }
+    const barato = { ...o, itens: [itemDoCalculo(e, calcularItem(e, repo.carregarCadastro()), null)] }
+    const { id } = repo.salvarOrcamento(barato)
+    const total = (): number => (db.prepare('SELECT total FROM orcamento WHERE id = ?').get(id) as { total: number }).total
+    expect(total()).toBe(5000)
+    expect(repo.lerOrcamento(id).valorMinimo).toBe(5000)
+    repo.salvarConfig({ valorMinimo: 9000, passoArredondamento: repo.lerConfig().passoArredondamento })
+    const l = repo.lerOrcamento(id)
+    expect(resumir(l, repo.lerConfig()).total).toBe(5000)
+    // nova gravação mantém o valor congelado
+    repo.salvarOrcamento({ ...l, observacoes: 'x' })
+    expect(total()).toBe(5000)
+    expect(repo.lerOrcamento(id).valorMinimo).toBe(5000)
+    // recalcular/aplicar grava o novo mínimo
+    repo.salvarOrcamento({ ...repo.lerOrcamento(id), valorMinimo: 9000 })
+    expect(total()).toBe(9000)
   })
 })

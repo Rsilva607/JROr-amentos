@@ -21,6 +21,8 @@ export interface Orcamento {
   desconto: OpcoesTotais['desconto']; aplicarMinimo: boolean; entradaPct: number
   prazo: string; validadeDias: number; pagamento: string[]; observacoes: string; anexo: string | null
   versao: number
+  /** Valor mínimo do pedido congelado ao salvar; ausente em orçamentos antigos (usa o da config). */
+  valorMinimo?: Centavos
 }
 export interface ConfigOrcamento { proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string }
 export interface ItemListaOrcamento { id: number; os: number; data: string; clienteNome: string; atendente: string; status: StatusOrcamento; total: Centavos }
@@ -51,7 +53,8 @@ export function resumir(o: Orcamento, config: Config): Resumo {
   const validos = o.itens.filter((i) => i.calculado.total !== null)
   const totais = calcularTotais(
     validos.map((i) => i.calculado.total as Centavos),
-    { desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct }, config,
+    { desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct },
+    { ...config, valorMinimo: o.valorMinimo ?? config.valorMinimo },
   )
   const maoDeObra = validos.reduce((s, i) => s + i.calculado.maoDeObra, 0)
   return { ...totais, lucro: maoDeObra - totais.desconto + totais.ajusteMinimo, itensValidos: validos.length }
@@ -112,11 +115,16 @@ export function recalcular(o: Orcamento, cad: Cadastro): { orcamento: Orcamento;
   const itens = o.itens.map((i) => {
     if (i.entrada.produtoId === null || i.entrada.precoManual !== null) return i
     const novo = calcularItem(i.entrada, cad)
+    if (novo.total === null) {
+      // sem preço válido hoje: mantém o item congelado e avisa
+      diferencas.push({ chave: i.chave, descricao: i.descricao, antes: i.calculado.total, depois: null })
+      return i
+    }
     const editou = i.descricao !== i.calculado.descricao
     if (novo.total !== i.calculado.total) {
       diferencas.push({ chave: i.chave, descricao: i.descricao, antes: i.calculado.total, depois: novo.total })
     }
     return { ...i, calculado: novo, descricao: editou ? i.descricao : novo.descricao }
   })
-  return { orcamento: { ...o, itens }, diferencas }
+  return { orcamento: { ...o, itens, valorMinimo: cad.config.valorMinimo }, diferencas }
 }

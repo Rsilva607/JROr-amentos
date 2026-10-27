@@ -508,11 +508,13 @@ export class Repositorio {
       const agora = new Date().toISOString()
       const cliente: Cliente = { ...o.cliente }
       cliente.id = cliente.nome.trim() !== '' ? this.gravarCliente(cliente) : null
+      const config = this.lerConfig()
+      const valorMinimo = o.valorMinimo ?? config.valorMinimo
       const dados = JSON.stringify({
-        itens: o.itens, desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct,
+        valorMinimo, itens: o.itens, desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct,
         prazo: o.prazo, validadeDias: o.validadeDias, pagamento: o.pagamento, observacoes: o.observacoes, anexo: o.anexo,
       })
-      const total = resumir(o, this.lerConfig()).total
+      const total = resumir({ ...o, valorMinimo }, config).total
       const clienteJson = JSON.stringify(cliente)
       if (o.id === null) {
         const cfg = this.lerConfigOrcamento()
@@ -541,6 +543,7 @@ export class Repositorio {
     return {
       id: r.id, os: r.os, data: r.data, cliente: JSON.parse(r.cliente_json) as Cliente, atendente: r.atendente,
       status: r.status, versao: r.versao,
+      ...(d.valorMinimo === undefined ? {} : { valorMinimo: d.valorMinimo }),
       itens: d.itens, desconto: d.desconto, aplicarMinimo: d.aplicarMinimo, entradaPct: d.entradaPct,
       prazo: d.prazo, validadeDias: d.validadeDias, pagamento: d.pagamento, observacoes: d.observacoes, anexo: d.anexo,
     }

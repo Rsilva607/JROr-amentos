@@ -116,4 +116,27 @@ describe('orçamento: regras', () => {
     expect(orcamento.itens[0].descricao).toBe('Meu texto')
     expect(orcamento.itens[0].calculado.descricao).toBe(c.calculado.descricao)
   })
+  test('resumir usa o valor mínimo congelado do orçamento; sem ele, o da config', () => {
+    const e = { ...vazio, descricaoLivre: 'x', precoManual: 1000 }
+    const barato = { ...base(), itens: [itemDoCalculo(e, calcularItem(e, cad), null)] }
+    expect(resumir({ ...barato, valorMinimo: 8000 }, { ...cad.config, valorMinimo: 5000 }).total).toBe(8000)
+    expect(resumir({ ...barato, valorMinimo: 8000 }, { ...cad.config, valorMinimo: 2000 }).total).toBe(8000)
+    expect(resumir(barato, { ...cad.config, valorMinimo: 5000 }).total).toBe(5000)
+  })
+  test('orcamentoVazio não congela mínimo (vem da config ao salvar)', () => {
+    expect(base().valorMinimo).toBeUndefined()
+  })
+  test('recalcular atualiza o valor mínimo para o da config atual', () => {
+    const o: Orcamento = { ...base(), valorMinimo: 1234, itens: [item('Cavalete', { larguraCm: 70, alturaCm: 100 })] }
+    expect(recalcular(o, cad).orcamento.valorMinimo).toBe(cad.config.valorMinimo)
+  })
+  test('recalcular mantém o item antigo quando o novo cálculo fica sem preço', () => {
+    const c = item('Cavalete', { larguraCm: 70, alturaCm: 100 })
+    const semProduto = seedParaCadastro(JSON.parse(JSON.stringify(json)) as SeedJson)
+    semProduto.produtos.delete(c.entrada.produtoId as number)
+    expect(calcularItem(c.entrada, semProduto).total).toBeNull()
+    const { orcamento, diferencas } = recalcular({ ...base(), itens: [c] }, semProduto)
+    expect(orcamento.itens[0]).toEqual(c)
+    expect(diferencas).toEqual([{ chave: c.chave, descricao: c.descricao, antes: c.calculado.total, depois: null }])
+  })
 })
