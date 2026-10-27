@@ -1,0 +1,2083 @@
+{
+  "config": {
+    "valorMinimo": 5000,
+    "passoArredondamento": 100
+  },
+  "categorias": [
+    {
+      "nome": "Adesivos",
+      "icone": "sticker",
+      "ordem": 1
+    },
+    {
+      "nome": "Lonas",
+      "icone": "flag",
+      "ordem": 2
+    },
+    {
+      "nome": "Banners",
+      "icone": "rectangle-vertical",
+      "ordem": 3
+    },
+    {
+      "nome": "Faixas",
+      "icone": "ribbon",
+      "ordem": 4
+    },
+    {
+      "nome": "Placas/Chapas",
+      "icone": "square",
+      "ordem": 5
+    },
+    {
+      "nome": "Sinalização",
+      "icone": "signpost",
+      "ordem": 6
+    },
+    {
+      "nome": "Fachadas",
+      "icone": "store",
+      "ordem": 7
+    },
+    {
+      "nome": "Papéis/Impressão",
+      "icone": "printer",
+      "ordem": 8
+    },
+    {
+      "nome": "Cartões",
+      "icone": "contact",
+      "ordem": 9
+    },
+    {
+      "nome": "Talões/Blocos",
+      "icone": "notebook",
+      "ordem": 10
+    },
+    {
+      "nome": "Têxtil/Camisetas",
+      "icone": "shirt",
+      "ordem": 11
+    },
+    {
+      "nome": "Brindes",
+      "icone": "gift",
+      "ordem": 12
+    },
+    {
+      "nome": "Plotagem",
+      "icone": "pen-tool",
+      "ordem": 13
+    },
+    {
+      "nome": "Serviços",
+      "icone": "wrench",
+      "ordem": 14
+    }
+  ],
+  "fornecedores": [
+    {
+      "id": 1,
+      "nome": "Gráfica parceira (EXEMPLO — ajustar)"
+    }
+  ],
+  "materiais": [
+    {
+      "id": 1,
+      "nome": "Lona brilho",
+      "categoria": "Lonas",
+      "tipo": "area",
+      "custoCompra": 3100,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 2,
+      "nome": "Lona fosca",
+      "categoria": "Lonas",
+      "tipo": "area",
+      "custoCompra": 4000,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 3,
+      "nome": "Lona backlight",
+      "categoria": "Lonas",
+      "tipo": "area",
+      "custoCompra": 4500,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 4,
+      "nome": "Adesivo brilho",
+      "categoria": "Adesivos",
+      "tipo": "area",
+      "custoCompra": 2600,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 5,
+      "nome": "Adesivo fosco",
+      "categoria": "Adesivos",
+      "tipo": "area",
+      "custoCompra": 3000,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 6,
+      "nome": "Adesivo transparente",
+      "categoria": "Adesivos",
+      "tipo": "area",
+      "custoCompra": 3000,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 7,
+      "nome": "Adesivo perfurado",
+      "categoria": "Adesivos",
+      "tipo": "area",
+      "custoCompra": 4600,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 8,
+      "nome": "Adesivo blackout",
+      "categoria": "Adesivos",
+      "tipo": "area",
+      "custoCompra": 3000,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 9,
+      "nome": "Vinil recorte azul comercial",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 2600,
+      "qtdCompra": 100,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 10,
+      "nome": "Vinil recorte verde comercial",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 12000,
+      "qtdCompra": 450,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 11,
+      "nome": "Vinil refletivo preto",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 9750,
+      "qtdCompra": 150,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 12,
+      "nome": "Vinil refletivo branco",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 22000,
+      "qtdCompra": 320,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 13,
+      "nome": "Vinil refletivo vermelho",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 10000,
+      "qtdCompra": 150,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 14,
+      "nome": "Vinil prismático vermelho",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 15000,
+      "qtdCompra": 100,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 15,
+      "nome": "Vinil prismático branco",
+      "categoria": "Vinil de recorte",
+      "tipo": "bobina",
+      "custoCompra": 67500,
+      "qtdCompra": 450,
+      "larguraCm": 120,
+      "alturaCm": null,
+      "perdaPct": 10,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 16,
+      "nome": "Chapa PVC 2x1 m",
+      "categoria": "Placas",
+      "tipo": "chapa",
+      "custoCompra": 6990,
+      "qtdCompra": 1,
+      "larguraCm": 200,
+      "alturaCm": 100,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 17,
+      "nome": "Papel matte A4",
+      "categoria": "Papéis",
+      "tipo": "folha",
+      "custoCompra": 5000,
+      "qtdCompra": 50,
+      "larguraCm": 21,
+      "alturaCm": 29.7,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 18,
+      "nome": "Papel 230g A4",
+      "categoria": "Papéis",
+      "tipo": "folha",
+      "custoCompra": 785,
+      "qtdCompra": 9,
+      "larguraCm": 21,
+      "alturaCm": 29.7,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 19,
+      "nome": "Papel adesivo A4",
+      "categoria": "Papéis",
+      "tipo": "folha",
+      "custoCompra": 2295,
+      "qtdCompra": 10,
+      "larguraCm": 21,
+      "alturaCm": 29.7,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 20,
+      "nome": "Barra de ferro 6 m",
+      "categoria": "Estrutura",
+      "tipo": "barra",
+      "custoCompra": 3500,
+      "qtdCompra": 1,
+      "larguraCm": 600,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 21,
+      "nome": "Fixação (por metro)",
+      "categoria": "Estrutura",
+      "tipo": "unidade",
+      "custoCompra": 50,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 22,
+      "nome": "Parafusos cavalete",
+      "categoria": "Estrutura",
+      "tipo": "unidade",
+      "custoCompra": 200,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 23,
+      "nome": "Tinta Canon (por folha)",
+      "categoria": "Máquinas",
+      "tipo": "unidade",
+      "custoCompra": 50,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 24,
+      "nome": "Depreciação Canon (por folha)",
+      "categoria": "Máquinas",
+      "tipo": "unidade",
+      "custoCompra": 20,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 25,
+      "nome": "Plotter (por folha)",
+      "categoria": "Máquinas",
+      "tipo": "unidade",
+      "custoCompra": 30,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 26,
+      "nome": "Camiseta sublimação manga curta",
+      "categoria": "Têxtil",
+      "tipo": "unidade",
+      "custoCompra": 3000,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 27,
+      "nome": "Camiseta sublimação manga longa",
+      "categoria": "Têxtil",
+      "tipo": "unidade",
+      "custoCompra": 4000,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 28,
+      "nome": "Cartão 4x0",
+      "categoria": "Cartões",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 5500,
+          "prazoDias": 5,
+          "maoDeObraPct": null
+        }
+      ],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 29,
+      "nome": "Cartão 4x1",
+      "categoria": "Cartões",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 6000,
+          "prazoDias": 5,
+          "maoDeObraPct": null
+        }
+      ],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 30,
+      "nome": "Cartão 4x4",
+      "categoria": "Cartões",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 6500,
+          "prazoDias": 5,
+          "maoDeObraPct": null
+        }
+      ],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 31,
+      "nome": "Cartão 4x4 laminação fosca + verniz brilho",
+      "categoria": "Cartões",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 11000,
+          "prazoDias": 5,
+          "maoDeObraPct": null
+        }
+      ],
+      "ativo": true,
+      "estimado": false
+    },
+    {
+      "id": 32,
+      "nome": "Panfleto 10x15 4x0",
+      "categoria": "Papéis/Impressão",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 7500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 2500,
+          "custo": 12500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 5000,
+          "custo": 21000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 10000,
+          "custo": 39000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 15000,
+          "custo": 70000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 20000,
+          "custo": 86000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 30000,
+          "custo": 118000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        }
+      ],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 33,
+      "nome": "Panfleto 10x20 4x0",
+      "categoria": "Papéis/Impressão",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 12000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 2500,
+          "custo": 22000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 5000,
+          "custo": 42000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 10000,
+          "custo": 64000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 15000,
+          "custo": 87000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 20000,
+          "custo": 110000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 30000,
+          "custo": 145000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        }
+      ],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 34,
+      "nome": "Panfleto 15x21 4x0",
+      "categoria": "Papéis/Impressão",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 12500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 2500,
+          "custo": 22500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 5000,
+          "custo": 39000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 10000,
+          "custo": 75000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 15000,
+          "custo": 110000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 20000,
+          "custo": 140000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 30000,
+          "custo": 215000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        }
+      ],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 35,
+      "nome": "Panfleto 20x21 4x0",
+      "categoria": "Papéis/Impressão",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 23000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 2500,
+          "custo": 43500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 5000,
+          "custo": 70000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 10000,
+          "custo": 125000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 15000,
+          "custo": 174000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 20000,
+          "custo": 230000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 30000,
+          "custo": 325000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        }
+      ],
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 36,
+      "nome": "Panfleto 10x15 4x4",
+      "categoria": "Papéis/Impressão",
+      "tipo": "lote",
+      "custoCompra": 0,
+      "qtdCompra": 1,
+      "larguraCm": null,
+      "alturaCm": null,
+      "perdaPct": 0,
+      "lotes": [
+        {
+          "quantidade": 1000,
+          "custo": 12000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 2500,
+          "custo": 16500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 5000,
+          "custo": 28500,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 10000,
+          "custo": 52000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 15000,
+          "custo": 78000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 20000,
+          "custo": 98000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        },
+        {
+          "quantidade": 30000,
+          "custo": 140000,
+          "prazoDias": 3,
+          "maoDeObraPct": 100
+        }
+      ],
+      "ativo": true,
+      "estimado": true
+    }
+  ],
+  "acabamentos": [
+    {
+      "id": 1,
+      "nome": "Ilhós",
+      "cobranca": "unidade",
+      "custo": 25,
+      "sugestaoCadaCm": 50,
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 2,
+      "nome": "Bastão",
+      "cobranca": "metro_largura",
+      "custo": 900,
+      "sugestaoCadaCm": null,
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 3,
+      "nome": "Cordão",
+      "cobranca": "fixo",
+      "custo": 300,
+      "sugestaoCadaCm": null,
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 4,
+      "nome": "Bainha",
+      "cobranca": "metro_contorno",
+      "custo": 150,
+      "sugestaoCadaCm": null,
+      "ativo": true,
+      "estimado": true
+    },
+    {
+      "id": 5,
+      "nome": "Laminação A4",
+      "cobranca": "folha",
+      "custo": 150,
+      "sugestaoCadaCm": null,
+      "ativo": true,
+      "estimado": true
+    }
+  ],
+  "produtos": [
+    {
+      "id": 1,
+      "nome": "Cartão 4x0",
+      "categoria": "Cartões",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 28,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 118.2,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 5,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    },
+    {
+      "id": 2,
+      "nome": "Cartão 4x1",
+      "categoria": "Cartões",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 29,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 5,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 3,
+      "nome": "Cartão 4x4",
+      "categoria": "Cartões",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 30,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 5,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    },
+    {
+      "id": 4,
+      "nome": "Cartão 4x4 laminação fosca + verniz brilho",
+      "categoria": "Cartões",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 31,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 5,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 5,
+      "nome": "Panfleto 10x15 4x0",
+      "categoria": "Papéis/Impressão",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 32,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 6,
+      "nome": "Panfleto 10x20 4x0",
+      "categoria": "Papéis/Impressão",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 33,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 7,
+      "nome": "Panfleto 15x21 4x0",
+      "categoria": "Papéis/Impressão",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 34,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 8,
+      "nome": "Panfleto 20x21 4x0",
+      "categoria": "Papéis/Impressão",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 35,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 9,
+      "nome": "Panfleto 10x15 4x4",
+      "categoria": "Papéis/Impressão",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 36,
+          "regra": {
+            "tipo": "lote"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 10,
+      "nome": "Camiseta sublimação manga curta",
+      "categoria": "Têxtil/Camisetas",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 26,
+          "regra": {
+            "tipo": "fixa",
+            "qtd": 1
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 66.7,
+      "faixas": [],
+      "entradaPct": 70,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    },
+    {
+      "id": 11,
+      "nome": "Camiseta sublimação manga longa",
+      "categoria": "Têxtil/Camisetas",
+      "origem": "terceirizado",
+      "pedeMedida": false,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 27,
+          "regra": {
+            "tipo": "fixa",
+            "qtd": 1
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 62.5,
+      "faixas": [],
+      "entradaPct": 70,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    },
+    {
+      "id": 12,
+      "nome": "Placa PVC + adesivo impresso",
+      "categoria": "Placas/Chapas",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 16,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 4,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 235,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    },
+    {
+      "id": 13,
+      "nome": "Cavalete",
+      "categoria": "Sinalização",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": 70,
+      "alturaPadraoCm": 100,
+      "componentes": [
+        {
+          "materialId": 1,
+          "regra": {
+            "tipo": "area",
+            "faces": 2,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 20,
+          "regra": {
+            "tipo": "perimetro",
+            "faces": 2
+          },
+          "arredondarCm": 100
+        },
+        {
+          "materialId": 22,
+          "regra": {
+            "tipo": "fixa",
+            "qtd": 1
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 190,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    },
+    {
+      "id": 14,
+      "nome": "Painel",
+      "categoria": "Fachadas",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 1,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 10
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 20,
+          "regra": {
+            "tipo": "estrutura",
+            "travessaCadaCm": 100
+          },
+          "arredondarCm": 100
+        },
+        {
+          "materialId": 21,
+          "regra": {
+            "tipo": "estrutura",
+            "travessaCadaCm": 100
+          },
+          "arredondarCm": 100
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 200,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 15,
+      "nome": "Banner",
+      "categoria": "Banners",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 1,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "maoDeObraPct": 285,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 16,
+      "nome": "Adesivo impresso brilho",
+      "categoria": "Adesivos",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 4,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 17,
+      "nome": "Adesivo impresso fosco",
+      "categoria": "Adesivos",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 5,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 18,
+      "nome": "Adesivo impresso transparente",
+      "categoria": "Adesivos",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 6,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 19,
+      "nome": "Adesivo impresso perfurado",
+      "categoria": "Adesivos",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 7,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 20,
+      "nome": "Adesivo impresso blackout",
+      "categoria": "Adesivos",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 8,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 21,
+      "nome": "Lona brilho",
+      "categoria": "Lonas",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 1,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 22,
+      "nome": "Lona fosca",
+      "categoria": "Lonas",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 2,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 23,
+      "nome": "Lona backlight",
+      "categoria": "Lonas",
+      "origem": "terceirizado",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 3,
+          "regra": {
+            "tipo": "area",
+            "faces": 1,
+            "sobraCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 24,
+      "nome": "Adesivo de recorte Vinil recorte azul comercial",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 9,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 25,
+      "nome": "Adesivo de recorte Vinil recorte verde comercial",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 10,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 26,
+      "nome": "Adesivo de recorte Vinil refletivo preto",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 11,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 27,
+      "nome": "Adesivo de recorte Vinil refletivo branco",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 12,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 28,
+      "nome": "Adesivo de recorte Vinil refletivo vermelho",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 13,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 29,
+      "nome": "Adesivo de recorte Vinil prismático vermelho",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 14,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 30,
+      "nome": "Adesivo de recorte Vinil prismático branco",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 15,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 100,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 31,
+      "nome": "Cartão de visita (Canon)",
+      "categoria": "Cartões",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": 9,
+      "alturaPadraoCm": 5,
+      "componentes": [
+        {
+          "materialId": 18,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 0,
+            "espacoCm": 0,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 23,
+          "regra": {
+            "tipo": "folhas"
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 24,
+          "regra": {
+            "tipo": "folhas"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [
+        5
+      ],
+      "maoDeObraPct": 355,
+      "faixas": [
+        {
+          "ateQtd": 100,
+          "maoDeObraPct": 465
+        },
+        {
+          "ateQtd": 250,
+          "maoDeObraPct": 420
+        },
+        {
+          "ateQtd": null,
+          "maoDeObraPct": 355
+        }
+      ],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": false,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": true
+    },
+    {
+      "id": 32,
+      "nome": "Adesivo com corte de contorno (Canon)",
+      "categoria": "Adesivos",
+      "origem": "propria",
+      "pedeMedida": true,
+      "larguraPadraoCm": null,
+      "alturaPadraoCm": null,
+      "componentes": [
+        {
+          "materialId": 19,
+          "regra": {
+            "tipo": "encaixe",
+            "margemCm": 1,
+            "espacoCm": 0.4,
+            "sangriaCm": 0
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 23,
+          "regra": {
+            "tipo": "folhas"
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 24,
+          "regra": {
+            "tipo": "folhas"
+          },
+          "arredondarCm": null
+        },
+        {
+          "materialId": 25,
+          "regra": {
+            "tipo": "folhas"
+          },
+          "arredondarCm": null
+        }
+      ],
+      "acabamentos": [],
+      "maoDeObraPct": 265,
+      "faixas": [],
+      "entradaPct": 50,
+      "prazoDias": 3,
+      "temInstalacao": true,
+      "descricaoModelo": "{produto} {medida} {acabamentos}",
+      "ativo": true,
+      "favorito": false,
+      "estimado": false
+    }
+  ],
+  "precosFornecedor": [
+    {
+      "materialId": 1,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 3100,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 2,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 4000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 3,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 4500,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 4,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 2600,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 5,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 3000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 6,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 3000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 7,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 4600,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 8,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 3000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 26,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 3000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 27,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 4000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 28,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 5500,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 29,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 6000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 30,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 6500,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 31,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 11000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 32,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 7500,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 33,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 12000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 34,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 12500,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 35,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 23000,
+      "qtdCompra": 1
+    },
+    {
+      "materialId": 36,
+      "fornecedorId": 1,
+      "padrao": true,
+      "custoCompra": 12000,
+      "qtdCompra": 1
+    }
+  ],
+  "empresa": {
+    "nome": "JR Comunicação Visual",
+    "cnpj": "20.471.622/0001-05",
+    "whatsapp": "(67) 98137-3490",
+    "email": "josevaldoal@hotmail.com",
+    "endereco": "R. Luiz Bento, nº 142, Vila Popular — Campo Grande-MS",
+    "pix": "00063409119",
+    "titularPix": "Josevaldo Bonfim da Silva"
+  },
+  "condicoes": [
+    "Só trabalhamos após a confirmação do sinal estipulado na Ordem de Serviço.",
+    "Não fazemos devolução de valores em caso de cancelamento do pedido.",
+    "Orçamento válido por 30 dias corridos.",
+    "Limite de 4 alterações gratuitas na arte; acima disso, acréscimo de R$ 25,00 por alteração."
+  ],
+  "equipe": [
+    "Josevaldo",
+    "EXEMPLO — ajustar",
+    "EXEMPLO — ajustar"
+  ]
+}
