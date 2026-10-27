@@ -57,8 +57,7 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       if (origem === null) return null
       const pasta = join(deps.pastaBanco, 'anexos')
       mkdirSync(pasta, { recursive: true })
-      const nome = basename(origem.replace(/[\/]+/g, '/')).replace(/[\/]/g, '_')
-      const final = `${carimbo(new Date())}-${nome}`
+      const final = `${carimbo(new Date())}-${basename(origem)}`
       copyFileSync(origem, join(pasta, final))
       return `anexos/${final}`
     }))
@@ -68,8 +67,8 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       if (typeof caminho !== 'string' || caminho === '') throw new Error('Caminho inválido')
       const base = resolve(deps.pastaBanco)
       const alvo = isAbsolute(caminho) ? resolve(caminho) : resolve(base, caminho)
-      const permitido = dentro(base, alvo) || (isAbsolute(caminho) && !rede(caminho) && /\.pdf$/i.test(alvo))
-      if (!permitido) throw new Error('Caminho fora da pasta do banco')
+      const permitido = dentro(join(base, 'anexos'), alvo) || (isAbsolute(caminho) && !rede(caminho) && /\.pdf$/i.test(alvo))
+      if (!permitido) throw new Error('Só é possível abrir anexos e PDFs')
       await deps.abrirCaminho(alvo)
     }))
 }

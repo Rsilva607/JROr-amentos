@@ -107,6 +107,26 @@ describe('sistema', () => {
     expect(aberturas).toEqual(['arq:' + join(dir, 'anexos', 'a.png')])
   })
 
+  test('abrirArquivo relativo só abre dentro de anexos/ (nem o banco, nem a própria pasta)', async () => {
+    mkdirSync(join(dir, 'anexos'))
+    expect(await h('sistema:abrirArquivo')('t.db')).toMatchObject({ ok: false })
+    expect(await h('sistema:abrirArquivo')('t.db-wal')).toMatchObject({ ok: false })
+    expect(await h('sistema:abrirArquivo')('outra/a.png')).toMatchObject({ ok: false })
+    expect(await h('sistema:abrirArquivo')('anexos')).toMatchObject({ ok: false })
+    expect(await h('sistema:abrirArquivo')(join(dir, 't.db'))).toMatchObject({ ok: false })
+    expect(aberturas).toEqual([])
+    expect(await h('sistema:abrirArquivo')(join(dir, 'anexos', 'b.png'))).toMatchObject({ ok: true })
+    expect(aberturas).toEqual(['arq:' + join(dir, 'anexos', 'b.png')])
+  })
+
+  test('escolherAnexo guarda só o nome do arquivo, sem pastas', async () => {
+    const pasta = join(dir, 'origem'); mkdirSync(pasta)
+    origemAnexo = join(pasta, 'logo cliente.png'); writeFileSync(origemAnexo, 'x')
+    const r = await h('sistema:escolherAnexo')()
+    expect(r.valor).toMatch(/^anexos\/\d{8}-\d{6}-logo cliente\.png$/)
+    expect(existsSync(join(dir, r.valor))).toBe(true)
+  })
+
   test('abrirArquivo recusa ../ fora da pasta do banco', async () => {
     expect(await h('sistema:abrirArquivo')('../segredo.txt')).toMatchObject({ ok: false })
     expect(await h('sistema:abrirArquivo')('anexos/../../segredo.pdf')).toMatchObject({ ok: false })
