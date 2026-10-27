@@ -126,6 +126,18 @@ describe('clientes', () => {
     expect(repo.lerCliente(a.clienteId as number).telefone).toBe('(67) 3333-3333')
   })
 
+  test('duplicar orçamento antigo não sobrescreve o cadastro e a cópia leva o telefone atual', () => {
+    const o1 = novo(repo, 'Maria')
+    o1.cliente.telefone = '(67) 1111-1111'
+    const a = repo.salvarOrcamento(o1)
+    const o2 = novo(repo, 'Maria')
+    o2.cliente = { ...o2.cliente, id: a.clienteId, telefone: '(67) 2222-2222' }
+    repo.salvarOrcamento(o2)
+    const copia = repo.duplicarOrcamento(a.id)
+    expect(repo.lerCliente(a.clienteId as number).telefone).toBe('(67) 2222-2222')
+    expect(repo.lerOrcamento(copia).cliente.telefone).toBe('(67) 2222-2222')
+  })
+
   test('salvarOrcamento devolve clienteId', () => {
     const r = repo.salvarOrcamento(novo(repo, 'João'))
     expect(r.clienteId).toBe(repo.buscarClientes('joao')[0].id)

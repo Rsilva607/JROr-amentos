@@ -552,6 +552,12 @@ export class Repositorio {
       else {
         // o cadastro só muda se os dados mudaram em relação ao snapshot já salvo neste orçamento
         let mudou = true
+        const reg = cliente.id === null ? undefined : this.db.prepare('SELECT * FROM cliente WHERE id = ?').get(cliente.id) as Linha | undefined
+        if (o.id === null && reg) {
+          // orçamento novo com cliente já cadastrado: só atualiza se os dados diferem do cadastro atual
+          const c = this.clienteDe(reg)
+          mudou = (['nome', 'documento', 'telefone', 'rua', 'numero', 'bairro', 'cidade'] as const).some((k) => c[k] !== cliente[k])
+        }
         if (o.id !== null) {
           const ant = this.db.prepare('SELECT cliente_json FROM orcamento WHERE id = ?').get(o.id) as { cliente_json: string } | undefined
           if (ant) {
@@ -660,7 +666,10 @@ export class Repositorio {
       const dois = (n: number): string => String(n).padStart(2, '0')
       const hoje = `${h.getFullYear()}-${dois(h.getMonth() + 1)}-${dois(h.getDate())}`
       const itens = o.itens.map((i) => ({ ...i, chave: crypto.randomUUID() }))
-      return this.salvarOrcamento({ ...o, id: null, os: null, data: hoje, status: 'aguardando', versao: 0, itens }).id
+      // a cópia leva os dados atuais do cadastro, nunca o snapshot antigo
+      const linha = o.cliente.id === null ? undefined : this.db.prepare('SELECT * FROM cliente WHERE id = ?').get(o.cliente.id) as Linha | undefined
+      const cliente = linha ? this.clienteDe(linha) : o.cliente
+      return this.salvarOrcamento({ ...o, cliente, id: null, os: null, data: hoje, status: 'aguardando', versao: 0, itens }).id
     })()
   }
 }
