@@ -4,6 +4,7 @@ import { join, resolve } from 'path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import type Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
+import { aplicarMigracao, migrar } from '../src/main/db/migracoes'
 import { Repositorio } from '../src/main/db/repositorio'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
@@ -236,5 +237,14 @@ describe('banco', () => {
       expect(mat(c, 'Lona fosca').custoCompra).toBe(4020)
     }
     expect(repo2.historicoMaterial(a.id)).toHaveLength(20)
+  })
+})
+
+describe('migrações concorrentes', () => {
+  test('aplicar de novo com leitura antiga de user_version não falha nem estraga o esquema', () => {
+    expect(() => aplicarMigracao(db, 0)).not.toThrow()
+    expect(() => migrar(db)).not.toThrow()
+    const n = (db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'material'").get() as { n: number }).n
+    expect(n).toBe(1)
   })
 })

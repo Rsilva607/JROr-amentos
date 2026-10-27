@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'path'
 import type Database from 'better-sqlite3'
 import { abrirBanco } from './db/abrir'
@@ -6,6 +6,8 @@ import { Repositorio } from './db/repositorio'
 import { registrarIpc } from './ipc'
 
 let db: Database.Database | null = null
+
+let janela: BrowserWindow | null = null
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -20,6 +22,9 @@ function createWindow(): void {
     }
   })
 
+  janela = win
+  win.on('closed', () => { if (janela === win) janela = null })
+
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -27,14 +32,36 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
-  db = abrirBanco(join(app.getPath('userData'), 'jr-orcamentos.db'))
+// Uma instância por computador: duas abrindo o mesmo arquivo recém-criado disputariam a migração.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!janela) return
+    if (janela.isMinimized()) janela.restore()
+    janela.focus()
+  })
+  app.whenReady().then(iniciar).catch((e) => {
+    dialog.showErrorBox('JR Orçamentos', `Não foi possível iniciar: ${e instanceof Error ? e.message : String(e)}`)
+    app.quit()
+  })
+}
+
+function iniciar(): void {
+  const caminho = join(app.getPath('userData'), 'jr-orcamentos.db')
+  try {
+    db = abrirBanco(caminho)
+  } catch (e) {
+    dialog.showErrorBox('JR Orçamentos', `Não foi possível abrir o banco de dados: ${caminho} — ${e instanceof Error ? e.message : String(e)}`)
+    app.quit()
+    return
+  }
   registrarIpc(new Repositorio(db), (canal, fn) => ipcMain.handle(canal, (_evt, ...a) => fn(...a)))
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-})
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

@@ -97,12 +97,17 @@ const MIGRACOES: string[] = [
   `,
 ]
 
+/** Aplica a migração v (→ v+1) sob lock de escrita; se outro processo já avançou o banco, não faz nada. */
+export function aplicarMigracao(db: Database.Database, v: number): void {
+  db.transaction(() => {
+    const atual = db.pragma('user_version', { simple: true }) as number
+    if (atual > v) return
+    db.exec(MIGRACOES[v])
+    db.pragma(`user_version = ${v + 1}`)
+  }).immediate()
+}
+
 export function migrar(db: Database.Database): void {
   const atual = db.pragma('user_version', { simple: true }) as number
-  for (let v = atual; v < MIGRACOES.length; v++) {
-    db.transaction(() => {
-      db.exec(MIGRACOES[v])
-      db.pragma(`user_version = ${v + 1}`)
-    }).immediate()
-  }
+  for (let v = atual; v < MIGRACOES.length; v++) aplicarMigracao(db, v)
 }
