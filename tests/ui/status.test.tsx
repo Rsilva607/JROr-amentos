@@ -246,6 +246,17 @@ describe('filtros da lista de orçamentos', () => {
     expect(linhas()).toHaveLength(3)
   })
 
+  test('duplicar um orçamento antigo já entregue também avisa', async () => {
+    const velho = { ...lista[2], data: '2026-01-01' }
+    const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: [velho] })), duplicarOrcamento: duplicar }
+    const onAbrir = vi.fn()
+    render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={onAbrir} /></AvisoProvider>)
+    await screen.findByText('Mercado Sol')
+    fireEvent.click(botao('Duplicar'))
+    await waitFor(() => expect(onAbrir).toHaveBeenCalledWith(9, { copiaVencida: true }))
+  })
+
   test('duplicar um orçamento vencido abre a cópia avisando que era vencido', async () => {
     const velho = { ...lista[0], data: '2026-01-01' }
     const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))

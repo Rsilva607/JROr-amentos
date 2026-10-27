@@ -183,6 +183,11 @@ export function estaVencido(o: { data: string; validadeDias: number; status: Sta
   return o.status === 'aguardando' && diasEntre(o.data, hoje) > o.validadeDias
 }
 
+/** Passou da validade só pela idade, em qualquer status: vale para avisar ao duplicar (a cópia nasce com a data de hoje). */
+export function passouDaValidade(o: { data: string; validadeDias: number }, hoje: string): boolean {
+  return diasEntre(o.data, hoje) > o.validadeDias
+}
+
 export function mensagemRetorno(modelo: string, o: ItemListaOrcamento): string {
   const primeiro = o.clienteNome.trim().split(/\s+/)[0] || 'tudo bem'
   return modelo

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  diasEntre, diasParado, estaParado, estaVencido, mensagemRetorno, numerosCliente, numerosInicio, podeMudarStatus, ROTULO_STATUS,
+  diasEntre, diasParado, estaParado, estaVencido, mensagemRetorno, numerosCliente, numerosInicio, passouDaValidade, podeMudarStatus, ROTULO_STATUS,
 } from '@shared/orcamento'
 import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
 
@@ -44,6 +44,12 @@ describe('dias', () => {
     expect(estaParado(mk({ ultimoEnvio: '2026-10-23T10:00:00' }), '2026-10-27', c)).toBe(true)
     expect(estaParado(mk({ status: 'producao', data: '2026-01-01' }), '2026-10-27', cfg)).toBe(false)
   })
+  test('passouDaValidade ignora o status', () => {
+    const o = { data: '2026-09-20', validadeDias: 30 }
+    expect(passouDaValidade(o, '2026-10-21')).toBe(true)
+    expect(passouDaValidade(o, '2026-10-20')).toBe(false)
+  })
+
   test('estaVencido', () => {
     expect(estaVencido({ data: '2026-09-20', validadeDias: 30, status: 'aguardando' }, '2026-10-21')).toBe(true)
     expect(estaVencido({ data: '2026-09-20', validadeDias: 30, status: 'aguardando' }, '2026-10-20')).toBe(false)

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, Plus, Search } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { estaVencido, formatarData, hojeLocal, ROTULO_STATUS } from '@shared/orcamento'
+import { formatarData, hojeLocal, passouDaValidade, ROTULO_STATUS } from '@shared/orcamento'
 import type { ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { Topo } from '../ui'
@@ -40,8 +40,8 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
     if (!atual) return
     const novo = await chamar(window.api.duplicarOrcamento(atual.id))
     if (novo === undefined) return
-    // a cópia nasce com a data de hoje, então o editor precisa saber que o original estava vencido
-    if (estaVencido(atual, hojeLocal())) onAbrir(novo, { copiaVencida: true })
+    // a cópia nasce com a data de hoje; o editor precisa saber que o original era antigo (qualquer status)
+    if (passouDaValidade(atual, hojeLocal())) onAbrir(novo, { copiaVencida: true })
     else onAbrir(novo)
   }
 
