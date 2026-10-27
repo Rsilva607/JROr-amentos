@@ -10,6 +10,8 @@ export interface PropsNumerico {
   desabilitado?: boolean
   /** Esconde o rótulo (usado em tabelas); o aria-label continua. */
   semRotuloVisivel?: boolean
+  /** Texto cinza quando o campo está vazio (ex.: valor automático). */
+  dica?: string
 }
 
 interface Base extends PropsNumerico {
@@ -17,7 +19,7 @@ interface Base extends PropsNumerico {
   formatar: (n: number) => string
 }
 
-export function CampoNumerico({ rotulo, valor, onChange, sufixo, prefixo, desabilitado, semRotuloVisivel, ler, formatar }: Base): React.JSX.Element {
+export function CampoNumerico({ rotulo, valor, onChange, sufixo, prefixo, desabilitado, semRotuloVisivel, dica, ler, formatar }: Base): React.JSX.Element {
   const id = useId()
   const [texto, setTexto] = useState(valor === null ? '' : formatar(valor))
 
@@ -42,6 +44,7 @@ export function CampoNumerico({ rotulo, valor, onChange, sufixo, prefixo, desabi
           aria-invalid={invalido}
           disabled={desabilitado}
           value={texto}
+          placeholder={dica}
           onChange={(e) => {
             setTexto(e.target.value)
             onChange(ler(e.target.value))

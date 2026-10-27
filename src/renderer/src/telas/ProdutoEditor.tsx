@@ -3,9 +3,10 @@ import { Plus, Trash2 } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
-import type { Acabamento, Cadastro, Componente, Config, Material, Produto, RegraQtd, TipoMaterial } from '@shared/motor/tipos'
+import type { Acabamento, Componente, Config, Material, Produto, RegraQtd, TipoMaterial } from '@shared/motor/tipos'
 import { CampoMedida } from '../CampoMedida'
 import { useAviso } from '../aviso'
+import { itemVazio, montarCadastro } from '../cadastro'
 import { Confirmar, Dialogo, Selo } from '../ui'
 
 type TipoRegra = RegraQtd['tipo']
@@ -148,13 +149,6 @@ function montar(r: Rascunho, estrito: boolean): { produto: Produto } | { erro: s
 
 const ID_TEMP = -1
 
-function vazio(): ItemCalculado {
-  return {
-    linhas: [], material: 0, maoDeObraPct: 0, maoDeObra: 0, instalacao: 0, arte: 0, precoCalculado: null, total: null, unitario: null,
-    ajustadoManualmente: false, descricao: '', encaixe: null, avisos: [], sugestaoQtd: null,
-  }
-}
-
 function Previa({ r, materiais, acabamentos, produtos, config }: {
   r: Rascunho; materiais: Material[]; acabamentos: Acabamento[]; produtos: Produto[]; config: Config
 }): React.JSX.Element {
@@ -178,18 +172,13 @@ function Previa({ r, materiais, acabamentos, produtos, config }: {
       const m = montar(r, false)
       if (!('produto' in m)) { setRes(null); return }
       const id = r.id || ID_TEMP
-      const cad: Cadastro = {
-        materiais: new Map(materiais.map((x) => [x.id, x])),
-        acabamentos: new Map(acabamentos.map((x) => [x.id, x])),
-        produtos: new Map([...produtos.filter((p) => p.id !== id).map((p) => [p.id, p] as [number, Produto]), [id, { ...m.produto, id }]]),
-        config,
-      }
+      const cad = montarCadastro(materiais, acabamentos, produtos, config, { ...m.produto, id })
       const e: ItemEntrada = {
         produtoId: id, quantidade: matLote ? null : qtd, larguraCm: r.larg, alturaCm: r.alt, loteQtd,
         acabamentos: [], instalacao: 0, arte: 0, maoDeObraPct: null, precoAlvo: null, precoManual: null,
         cobrarChapaInteira: false, descricaoLivre: null,
       }
-      try { setRes(calcularItem(e, cad)) } catch (err) { setRes({ ...vazio(), avisos: [err instanceof Error ? err.message : String(err)] }) }
+      try { setRes(calcularItem(e, cad)) } catch (err) { setRes(itemVazio([err instanceof Error ? err.message : String(err)])) }
     }, 120)
     return () => clearTimeout(t)
   }, [r, materiais, acabamentos, produtos, config, qtd, matLote, loteQtd])

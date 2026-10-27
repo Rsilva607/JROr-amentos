@@ -1,0 +1,39 @@
+/* simulador + formulário de item */
+.sim-grade { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sim-lista { display: flex; flex-direction: column; position: sticky; top: 0; max-height: calc(100vh - 110px); overflow: hidden; }
+.sim-rolagem { overflow: auto; min-height: 120px; }
+.busca-ico { position: relative; flex: 1; }
+.busca-ico svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--texto3); stroke-width: 1.9; }
+.busca-ico input { padding-left: 34px; }
+.sim-lista tr.sel td { background: var(--sup); font-weight: 600; }
+.sim-lista tr.dest td:first-child { box-shadow: inset 3px 0 0 var(--texto); }
+.sim-lista td.sub-cel { color: var(--texto2); font-size: 12.5px; }
+.sim-lista td.estrela-cel { color: var(--borda); text-align: center; }
+.sim-lista td.estrela-cel.on { color: #e0b400; }
+.rodlista { display: flex; gap: 14px; padding: 9px 16px; border-top: 1px solid var(--borda); font-size: 12px; color: var(--texto3); }
+.rodlista b { color: var(--texto2); }
+.sim-direita { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sim-form { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.sim-nome { margin: 2px 0 0; font-size: 17px; }
+.form-item { display: flex; flex-direction: column; gap: 14px; }
+.lista-acabs { display: flex; flex-direction: column; gap: 6px; }
+.acab-linha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.acab-qtd { display: flex; align-items: center; gap: 8px; }
+.acab-qtd .campo { width: 80px; }
+.acab-qtd .sub { margin: 0; }
+.sugestao { display: flex; align-items: center; gap: 10px; background: var(--sup2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--texto2); }
+.sugestao .btn { margin-left: auto; }
+.encaixe { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.encaixe .mini { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--texto2); }
+.encaixe-metros { font-size: 12.5px; font-weight: 600; color: var(--texto2); }
+.caixa-preco { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.caixa-preco .mini { font-size: 12.5px; color: var(--texto2); }
+.caixa-preco .linha-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.caixa-preco .grande { font-size: 28px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.caixa-preco .unit { color: var(--texto2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.detalhe-custo { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.detalhe-custo tfoot td { border-top: 1px solid var(--borda); font-variant-numeric: tabular-nums; }
+.detalhe-custo tfoot tr.tot td { font-weight: 600; }
+.detalhe-custo td, .detalhe-custo th { padding: 7px 8px; }
+.mo-linha { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.mo-linha .campo { width: 150px; }
