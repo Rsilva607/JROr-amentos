@@ -2,18 +2,20 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { ReactNode } from 'react'
 import type { Resposta } from '@shared/api'
 
+export interface AcaoAviso { rotulo: string; aoClicar: () => void }
+
 interface Ctx {
   /** Desembrulha a resposta; em erro mostra o aviso e devolve undefined (nunca rejeita). */
   chamar: <T>(p: Promise<Resposta<T>>) => Promise<T | undefined>
   /** Para chamadas sem retorno (void): true se deu certo; em erro mostra o aviso e devolve false. */
   tentar: (p: Promise<Resposta<unknown>>) => Promise<boolean>
-  informar: (texto: string) => void
+  informar: (texto: string, acao?: AcaoAviso) => void
 }
 
 const Contexto = createContext<Ctx | null>(null)
 
 export function AvisoProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [aviso, setAviso] = useState<{ tipo: 'erro' | 'info'; texto: string } | null>(null)
+  const [aviso, setAviso] = useState<{ tipo: 'erro' | 'info'; texto: string; acao?: AcaoAviso } | null>(null)
 
   const chamar = useCallback(async <T,>(p: Promise<Resposta<T>>): Promise<T | undefined> => {
     try {
@@ -35,7 +37,7 @@ export function AvisoProvider({ children }: { children: ReactNode }): React.JSX.
     }
     return false
   }, [])
-  const informar = useCallback((texto: string) => setAviso({ tipo: 'info', texto }), [])
+  const informar = useCallback((texto: string, acao?: AcaoAviso) => setAviso({ tipo: 'info', texto, acao }), [])
   const valor = useMemo(() => ({ chamar, tentar, informar }), [chamar, tentar, informar])
 
   return (
@@ -44,6 +46,7 @@ export function AvisoProvider({ children }: { children: ReactNode }): React.JSX.
       {aviso && (
         <div className={`faixa-aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
           <span>{aviso.texto}</span>
+          {aviso.acao && <button type="button" className="btn peq" onClick={aviso.acao.aoClicar}>{aviso.acao.rotulo}</button>}
           <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)}>×</button>
         </div>
       )}

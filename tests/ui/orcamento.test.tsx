@@ -1,0 +1,347 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'fs'
+import { resolve } from 'path'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { calcularItem } from '../../src/shared/motor/item'
+import type { ItemEntrada } from '../../src/shared/motor/item'
+import type { Produto } from '../../src/shared/motor/tipos'
+import { seedParaCadastro } from '../../src/shared/seed'
+import type { SeedJson } from '../../src/shared/seed'
+import { itemDoCalculo, orcamentoVazio } from '../../src/shared/orcamento'
+import type { Cliente, ItemListaOrcamento, ItemOrcamento, Orcamento } from '../../src/shared/orcamento'
+import { AvisoProvider } from '../../src/renderer/src/aviso'
+import Orcamento_ from '../../src/renderer/src/telas/Orcamento'
+import Orcamentos from '../../src/renderer/src/telas/Orcamentos'
+
+const seed = JSON.parse(readFileSync(resolve(__dirname, '../../seed/cadastro-inicial.json'), 'utf-8')) as SeedJson
+const cad = seedParaCadastro(seed)
+const produtos = [...cad.produtos.values()] as Produto[]
+const vazio: ItemEntrada = {
+  produtoId: null, quantidade: 1, larguraCm: null, alturaCm: null, loteQtd: null, acabamentos: [], instalacao: 0, arte: 0,
+  maoDeObraPct: null, precoAlvo: null, precoManual: null, cobrarChapaInteira: false, descricaoLivre: null,
+}
+function item(nome: string, e: Partial<ItemEntrada>): ItemOrcamento {
+  const p = produtos.find((x) => x.nome === nome)
+  if (!p) throw new Error(nome)
+  const entrada = { ...vazio, produtoId: p.id, ...e }
+  return itemDoCalculo(entrada, calcularItem(entrada, cad), p)
+}
+function avulso(descricao: string, total: number): ItemOrcamento {
+  const entrada = { ...vazio, descricaoLivre: descricao, precoManual: total }
+  return itemDoCalculo(entrada, calcularItem(entrada, cad), null)
+}
+const cavalete = (): ItemOrcamento => item('Cavalete', { larguraCm: 70, alturaCm: 100 })
+const cli: Cliente = { id: null, nome: '', documento: '', telefone: '', rua: '', numero: '', bairro: '', cidade: '' }
+const equipe = [{ id: 1, nome: 'Josevaldo', ativo: true }, { id: 2, nome: 'Maria', ativo: true }]
+
+function salvo(itens: ItemOrcamento[], extra: Partial<Orcamento> = {}): Orcamento {
+  return { ...orcamentoVazio(seed.configOrcamento, 'Josevaldo', '2026-10-27'), id: 1, os: 981, versao: 1, itens, ...extra }
+}
+
+let salvar = vi.fn()
+let pdf = vi.fn()
+let zap = vi.fn()
+let abrirArquivo = vi.fn()
+let materiais: unknown[] = []
+function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
+  materiais = seed.materiais
+  const ok = (valor: () => unknown) => vi.fn(async () => ({ ok: true, valor: valor() }))
+  salvar = vi.fn(async (o: Orcamento) => ({ ok: true, valor: { id: o.id ?? 1, os: o.os ?? 981, versao: o.versao + 1 } }))
+  pdf = vi.fn(async () => ({ ok: true, valor: 'C:\\pdf\\Orcamento-981.pdf' }))
+  zap = vi.fn(async () => ({ ok: true, valor: undefined }))
+  abrirArquivo = vi.fn(async () => ({ ok: true, valor: undefined }))
+  ;(window as unknown as { api: unknown }).api = {
+    listarProdutos: ok(() => produtos), listarMateriais: vi.fn(async () => ({ ok: true, valor: materiais })),
+    listarAcabamentos: ok(() => seed.acabamentos),
+    listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
+    lerConfig: ok(() => seed.config), lerConfigOrcamento: ok(() => seed.configOrcamento), listarEquipe: ok(() => equipe),
+    buscarClientes: vi.fn(async (t: string) => ({ ok: true, valor: clientes.filter((c) => c.nome.toLowerCase().includes(t.toLowerCase())) })),
+    salvarOrcamento: salvar,
+    lerOrcamento: vi.fn(async (id: number) => {
+      const o = orcs.find((x) => x.id === id)
+      return o ? { ok: true, valor: o } : { ok: false, erro: 'Orçamento não encontrado' }
+    }),
+    alternarFavorito: ok(() => undefined),
+  }
+  ;(window as unknown as { sistema: unknown }).sistema = {
+    salvarPdfCliente: pdf, abrirWhatsapp: zap, abrirArquivo, escolherAnexo: vi.fn(async () => ({ ok: true, valor: null })), pdfPronto: vi.fn(),
+  }
+}
+afterEach(() => {
+  cleanup()
+  delete (window as unknown as { api?: unknown }).api
+  delete (window as unknown as { sistema?: unknown }).sistema
+  try { localStorage.clear() } catch { /* ignore */ }
+})
+
+async function montar(id: number | null, onSujo = vi.fn()) {
+  render(<AvisoProvider><Orcamento_ id={id} onSujo={onSujo} /></AvisoProvider>)
+  await screen.findByLabelText('Nome')
+  return { onSujo }
+}
+const txt = (id: string): string => screen.getByTestId(id).textContent ?? ''
+const campo = (r: string): HTMLInputElement => screen.getByLabelText(r) as HTMLInputElement
+const botao = (nome: string | RegExp): HTMLButtonElement => screen.getByRole('button', { name: nome }) as HTMLButtonElement
+const linhasItens = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('.itens tbody tr'))
+
+async function adicionarPeloModal(busca: string, qtd: string): Promise<void> {
+  const b = (await screen.findByLabelText('Buscar produto')) as HTMLInputElement
+  fireEvent.change(b, { target: { value: busca } })
+  await waitFor(() => expect(document.querySelectorAll('.adc-lista tbody tr').length).toBe(1))
+  fireEvent.keyDown(b, { key: 'Enter' })
+  const q = (await screen.findByLabelText('Quantidade')) as HTMLInputElement
+  fireEvent.change(q, { target: { value: qtd } })
+  await waitFor(() => expect(botao(/Adicionar ao orçamento/).disabled).toBe(false))
+  fireEvent.click(botao(/Adicionar ao orçamento/))
+}
+
+describe('tela de orçamento', () => {
+  test('montar orçamento das camisetas: total R$ 2.485,00, entrada 70% R$ 1.739,50, restante R$ 745,50', async () => {
+    instalarApi()
+    await montar(null)
+    expect(screen.getByText('OS na hora de salvar')).toBeTruthy()
+    fireEvent.click(botao(/Adicionar produto/))
+    await adicionarPeloModal('manga curta', '38')
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    await adicionarPeloModal('manga longa', '9')
+    await waitFor(() => expect(linhasItens().length).toBe(2))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(txt('total')).toMatch(/R\$\s2\.485,00/)
+    expect(txt('entrada-valor')).toMatch(/R\$\s1\.739,50/)
+    expect(txt('restante-valor')).toMatch(/R\$\s745,50/)
+    expect(screen.getByText('Entrada 70%')).toBeTruthy()
+  })
+
+  test('um adesivo de R$ 20 → total R$ 50,00 com aviso; desligar a chave → R$ 20,00', async () => {
+    instalarApi([salvo([avulso('Adesivo pequeno', 2000)])])
+    await montar(1)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s50,00/))
+    expect(screen.getByTestId('aviso-minimo')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Aplicar valor mínimo'))
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s20,00/))
+    expect(screen.queryByTestId('aviso-minimo')).toBeNull()
+    // a chave continua disponível para ligar de novo
+    fireEvent.click(screen.getByLabelText('Aplicar valor mínimo'))
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s50,00/))
+  })
+
+  test('desconto 10% aplica antes do mínimo', async () => {
+    instalarApi([salvo([avulso('Serviço', 5500)])])
+    await montar(1)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s55,00/))
+    fireEvent.change(screen.getByLabelText('Tipo de desconto'), { target: { value: 'pct' } })
+    fireEvent.change(campo('Desconto'), { target: { value: '10' } })
+    // 55,00 - 10% = 49,50, abaixo do mínimo de 50,00 → 50,00 (se o mínimo viesse antes, seria 49,50)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s50,00/))
+    expect(screen.getByTestId('aviso-minimo')).toBeTruthy()
+  })
+
+  test('ocultar unitário mostra ••••• na linha', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    expect(linhasItens()[0].textContent).toContain('250,00')
+    fireEvent.click(botao('Ocultar valor unitário'))
+    const l = linhasItens()[0]
+    expect(l.textContent).toContain('•••••')
+    expect(within(l).getByTestId('item-total').textContent).toBe('250,00')
+    expect(l.querySelector('.n.oculto')?.textContent).toBe('•••••')
+  })
+
+  test('Salvar chama salvarOrcamento e mostra a OS 981', async () => {
+    instalarApi()
+    const { onSujo } = await montar(null)
+    expect(onSujo).toHaveBeenLastCalledWith(false)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika Vilhalva' } })
+    await waitFor(() => expect(onSujo).toHaveBeenLastCalledWith(true))
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+    expect((salvar.mock.calls[0][0] as Orcamento).cliente.nome).toBe('Erika Vilhalva')
+    expect(await screen.findByText('OS 981')).toBeTruthy()
+    await waitFor(() => expect(onSujo).toHaveBeenLastCalledWith(false))
+  })
+
+  test('conflito de versão mostra a mensagem do banco e não perde a edição', async () => {
+    instalarApi([salvo([cavalete()])])
+    const msg = 'Este orçamento foi alterado em outro computador. Reabra para ver a versão atual.'
+    await montar(1)
+    salvar.mockImplementationOnce(async () => ({ ok: false, erro: msg }))
+    fireEvent.change(campo('Nome'), { target: { value: 'Maria Souza' } })
+    fireEvent.click(botao(/Salvar/))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toContain(msg)
+    expect(campo('Nome').value).toBe('Maria Souza')
+    expect(linhasItens().length).toBe(1)
+  })
+
+  test('PDF sem itens avisa e não chama salvarPdfCliente', async () => {
+    instalarApi()
+    await montar(null)
+    fireEvent.click(botao('PDF do cliente'))
+    expect((await screen.findByRole('status')).textContent).toContain('Adicione pelo menos um item')
+    expect(pdf).not.toHaveBeenCalled()
+    expect(salvar).not.toHaveBeenCalled()
+  })
+
+  test('PDF com alterações salva antes e oferece Abrir PDF', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+    fireEvent.click(botao('PDF do cliente'))
+    const st = await screen.findByText('PDF salvo')
+    expect(st).toBeTruthy()
+    expect(salvar).toHaveBeenCalledTimes(1)
+    expect(pdf).toHaveBeenCalledWith(1)
+    expect(salvar.mock.invocationCallOrder[0]).toBeLessThan(pdf.mock.invocationCallOrder[0])
+    fireEvent.click(botao('Abrir PDF'))
+    expect(abrirArquivo).toHaveBeenCalledWith('C:\\pdf\\Orcamento-981.pdf')
+  })
+
+  test('WhatsApp sem DDD avisa; com telefone chama abrirWhatsapp com wa.me', async () => {
+    instalarApi([salvo([cavalete()], { cliente: { ...cli, nome: 'Erika Vilhalva' } })])
+    await montar(1)
+    fireEvent.change(campo('WhatsApp'), { target: { value: '998124410' } })
+    fireEvent.click(botao('WhatsApp'))
+    expect(await screen.findByText('Informe o WhatsApp do cliente com DDD')).toBeTruthy()
+    expect(zap).not.toHaveBeenCalled()
+    fireEvent.change(campo('WhatsApp'), { target: { value: '(67) 99812-4410' } })
+    fireEvent.click(botao('WhatsApp'))
+    await waitFor(() => expect(zap).toHaveBeenCalledTimes(1))
+    const url = zap.mock.calls[0][0] as string
+    expect(url.startsWith('https://wa.me/5567998124410?text=')).toBe(true)
+    const texto = decodeURIComponent(url.split('?text=')[1])
+    expect(texto).toContain('Erika')
+    expect(texto).toContain('981')
+    expect(texto).toMatch(/R\$\s250,00/)
+  })
+
+  test('F2 abre a janela de adicionar; Ctrl+S salva', async () => {
+    instalarApi()
+    await montar(null)
+    fireEvent.keyDown(window, { key: 'F2' })
+    expect(await screen.findByRole('dialog', { name: 'Adicione um produto ao orçamento' })).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+  })
+
+  test('recalcular mostra a diferença do cavalete e Aplicar troca o total', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s250,00/))
+    // sem mudança de custo
+    fireEvent.click(botao('Recalcular com custos atuais'))
+    expect((await screen.findByRole('status')).textContent).toContain('Nenhum preço mudou')
+    // custo da lona sobe
+    materiais = (JSON.parse(JSON.stringify(seed.materiais)) as { nome: string; custoCompra: number }[]).map((m) => (m.nome === 'Lona brilho' ? { ...m, custoCompra: 3500 } : m))
+    const novo = seedParaCadastro({ ...seed, materiais: materiais as SeedJson['materiais'] })
+    const depois = calcularItem(cavalete().entrada, novo).total as number
+    expect(depois).toBeGreaterThan(25000)
+    fireEvent.click(botao('Recalcular com custos atuais'))
+    const dlg = await screen.findByRole('dialog', { name: /Recalcular/ })
+    expect(dlg.textContent).toContain('Cavalete')
+    expect(dlg.textContent).toMatch(/R\$\s250,00/)
+    const reais = (c: number): string => `R$ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+    expect(dlg.textContent?.replace(/\u00a0/g, ' ')).toContain(reais(depois))
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(txt('total').replace(/\u00a0/g, ' ')).toBe(reais(depois)))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('editar um item pela janela o substitui (mesma chave, mesma quantidade de linhas)', async () => {
+    const original = cavalete()
+    instalarApi([salvo([original])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    fireEvent.click(botao('Editar item'))
+    const q = (await screen.findByLabelText('Quantidade')) as HTMLInputElement
+    await waitFor(() => expect(q.value).toBe('1'))
+    fireEvent.change(q, { target: { value: '2' } })
+    await waitFor(() => expect(botao(/Salvar alterações/).disabled).toBe(false))
+    fireEvent.click(botao(/Salvar alterações/))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(linhasItens().length).toBe(1)
+    await waitFor(() => expect(txt('total')).toMatch(/R\$\s500,00/))
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+    const enviado = salvar.mock.calls[0][0] as Orcamento
+    expect(enviado.itens).toHaveLength(1)
+    expect(enviado.itens[0].chave).toBe(original.chave)
+    expect(enviado.itens[0].entrada.quantidade).toBe(2)
+    // fechou: F2 abre de novo uma janela nova, sem modo de edição
+    fireEvent.keyDown(window, { key: 'F2' })
+    await screen.findByLabelText('Buscar produto')
+    expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull()
+  })
+
+  test('cliente: sugestões ao digitar, escolher preenche tudo e mudar o nome vira cliente novo', async () => {
+    const erika: Cliente = { id: 7, nome: 'Erika Vilhalva', documento: '123', telefone: '(67) 99812-4410', rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Campo Grande' }
+    instalarApi([], [erika])
+    await montar(null)
+    fireEvent.change(campo('Nome'), { target: { value: 'eri' } })
+    const op = await screen.findByRole('option', { name: /Erika Vilhalva/ })
+    fireEvent.mouseDown(op)
+    expect(campo('Nome').value).toBe('Erika Vilhalva')
+    expect(campo('WhatsApp').value).toBe('(67) 99812-4410')
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+    expect((salvar.mock.calls[0][0] as Orcamento).cliente).toMatchObject({ id: 7, rua: 'Rua A' })
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika Vilhalva Souza' } })
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(2))
+    expect((salvar.mock.calls[1][0] as Orcamento).cliente.id).toBeNull()
+  })
+})
+
+describe('lista de orçamentos', () => {
+  const lista: ItemListaOrcamento[] = [
+    { id: 3, os: 983, data: '2026-10-27', clienteNome: 'Erika Vilhalva', atendente: 'Josevaldo', status: 'aguardando', total: 58000 },
+    { id: 2, os: 982, data: '2026-10-26', clienteNome: 'Grupo Gaúcho', atendente: 'Maria', status: 'producao', total: 248500 },
+    { id: 1, os: 981, data: '2026-10-20', clienteNome: 'Mercado Sol', atendente: 'Josevaldo', status: 'entregue', total: 5000 },
+  ]
+  function instalarLista(): { duplicar: ReturnType<typeof vi.fn> } {
+    const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })), duplicarOrcamento: duplicar }
+    return { duplicar }
+  }
+
+  test('mostra colunas em pt-BR, busca por cliente e por OS, abre com duplo clique e duplica', async () => {
+    const { duplicar } = instalarLista()
+    const onAbrir = vi.fn()
+    const onNovo = vi.fn()
+    render(<AvisoProvider><Orcamentos onNovo={onNovo} onAbrir={onAbrir} /></AvisoProvider>)
+    await screen.findByText('Erika Vilhalva')
+    const linhas = (): string[] => Array.from(document.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '')
+    expect(linhas()[0].replace(/\u00a0/g, ' ')).toContain('27/10/2026')
+    expect(linhas()[0].replace(/\u00a0/g, ' ')).toContain('R$ 580,00')
+    expect(linhas()[0]).toContain('Aguardando')
+    expect(linhas()[1]).toContain('Em produção')
+    expect(linhas()[2]).toContain('Entregue')
+    fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: 'gauch' } })
+    expect(linhas()).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '981' } })
+    expect(linhas()).toHaveLength(1)
+    expect(linhas()[0]).toContain('Mercado Sol')
+    fireEvent.doubleClick(document.querySelector('tbody tr') as HTMLElement)
+    expect(onAbrir).toHaveBeenCalledWith(1)
+    fireEvent.click(botao('Duplicar'))
+    await waitFor(() => expect(duplicar).toHaveBeenCalledWith(1))
+    await waitFor(() => expect(onAbrir).toHaveBeenLastCalledWith(9))
+    fireEvent.click(botao(/Novo orçamento/))
+    expect(onNovo).toHaveBeenCalled()
+  })
+
+  test('Enter abre o selecionado e setas mudam a seleção', async () => {
+    instalarLista()
+    const onAbrir = vi.fn()
+    render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={onAbrir} /></AvisoProvider>)
+    await screen.findByText('Erika Vilhalva')
+    const busca = screen.getByLabelText('Buscar orçamento')
+    fireEvent.keyDown(busca, { key: 'ArrowDown' })
+    fireEvent.keyDown(busca, { key: 'Enter' })
+    expect(onAbrir).toHaveBeenCalledWith(2)
+  })
+})

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
+import { Calculator, FileText, Home, Layers, Package, Plus, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import logo from './assets/logo-jr.png'
 import { AvisoProvider } from './aviso'
@@ -7,9 +7,12 @@ import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
 import Fornecedores from './telas/Fornecedores'
 import Materiais from './telas/Materiais'
+import Orcamento from './telas/Orcamento'
+import Orcamentos from './telas/Orcamentos'
 import Produtos from './telas/Produtos'
 import Placeholder from './telas/Placeholder'
 import Simulador from './telas/Simulador'
+import { Confirmar, Topo } from './ui'
 
 type Tela = 'inicio' | 'orcamentos' | 'clientes' | 'simulador' | 'produtos' | 'materiais' | 'acabamentos' | 'fornecedores' | 'categorias' | 'config'
 
@@ -38,8 +41,23 @@ const GRUPOS: { grupo: string | null; itens: { id: Tela; nome: string; icone: Lu
 
 const NOMES = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.id, i.nome]))) as Record<Tela, string>
 
-function Conteudo({ tela }: { tela: Tela }): React.JSX.Element {
+interface Editor { id: number | null; k: number }
+
+function Inicio({ onNovo }: { onNovo: () => void }): React.JSX.Element {
+  return (
+    <>
+      <Topo titulo="Início">
+        <button type="button" className="btn prim" onClick={onNovo}><Plus /> Novo orçamento</button>
+      </Topo>
+      <div className="placeholder"><div><b>Comece por aqui</b>Clique em Novo orçamento para montar um orçamento.</div></div>
+    </>
+  )
+}
+
+function Conteudo({ tela, onNovo, onAbrir }: { tela: Tela; onNovo: () => void; onAbrir: (id: number) => void }): React.JSX.Element {
   switch (tela) {
+    case 'inicio': return <Inicio onNovo={onNovo} />
+    case 'orcamentos': return <Orcamentos onNovo={onNovo} onAbrir={onAbrir} />
     case 'simulador': return <Simulador />
     case 'produtos': return <Produtos />
     case 'materiais': return <Materiais />
@@ -52,6 +70,25 @@ function Conteudo({ tela }: { tela: Tela }): React.JSX.Element {
 
 function App(): React.JSX.Element {
   const [tela, setTela] = useState<Tela>('materiais')
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [pendente, setPendente] = useState<(() => void) | null>(null)
+  const sujo = useRef(false)
+  const contador = useRef(0)
+  const aoMudarSujo = useCallback((v: boolean) => { sujo.current = v }, [])
+
+  /** Executa a navegação; com orçamento aberto e alterações não salvas, pede confirmação antes. */
+  function sair(acao: () => void): void {
+    if (editor && sujo.current) setPendente(() => acao)
+    else acao()
+  }
+  function ir(destino: Tela): void {
+    sair(() => { sujo.current = false; setEditor(null); setTela(destino) })
+  }
+  function abrir(id: number | null): void {
+    sair(() => { sujo.current = false; contador.current += 1; setTela('orcamentos'); setEditor({ id, k: contador.current }) })
+  }
+
+  const ativa: Tela = editor ? 'orcamentos' : tela
   return (
     <AvisoProvider>
       <div className="app">
@@ -65,7 +102,7 @@ function App(): React.JSX.Element {
               <div key={g.grupo ?? 'topo'} style={{ display: 'contents' }}>
                 {g.grupo && <div className="grupo">{g.grupo}</div>}
                 {g.itens.map(({ id, nome, icone: Ic }) => (
-                  <button key={id} type="button" className={tela === id ? 'ativo' : ''} aria-current={tela === id ? 'page' : undefined} onClick={() => setTela(id)}>
+                  <button key={id} type="button" className={ativa === id ? 'ativo' : ''} aria-current={ativa === id ? 'page' : undefined} onClick={() => ir(id)}>
                     <Ic aria-hidden /> {nome}
                   </button>
                 ))}
@@ -73,10 +110,16 @@ function App(): React.JSX.Element {
             ))}
           </nav>
         </aside>
-        <main className="conteudo" key={tela}>
-          <Conteudo tela={tela} />
+        <main className="conteudo" key={editor ? `orc-${editor.k}` : tela}>
+          {editor
+            ? <Orcamento id={editor.id} onSujo={aoMudarSujo} />
+            : <Conteudo tela={tela} onNovo={() => abrir(null)} onAbrir={(id) => abrir(id)} />}
         </main>
       </div>
+      {pendente && (
+        <Confirmar titulo="Sair sem salvar?" texto="Este orçamento tem alterações que ainda não foram salvas. Se sair agora, elas serão perdidas."
+          rotuloSim="Sair sem salvar" onNao={() => setPendente(null)} onSim={() => { const a = pendente; setPendente(null); a() }} />
+      )}
     </AvisoProvider>
   )
 }
