@@ -39,6 +39,18 @@ const base: ItemEntrada = {
 const cart: ItemEntrada = { ...base, produtoId: CARTAO, larguraCm: 9, alturaCm: 5 }
 const pl: ItemEntrada = { ...base, produtoId: PLACA, quantidade: 1, larguraCm: 60, alturaCm: 40 }
 
+describe('receita que exige medida com pedeMedida desligado', () => {
+  it('sem medida o item fica inválido (sem total parcial)', () => {
+    const semFlag = prod(20, 'Sem flag', [{ materialId: 1, regra: { tipo: 'area', faces: 1, sobraCm: 0 }, arredondarCm: null }], { pedeMedida: false, maoDeObraPct: 100 })
+    const c2 = cadastro(mats, [semFlag])
+    const r = calcularItem({ ...base, produtoId: 20, quantidade: 1 }, c2)
+    expect(r.total).toBeNull()
+    expect(r.unitario).toBeNull()
+    expect(r.precoCalculado).toBeNull()
+    expect(r.avisos).toContain('Informe largura e altura')
+  })
+})
+
 describe('calcularItem', () => {
   it('placa 60x40', () => {
     const r = calcularItem(pl, cad)

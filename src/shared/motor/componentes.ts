@@ -8,6 +8,8 @@ export interface ResultadoComponentes {
   material: number
   encaixe: { tipo: 'bobina' | 'chapa' | 'folha'; resultado: EncaixeBobina | EncaixeChapa | EncaixeFolha; material: Material } | null
   avisos: string[]
+  /** Algum componente precisou de largura e altura e a medida não foi informada. */
+  faltouMedida: boolean
 }
 
 type Encaixe = NonNullable<ResultadoComponentes['encaixe']>
@@ -54,6 +56,8 @@ export function custoComponentes(
   const linhas: LinhaCusto[] = []
   const avisos: string[] = []
   const avisar = (a: string) => { if (!avisos.includes(a)) avisos.push(a) }
+  let faltouMedida = false
+  const pedirMedida = (): void => { faltouMedida = true; avisar('Informe largura e altura') }
   const ok = medidaValida(medida)
 
   // Passo 1: encaixes (independe da ordem dos componentes).
@@ -102,11 +106,11 @@ export function custoComponentes(
       } else if (ok || !p.componentes.some((x) => x.regra.tipo === 'encaixe')) {
         avisar("Regra 'folhas' sem encaixe em folha")
       } else {
-        avisar('Informe largura e altura')
+        pedirMedida()
       }
       return
     }
-    if (!ok) { avisar('Informe largura e altura'); return }
+    if (!ok) { pedirMedida(); return }
 
     if (r.tipo === 'area') {
       const m2 = ((medida.l + 2 * r.sobraCm) * (medida.a + 2 * r.sobraCm) / 10000) * r.faces * qtd
@@ -147,5 +151,5 @@ export function custoComponentes(
   })
 
   const material = linhas.reduce((s, l) => s + l.custo, 0)
-  return { linhas, material, encaixe: encaixePrincipal, avisos }
+  return { linhas, material, encaixe: encaixePrincipal, avisos, faltouMedida }
 }

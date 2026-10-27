@@ -63,7 +63,7 @@ function doComponente(c: Componente): CompR {
   if (r.tipo === 'encaixe') { b.margem = r.margemCm; b.espaco = r.espacoCm; b.sangria = r.sangriaCm }
   return b
 }
-function doProduto(p: Produto): Rascunho {
+export function doProduto(p: Produto): Rascunho {
   return {
     id: p.id, nome: p.nome, categoria: p.categoria, origem: p.origem, pedeMedida: p.pedeMedida,
     larg: p.larguraPadraoCm, alt: p.alturaPadraoCm, comps: p.componentes.map(doComponente), acabs: [...p.acabamentos],
@@ -119,7 +119,7 @@ function ordenar(f: FaixaR[]): FaixaR[] {
 }
 
 /** Rascunho → Produto. Estrito (ao salvar) acusa o que falta; solto (prévia) assume 0 e ignora componentes sem material. */
-function montar(r: Rascunho, estrito: boolean): { produto: Produto } | { erro: string } {
+export function montarProduto(r: Rascunho, estrito: boolean): { produto: Produto } | { erro: string } {
   if (estrito) {
     if (!r.nome.trim()) return { erro: 'Informe o nome do produto.' }
     if (!r.categoria.trim()) return { erro: 'Escolha a categoria.' }
@@ -140,7 +140,7 @@ function montar(r: Rascunho, estrito: boolean): { produto: Produto } | { erro: s
   return {
     produto: {
       id: r.id, nome: r.nome.trim(), categoria: r.categoria.trim(), origem: r.origem, pedeMedida: r.pedeMedida,
-      larguraPadraoCm: r.larg, alturaPadraoCm: r.alt, componentes, acabamentos: r.acabs, maoDeObraPct: r.mo ?? 0, faixas,
+      larguraPadraoCm: r.pedeMedida ? r.larg : null, alturaPadraoCm: r.pedeMedida ? r.alt : null, componentes, acabamentos: r.acabs, maoDeObraPct: r.mo ?? 0, faixas,
       entradaPct: r.entrada ?? 0, prazoDias: r.prazo ?? 0, temInstalacao: r.instalacao, descricaoModelo: r.modelo,
       ativo: r.ativo, favorito: r.favorito, estimado: r.estimado,
     },
@@ -169,12 +169,12 @@ function Previa({ r, materiais, acabamentos, produtos, config }: {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const m = montar(r, false)
+      const m = montarProduto(r, false)
       if (!('produto' in m)) { setRes(null); return }
       const id = r.id || ID_TEMP
       const cad = montarCadastro(materiais, acabamentos, produtos, config, { ...m.produto, id })
       const e: ItemEntrada = {
-        produtoId: id, quantidade: matLote ? null : qtd, larguraCm: r.larg, alturaCm: r.alt, loteQtd,
+        produtoId: id, quantidade: matLote ? null : qtd, larguraCm: m.produto.larguraPadraoCm, alturaCm: m.produto.alturaPadraoCm, loteQtd,
         acabamentos: [], instalacao: 0, arte: 0, maoDeObraPct: null, precoAlvo: null, precoManual: null,
         cobrarChapaInteira: false, descricaoLivre: null,
       }
@@ -225,7 +225,7 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
   const existente = produto.id !== 0
   const set = (p: Partial<Rascunho>): void => setR((x) => ({ ...x, ...p }))
   const porId = useMemo(() => new Map(materiais.map((m) => [m.id, m])), [materiais])
-  const montado = montar(r, true)
+  const montado = montarProduto(r, true)
 
   const categoriasOpc = categorias.includes(r.categoria) || r.categoria === '' ? categorias : [...categorias, r.categoria]
   const ativos = (tipos?: TipoMaterial[]): Material[] =>

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
 import Produtos from '../../src/renderer/src/telas/Produtos'
+import { montarProduto, doProduto } from '../../src/renderer/src/telas/ProdutoEditor'
 
 const mat = (id: number, nome: string, tipo: string, custoCompra: number, extra: Record<string, unknown> = {}) => ({
   id, nome, categoria: 'Geral', tipo, custoCompra, qtdCompra: 1, larguraCm: null, alturaCm: null,
@@ -89,5 +90,18 @@ describe('editor de produto', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Duplicar' })[0])
     await waitFor(() => expect(api.duplicarProduto).toHaveBeenCalledWith(12))
     expect(await screen.findByDisplayValue('Placa PVC + adesivo impresso (cópia)')).toBeTruthy()
+  })
+})
+
+describe('montarProduto', () => {
+  test('com pedeMedida desligado grava medida padrão nula', () => {
+    const r = { ...doProduto(PLACA as never), pedeMedida: false }
+    const m = montarProduto(r, false)
+    expect('produto' in m && m.produto.larguraPadraoCm).toBeNull()
+    expect('produto' in m && m.produto.alturaPadraoCm).toBeNull()
+  })
+  test('com pedeMedida ligado mantém a medida padrão', () => {
+    const m = montarProduto(doProduto(PLACA as never), false)
+    expect('produto' in m && m.produto.larguraPadraoCm).toBe(60)
   })
 })

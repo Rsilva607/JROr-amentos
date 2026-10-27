@@ -62,7 +62,7 @@ export function sugestaoAcabamento(a: Acabamento, medida: Peca | null): number |
 }
 
 interface Nucleo {
-  linhas: LinhaCusto[]; materialBruto: number; encaixe: ResultadoComponentes['encaixe']; avisos: string[]
+  linhas: LinhaCusto[]; faltouMedida: boolean; materialBruto: number; encaixe: ResultadoComponentes['encaixe']; avisos: string[]
   pct: number; deFaixa: boolean; totalFormula: Centavos; nomesAcab: string[]
 }
 
@@ -106,7 +106,7 @@ function nucleo(e: ItemEntrada, p: Produto, cad: Cadastro, qtd: number, medida: 
   else if (lote && lote.maoDeObraPct !== null) pct = lote.maoDeObraPct
   else { pct = pctDaFaixa(p, qtd, e.loteQtd, null); deFaixa = p.faixas.length > 0 }
   const totalFormula = arredondarPreco(Math.round(material * (1 + pct / 100)) + e.instalacao + e.arte, cad.config.passoArredondamento)
-  return { linhas, materialBruto: material, encaixe: r.encaixe, avisos, pct, deFaixa, totalFormula, nomesAcab: nomes }
+  return { linhas, faltouMedida: r.faltouMedida, materialBruto: material, encaixe: r.encaixe, avisos, pct, deFaixa, totalFormula, nomesAcab: nomes }
 }
 
 function descricaoDe(p: Produto, qtd: number, medida: Peca | null, acab: string[]): string {
@@ -150,7 +150,7 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
   const n = nucleo(e, p, cad, qtd, medida)
   const avisos = n.avisos
   let invalido = false
-  if (p.pedeMedida && !medida) {
+  if ((p.pedeMedida && !medida) || (n.faltouMedida && !medida)) {
     invalido = true
     if (!avisos.includes('Informe largura e altura')) avisos.push('Informe largura e altura')
   }
