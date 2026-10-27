@@ -73,9 +73,19 @@ describe('sistema', () => {
   test('WhatsApp recusa URL que não é wa.me', async () => {
     expect(await h('sistema:abrirWhatsapp')('https://evil.com')).toMatchObject({ ok: false })
     expect(await h('sistema:abrirWhatsapp')('https://wa.me.evil.com/x')).toMatchObject({ ok: false })
+    for (const ruim of ['https://wa.me@evil.com/', 'https://wa.me:444@evil.com/', 'https://wa.me.evil.com/', 'javascript:alert(1)', 'not a url']) {
+      expect(await h('sistema:abrirWhatsapp')(ruim)).toMatchObject({ ok: false })
+    }
     expect(aberturas).toEqual([])
-    expect(await h('sistema:abrirWhatsapp')('https://wa.me/5511999999999?text=oi')).toMatchObject({ ok: true })
-    expect(aberturas).toEqual(['url:https://wa.me/5511999999999?text=oi'])
+    expect(await h('sistema:abrirWhatsapp')('https://wa.me/5567998124410?text=Ol%C3%A1')).toMatchObject({ ok: true })
+    expect(await h('sistema:abrirWhatsapp')('HTTPS://WA.ME/5567998124410')).toMatchObject({ ok: true })
+    expect(aberturas).toEqual(['url:https://wa.me/5567998124410?text=Ol%C3%A1', 'url:https://wa.me/5567998124410'])
+  })
+
+  test('abrirArquivo recusa caminho de rede mesmo sendo .pdf', async () => {
+    expect(await h('sistema:abrirArquivo')('\\\\servidor\\share\\a.pdf')).toMatchObject({ ok: false })
+    expect(await h('sistema:abrirArquivo')('//servidor/share/a.pdf')).toMatchObject({ ok: false })
+    expect(aberturas).toEqual([])
   })
 
   test('anexo é copiado para pastaBanco/anexos e o caminho é relativo', async () => {
@@ -102,6 +112,14 @@ describe('sistema', () => {
     expect(await h('sistema:abrirArquivo')('anexos/../../segredo.pdf')).toMatchObject({ ok: false })
     expect(await h('sistema:abrirArquivo')(join(dir, '..', 'x.txt'))).toMatchObject({ ok: false })
     expect(aberturas).toEqual([])
+  })
+
+  test('abrirArquivo com banco em rede (UNC) aceita relativo', async () => {
+    const canais2 = new Map<string, Fn>()
+    registrarSistema({ ...deps, pastaBanco: '\\\\PC-LOJA\\JR' }, (c, fn) => { canais2.set(c, fn) })
+    expect(await canais2.get('sistema:abrirArquivo')!('anexos/x.png')).toMatchObject({ ok: true })
+    expect(aberturas).toHaveLength(1)
+    expect(aberturas[0]).toMatch(/PC-LOJA.JR.anexos.x.png$/)
   })
 
   test('abrirArquivo aceita PDF absoluto fora da pasta', async () => {

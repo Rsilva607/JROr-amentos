@@ -20,6 +20,9 @@ function carimbo(d: Date): string {
   return `${d.getFullYear()}${dois(d.getMonth() + 1)}${dois(d.getDate())}-${dois(d.getHours())}${dois(d.getMinutes())}${dois(d.getSeconds())}`
 }
 
+/** Caminho de rede (UNC): abrir fora da pasta do banco pode vazar credenciais NTLM. */
+const rede = (c: string): boolean => /^[\\/]{2}/.test(c)
+
 /** Dentro da pasta do banco (sem sair com `..`)? */
 function dentro(base: string, alvo: string): boolean {
   const r = relative(base, alvo)
@@ -40,8 +43,12 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
 
   handle('sistema:abrirWhatsapp', (url: unknown) =>
     tentar(async () => {
-      if (typeof url !== 'string' || !url.startsWith('https://wa.me/')) throw new Error('Endereço do WhatsApp inválido')
-      await deps.abrirUrl(url)
+      let u: URL | null = null
+      try { u = typeof url === 'string' ? new URL(url) : null } catch { u = null }
+      if (!u || u.protocol !== 'https:' || u.hostname !== 'wa.me' || u.username || u.password || u.port !== '') {
+        throw new Error('Endereço do WhatsApp inválido')
+      }
+      await deps.abrirUrl(u.href)
     }))
 
   handle('sistema:escolherAnexo', () =>
@@ -61,7 +68,7 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       if (typeof caminho !== 'string' || caminho === '') throw new Error('Caminho inválido')
       const base = resolve(deps.pastaBanco)
       const alvo = isAbsolute(caminho) ? resolve(caminho) : resolve(base, caminho)
-      const permitido = dentro(base, alvo) || (isAbsolute(caminho) && /\.pdf$/i.test(alvo))
+      const permitido = dentro(base, alvo) || (isAbsolute(caminho) && !rede(caminho) && /\.pdf$/i.test(alvo))
       if (!permitido) throw new Error('Caminho fora da pasta do banco')
       await deps.abrirCaminho(alvo)
     }))
