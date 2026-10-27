@@ -95,8 +95,36 @@ const MIGRACOES: string[] = [
     ativo INTEGER NOT NULL DEFAULT 1
   );
   `,
+  // v2: clientes e orçamentos
+  `
+  CREATE TABLE cliente (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL,
+    documento TEXT NOT NULL DEFAULT '',
+    telefone TEXT NOT NULL DEFAULT '',
+    rua TEXT NOT NULL DEFAULT '',
+    numero TEXT NOT NULL DEFAULT '',
+    bairro TEXT NOT NULL DEFAULT '',
+    cidade TEXT NOT NULL DEFAULT '',
+    atualizado_em TEXT NOT NULL
+  );
+  CREATE TABLE orcamento (
+    id INTEGER PRIMARY KEY,
+    os INTEGER NOT NULL UNIQUE,
+    data TEXT NOT NULL,
+    cliente_id INTEGER REFERENCES cliente(id),
+    cliente_json TEXT NOT NULL,
+    atendente TEXT NOT NULL,
+    status TEXT NOT NULL,
+    dados_json TEXT NOT NULL,
+    total INTEGER NOT NULL,
+    versao INTEGER NOT NULL,
+    criado_em TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+  );
+  CREATE INDEX ix_orcamento_data ON orcamento(data);
+  `,
 ]
-
 /** Aplica a migração v (→ v+1) sob lock de escrita; se outro processo já avançou o banco, não faz nada. */
 export function aplicarMigracao(db: Database.Database, v: number): void {
   db.transaction(() => {

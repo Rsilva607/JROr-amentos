@@ -16,5 +16,6 @@ export function abrirBanco(caminho: string, seed: SeedJson = seedPadrao as unkno
   migrar(db)
   const vazio = (db.prepare('SELECT COUNT(*) AS n FROM material').get() as { n: number }).n === 0
   if (vazio) new Repositorio(db).semear(seed)
+  new Repositorio(db).garantirConfigOrcamento(seed.configOrcamento)
   return db
 }

@@ -23,6 +23,7 @@ export interface Orcamento {
   versao: number
 }
 export interface ConfigOrcamento { proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string }
+export interface ItemListaOrcamento { id: number; os: number; data: string; clienteNome: string; atendente: string; status: StatusOrcamento; total: Centavos }
 export interface Resumo extends Totais { lucro: Centavos; itensValidos: number }
 export interface Diferenca { chave: string; descricao: string; antes: Centavos | null; depois: Centavos | null }
 

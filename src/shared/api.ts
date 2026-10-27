@@ -13,6 +13,8 @@ export const METODOS_REPO = [
   'salvarProduto', 'desativarProduto', 'alternarFavorito', 'duplicarProduto',
   'salvarFornecedor', 'desativarFornecedor', 'salvarCategoria', 'desativarCategoria', 'salvarEquipe',
   'lerConfig', 'salvarConfig', 'lerEmpresa', 'salvarEmpresa', 'lerCondicoes', 'salvarCondicoes',
+  'buscarClientes', 'salvarCliente', 'lerConfigOrcamento', 'salvarConfigOrcamento',
+  'salvarOrcamento', 'lerOrcamento', 'listarOrcamentos', 'duplicarOrcamento',
 ] as const
 
 export type MetodoRepo = (typeof METODOS_REPO)[number]
@@ -21,6 +23,7 @@ export type MetodoRepo = (typeof METODOS_REPO)[number]
 export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'listarMateriais', 'listarAcabamentos', 'listarProdutos', 'listarFornecedores', 'listarCategorias',
   'listarEquipe', 'listarPrecos', 'historicoMaterial', 'usadoEm', 'lerConfig', 'lerEmpresa', 'lerCondicoes',
+  'buscarClientes', 'lerConfigOrcamento', 'lerOrcamento', 'listarOrcamentos',
 ]
 
 export type Api = {

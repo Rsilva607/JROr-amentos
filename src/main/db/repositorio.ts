@@ -2,6 +2,9 @@ import type Database from 'better-sqlite3'
 import type {
   Acabamento, Cadastro, Componente, Config, Faixa, Lote, Material, Produto,
 } from '@shared/motor/tipos'
+import { normalizarBusca } from '@shared/dinheiro'
+import { resumir } from '@shared/orcamento'
+import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento } from '@shared/orcamento'
 import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
 
 export interface Categoria extends SeedCategoria { id: number; ativo: boolean }
@@ -448,4 +451,110 @@ export class Repositorio {
   lerCondicoes(): string[] { return this.lerChave<string[]>('condicoes') ?? [] }
 
   salvarCondicoes(c: string[]): void { this.escrever(() => this.gravarChave('condicoes', c))() }
+
+  // ---------- clientes ----------
+  private gravarCliente(c: Cliente): number {
+    const agora = new Date().toISOString()
+    const campos = [c.nome, c.documento, c.telefone, c.rua, c.numero, c.bairro, c.cidade, agora]
+    if (c.id !== null) {
+      const r = this.db.prepare(
+        `UPDATE cliente SET nome=?, documento=?, telefone=?, rua=?, numero=?, bairro=?, cidade=?, atualizado_em=? WHERE id=?`).run(...campos, c.id)
+      if (r.changes > 0) return c.id
+    }
+    return Number(this.db.prepare(
+      `INSERT INTO cliente (nome, documento, telefone, rua, numero, bairro, cidade, atualizado_em) VALUES (?,?,?,?,?,?,?,?)`).run(...campos).lastInsertRowid)
+  }
+
+  salvarCliente(c: Cliente): number { return this.escrever(() => this.gravarCliente(c))() }
+
+  buscarClientes(texto: string): Cliente[] {
+    const linha = (r: Linha): Cliente => ({
+      id: r.id, nome: r.nome, documento: r.documento, telefone: r.telefone,
+      rua: r.rua, numero: r.numero, bairro: r.bairro, cidade: r.cidade,
+    })
+    const todos = (this.db.prepare('SELECT * FROM cliente ORDER BY atualizado_em DESC, id DESC').all() as Linha[])
+    const q = normalizarBusca(texto).trim()
+    if (q === '') return todos.slice(0, 20).map(linha)
+    const dig = q.replace(/\D/g, '')
+    return todos.filter((r) =>
+      normalizarBusca(r.nome).includes(q) ||
+      (dig !== '' && (String(r.telefone).replace(/\D/g, '').includes(dig) || String(r.documento).replace(/\D/g, '').includes(dig))),
+    ).slice(0, 20).map(linha)
+  }
+
+  // ---------- configuração do orçamento ----------
+  lerConfigOrcamento(): ConfigOrcamento {
+    const c = this.lerChave<ConfigOrcamento>('configOrcamento')
+    if (!c) throw new Error('Configuração de orçamento não encontrada')
+    return c
+  }
+
+  salvarConfigOrcamento(c: ConfigOrcamento): void { this.escrever(() => this.gravarChave('configOrcamento', c))() }
+
+  /** Grava a configuração inicial se o banco ainda não tiver (bancos da Etapa 1). */
+  garantirConfigOrcamento(inicial: ConfigOrcamento): void {
+    this.escrever(() => { if (this.lerChave('configOrcamento') === undefined) this.gravarChave('configOrcamento', inicial) })()
+  }
+
+  // ---------- orçamentos ----------
+  salvarOrcamento(o: Orcamento): { id: number; os: number; versao: number } {
+    return this.escrever((): { id: number; os: number; versao: number } => {
+      const agora = new Date().toISOString()
+      const cliente: Cliente = { ...o.cliente }
+      if (cliente.nome.trim() !== '') cliente.id = this.gravarCliente(cliente)
+      const dados = JSON.stringify({
+        itens: o.itens, desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct,
+        prazo: o.prazo, validadeDias: o.validadeDias, pagamento: o.pagamento, observacoes: o.observacoes, anexo: o.anexo,
+      })
+      const total = resumir(o, this.lerConfig()).total
+      const clienteJson = JSON.stringify(cliente)
+      if (o.id === null) {
+        const cfg = this.lerConfigOrcamento()
+        const os = cfg.proximaOs
+        this.gravarChave('configOrcamento', { ...cfg, proximaOs: os + 1 })
+        const id = Number(this.db.prepare(
+          `INSERT INTO orcamento (os, data, cliente_id, cliente_json, atendente, status, dados_json, total, versao, criado_em, atualizado_em)
+           VALUES (?,?,?,?,?,?,?,?,1,?,?)`).run(os, o.data, cliente.id, clienteJson, o.atendente, o.status, dados, total, agora, agora).lastInsertRowid)
+        return { id, os, versao: 1 }
+      }
+      const r = this.db.prepare(
+        `UPDATE orcamento SET data=?, cliente_id=?, cliente_json=?, atendente=?, status=?, dados_json=?, total=?,
+           versao=versao+1, atualizado_em=? WHERE id=? AND versao=?`)
+        .run(o.data, cliente.id, clienteJson, o.atendente, o.status, dados, total, agora, o.id, o.versao)
+      if (r.changes === 0) throw new Error('Este orçamento foi alterado em outro computador. Reabra para ver a versão atual.')
+      const lin = this.db.prepare('SELECT os, versao FROM orcamento WHERE id = ?').get(o.id) as { os: number; versao: number }
+      return { id: o.id, os: lin.os, versao: lin.versao }
+    })()
+  }
+
+  lerOrcamento(id: number): Orcamento {
+    const r = this.db.prepare('SELECT * FROM orcamento WHERE id = ?').get(id) as Linha | undefined
+    if (!r) throw new Error('Orçamento não encontrado')
+    const d = JSON.parse(r.dados_json) as Omit<Orcamento, 'id' | 'os' | 'data' | 'cliente' | 'atendente' | 'status' | 'versao'>
+    return {
+      id: r.id, os: r.os, data: r.data, cliente: JSON.parse(r.cliente_json) as Cliente, atendente: r.atendente,
+      status: r.status, versao: r.versao,
+      itens: d.itens, desconto: d.desconto, aplicarMinimo: d.aplicarMinimo, entradaPct: d.entradaPct,
+      prazo: d.prazo, validadeDias: d.validadeDias, pagamento: d.pagamento, observacoes: d.observacoes, anexo: d.anexo,
+    }
+  }
+
+  listarOrcamentos(): ItemListaOrcamento[] {
+    return (this.db.prepare('SELECT id, os, data, cliente_json, atendente, status, total FROM orcamento ORDER BY id DESC').all() as Linha[])
+      .map((r) => ({
+        id: r.id, os: r.os, data: r.data, clienteNome: (JSON.parse(r.cliente_json) as Cliente).nome,
+        atendente: r.atendente, status: r.status, total: r.total,
+      }))
+  }
+
+  duplicarOrcamento(id: number): number {
+    return this.escrever((): number => {
+      const o = this.lerOrcamento(id)
+      const h = new Date()
+      const dois = (n: number): string => String(n).padStart(2, '0')
+      const hoje = `${h.getFullYear()}-${dois(h.getMonth() + 1)}-${dois(h.getDate())}`
+      const itens = o.itens.map((i) => ({ ...i, chave: crypto.randomUUID() }))
+      return this.salvarOrcamento({ ...o, id: null, os: null, data: hoje, status: 'aguardando', versao: 0, itens }).id
+    })()
+  }
 }
