@@ -61,6 +61,24 @@ describe('sistema', () => {
     expect(readFileSync(join(dir, 'saida.pdf'), 'utf-8')).toBe('%PDF-falso')
   })
 
+  test('PDF interno: nome OS N - interno.pdf, gera pela rota pdf-interno, grava e abre o arquivo', async () => {
+    const rotas: string[] = []
+    deps.gerarPdf = async (hash) => { rotas.push(hash); return Buffer.from('%PDF-interno') }
+    const r = await h('sistema:salvarPdfInterno')(idOrc)
+    expect(r).toEqual({ ok: true, valor: join(dir, 'saida.pdf') })
+    expect(nomeSugerido).toBe(`OS ${os} - interno.pdf`)
+    expect(rotas).toEqual([`pdf-interno=${idOrc}`])
+    expect(readFileSync(join(dir, 'saida.pdf'), 'utf-8')).toBe('%PDF-interno')
+    expect(aberturas).toEqual(['arq:' + join(dir, 'saida.pdf')])
+  })
+
+  test('PDF interno: cancelar não gera nem abre; orçamento inexistente dá erro', async () => {
+    destinoEscolhido = null
+    expect(await h('sistema:salvarPdfInterno')(idOrc)).toEqual({ ok: true, valor: null })
+    expect(aberturas).toEqual([])
+    expect(await h('sistema:salvarPdfInterno')(99999)).toMatchObject({ ok: false })
+  })
+
   test('cancelar o diálogo devolve null', async () => {
     destinoEscolhido = null
     expect(await h('sistema:salvarPdfCliente')(idOrc)).toEqual({ ok: true, valor: null })

@@ -41,6 +41,7 @@ function salvo(itens: ItemOrcamento[], extra: Partial<Orcamento> = {}): Orcament
 
 let salvar = vi.fn()
 let pdf = vi.fn()
+let pdfInterno = vi.fn()
 let zap = vi.fn()
 let abrirArquivo = vi.fn()
 let definirAlteracoes = vi.fn()
@@ -50,6 +51,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
   const ok = (valor: () => unknown) => vi.fn(async () => ({ ok: true, valor: valor() }))
   salvar = vi.fn(async (o: Orcamento) => ({ ok: true, valor: { id: o.id ?? 1, os: o.os ?? 981, versao: o.versao + 1, clienteId: o.cliente.id } }))
   pdf = vi.fn(async () => ({ ok: true, valor: 'C:\\pdf\\Orcamento-981.pdf' }))
+  pdfInterno = vi.fn(async () => ({ ok: true, valor: 'C:\\pdf\\OS 981 - interno.pdf' }))
   zap = vi.fn(async () => ({ ok: true, valor: undefined }))
   abrirArquivo = vi.fn(async () => ({ ok: true, valor: undefined }))
   definirAlteracoes = vi.fn()
@@ -68,7 +70,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
     registrarEnvio: ok(() => undefined), clienteSemelhante: ok(() => null),
   }
   ;(window as unknown as { sistema: unknown }).sistema = {
-    salvarPdfCliente: pdf, abrirWhatsapp: zap, abrirArquivo, escolherAnexo: vi.fn(async () => ({ ok: true, valor: null })), pdfPronto: vi.fn(), definirAlteracoes,
+    salvarPdfCliente: pdf, salvarPdfInterno: pdfInterno, abrirWhatsapp: zap, abrirArquivo, escolherAnexo: vi.fn(async () => ({ ok: true, valor: null })), pdfPronto: vi.fn(), definirAlteracoes,
   }
 }
 afterEach(() => {
@@ -215,6 +217,22 @@ describe('tela de orçamento', () => {
     expect(salvar.mock.invocationCallOrder[0]).toBeLessThan(pdf.mock.invocationCallOrder[0])
     fireEvent.click(botao('Abrir PDF'))
     expect(abrirArquivo).toHaveBeenCalledWith('C:\\pdf\\Orcamento-981.pdf')
+  })
+
+  test('PDF interno: não aparece em orçamento novo; com alterações salva antes e não registra envio', async () => {
+    instalarApi()
+    await montar(null)
+    expect(screen.queryByRole('button', { name: 'PDF interno' })).toBeNull()
+    cleanup()
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+    fireEvent.click(botao('PDF interno'))
+    expect(await screen.findByText('PDF interno salvo e aberto')).toBeTruthy()
+    expect(salvar).toHaveBeenCalledTimes(1)
+    expect(pdfInterno).toHaveBeenCalledWith(1)
+    expect(salvar.mock.invocationCallOrder[0]).toBeLessThan(pdfInterno.mock.invocationCallOrder[0])
+    expect((window.api.registrarEnvio as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(0)
   })
 
   test('WhatsApp sem DDD avisa; com telefone chama abrirWhatsapp com wa.me', async () => {

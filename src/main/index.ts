@@ -8,7 +8,7 @@ import { Repositorio } from './db/repositorio'
 import { registrarIpc, registrarIpcIndisponivel } from './ipc'
 import { lerConfigLocal, pastaBackupPadrao } from './local'
 import { registrarBanco, registrarSistema } from './sistema'
-import { gerarPdfCliente } from './pdf'
+import { gerarPdf } from './pdf'
 
 let db: Database.Database | null = null
 let temporizador: NodeJS.Timeout | null = null
@@ -108,7 +108,7 @@ function iniciar(): void {
       registrarSistema({
         pastaBanco: dirname(r.estado.caminho),
         repo,
-        gerarPdf: gerarPdfCliente,
+        gerarPdf,
         perguntarOndeSalvar: async (nome) => {
           const r2 = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
           return r2.canceled || !r2.filePath ? null : r2.filePath

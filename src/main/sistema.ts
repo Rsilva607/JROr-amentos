@@ -13,7 +13,8 @@ import { gravarConfigLocal, lerConfigLocal, pastaBackupPadrao } from './local'
 export interface DepsSistema {
   pastaBanco: string
   repo: Repositorio
-  gerarPdf(orcamentoId: number): Promise<Buffer>
+  /** `hash` da rota do renderer, ex.: `pdf-cliente=5`. */
+  gerarPdf(hash: string): Promise<Buffer>
   perguntarOndeSalvar(nomeSugerido: string): Promise<string | null>
   escolherArquivo(): Promise<string | null>
   abrirUrl(url: string): Promise<void>
@@ -42,8 +43,19 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       const nome = nomeArquivoPdf(deps.repo.lerOrcamento(orcamentoId))
       const destino = await deps.perguntarOndeSalvar(nome)
       if (destino === null) return null
-      const pdf = await deps.gerarPdf(orcamentoId)
+      const pdf = await deps.gerarPdf(`pdf-cliente=${orcamentoId}`)
       writeFileSync(destino, pdf)
+      return destino
+    }))
+
+  handle('sistema:salvarPdfInterno', (orcamentoId: number) =>
+    tentar(async () => {
+      const o = deps.repo.lerOrcamento(orcamentoId)
+      const destino = await deps.perguntarOndeSalvar(`OS ${o.os} - interno.pdf`)
+      if (destino === null) return null
+      const pdf = await deps.gerarPdf(`pdf-interno=${orcamentoId}`)
+      writeFileSync(destino, pdf)
+      await deps.abrirCaminho(destino)
       return destino
     }))
 

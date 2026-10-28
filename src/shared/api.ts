@@ -36,6 +36,8 @@ export type EstadoBanco =
 
 export interface SistemaApi {
   salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>
+  /** Salva e abre o PDF interno (custos e lucro); nome sugerido `OS N - interno.pdf`. null = cancelou. */
+  salvarPdfInterno(orcamentoId: number): Promise<Resposta<string | null>>
   abrirWhatsapp(url: string): Promise<Resposta<void>>
   escolherAnexo(): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<void>>

@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('api', api as unknown as Api)
 // Lista fixa de métodos: nada de invoke genérico exposto ao renderer.
 const sistema: SistemaApi = {
   salvarPdfCliente: (id) => ipcRenderer.invoke('sistema:salvarPdfCliente', id),
+  salvarPdfInterno: (id) => ipcRenderer.invoke('sistema:salvarPdfInterno', id),
   abrirWhatsapp: (url) => ipcRenderer.invoke('sistema:abrirWhatsapp', url),
   escolherAnexo: () => ipcRenderer.invoke('sistema:escolherAnexo'),
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),

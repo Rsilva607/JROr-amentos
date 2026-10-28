@@ -264,6 +264,19 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     informar('PDF salvo', { rotulo: 'Abrir PDF', aoClicar: () => { void chamar(window.sistema.abrirArquivo(caminho)) } })
   }
 
+  /** PDF de uso interno (custos e lucro): só de orçamento salvo; grava antes se houver alterações. Não conta como envio. */
+  async function gerarPdfInterno(): Promise<void> {
+    const atual = oRef.current
+    if (!atual) return
+    if (recusaEnvio(atual)) return
+    if (!(await salvarSeNecessario(atual))) return
+    const orcId = oRef.current?.id
+    if (orcId === null || orcId === undefined) return
+    const caminho = await chamar(window.sistema.salvarPdfInterno(orcId))
+    if (caminho === undefined || caminho === null) return
+    informar('PDF interno salvo e aberto')
+  }
+
   async function enviarWhatsapp(): Promise<void> {
     const atual = oRef.current
     if (!atual || !cfg || !config) return
@@ -369,6 +382,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
         <div className="acoes">
           {(sujo || o.id !== null) && <span className={`estado${sujo ? ' sujo' : ''}`}>{sujo ? 'Alterações não salvas' : 'Tudo salvo'}</span>}
           <button type="button" className="btn" onClick={() => void gerarPdf()}><FileText /> PDF do cliente</button>
+          {o.id !== null && <button type="button" className="btn" onClick={() => void gerarPdfInterno()}><FileText /> PDF interno</button>}
           <button type="button" className="btn zap" onClick={() => void enviarWhatsapp()}><MessageCircle /> WhatsApp</button>
           <button type="button" className="btn prim" onClick={() => void salvar()}><Check /> Salvar <span className="kbd">Ctrl+S</span></button>
         </div>

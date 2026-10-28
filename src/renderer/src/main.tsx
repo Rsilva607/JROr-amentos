@@ -2,13 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const raiz = createRoot(document.getElementById('root')!)
-const rota = /^#pdf-cliente=(\d+)$/.exec(window.location.hash)
+const rota = /^#(pdf-cliente|pdf-interno)=(\d+)$/.exec(window.location.hash)
 
 async function iniciar(): Promise<void> {
   if (rota) {
     // Rota do PDF: sem os estilos do app (que travam a altura da página e escondem o excedente).
-    const { default: PdfCliente } = await import('./pdf/PdfCliente')
-    raiz.render(<PdfCliente orcamentoId={Number(rota[1])} onPronto={() => window.sistema.pdfPronto()} />)
+    const id = Number(rota[2])
+    const { default: Pdf } = rota[1] === 'pdf-interno' ? await import('./pdf/PdfInterno') : await import('./pdf/PdfCliente')
+    raiz.render(<Pdf orcamentoId={id} onPronto={() => window.sistema.pdfPronto()} />)
     return
   }
   // O banco abre depois da janela (pode estar numa pasta de rede lenta): mostra o andamento enquanto isso.

@@ -1,0 +1,13 @@
+.interno { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .6px; color: #a3001b; border: 1.5px solid #a3001b; border-radius: 4px; padding: 3px 8px }
+.pdf-hd .interno { margin-left: auto }
+.det-item { break-inside: avoid; border: 1px solid #e6e8ec; border-radius: 6px; padding: 8px 10px }
+.det-cab { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; margin-bottom: 2px }
+.pdf-itens.det { table-layout: fixed }
+.pdf-itens.det col.c-custo { width: 28% }
+.pdf-itens.det col.c-valor { width: 11% }
+.pdf-itens.det td { padding: 5px 4px; font-size: 11px; overflow-wrap: anywhere }
+.pdf-itens.det .calc { color: #7a8190 }
+.pdf-itens.det tr.sub-t td { font-weight: 600 }
+.pdf-itens.det tr.mo td { font-weight: 700; color: #1f7a3d }
+.resumo-int b { font-size: 15px }
+.pdf-linhas.int { font-size: 11px }
