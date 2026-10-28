@@ -110,7 +110,7 @@ function iniciar(): void {
         repo,
         gerarPdf,
         perguntarOndeSalvar: async (nome) => {
-          const r2 = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+          const r2 = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), nome), filters: [/\.csv$/i.test(nome) ? { name: 'Planilha (CSV)', extensions: ['csv'] } : { name: 'PDF', extensions: ['pdf'] }] })
           return r2.canceled || !r2.filePath ? null : r2.filePath
         },
         escolherArquivo: async () => {

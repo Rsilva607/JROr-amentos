@@ -3,6 +3,8 @@ import { basename, isAbsolute, join, relative, resolve } from 'path'
 import type Database from 'better-sqlite3'
 import type { EstadoBanco } from '@shared/api'
 import { nomeArquivoPdf } from '@shared/orcamento'
+import { csvRelatorio, montarRelatorio, periodoDoMes } from '@shared/relatorios'
+import type { Periodo } from '@shared/relatorios'
 import { criarBancoNovo, fazerBackup, restaurar, ultimoBackup, validarBancoDoPrograma } from './backup'
 import { verificarAcesso } from './alcance'
 import type { Acesso } from './alcance'
@@ -36,6 +38,28 @@ function dentro(base: string, alvo: string): boolean {
   return r !== '' && !r.startsWith('..') && !isAbsolute(r)
 }
 
+/** Período vindo do renderer: duas datas AAAA-MM-DD reais, de <= até (entra na rota do PDF, então nada além disso passa). */
+function periodoValido(p: unknown): Periodo {
+  const o = (p ?? {}) as { de?: unknown; ate?: unknown }
+  const dia = (v: unknown): string => {
+    const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null
+    const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
+    if (!m || !d || d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) throw new Error('Período inválido')
+    return v as string
+  }
+  const de = dia(o.de)
+  const ate = dia(o.ate)
+  if (de > ate) throw new Error('Período inválido')
+  return { de, ate }
+}
+
+/** `AAAA-MM` quando o período é um mês inteiro, senão `<de> a <até>`. */
+function sufixoPeriodo(p: Periodo): string {
+  const [a, m] = p.de.split('-').map(Number)
+  const mes = periodoDoMes(a, m)
+  return p.de === mes.de && p.ate === mes.ate ? p.de.slice(0, 7) : `${p.de} a ${p.ate}`
+}
+
 /** Registra os canais `sistema:<método>` (o `pdfPronto` é tratado à parte, por ipcMain.on). */
 export function registrarSistema(deps: DepsSistema, handle: Handle): void {
   handle('sistema:salvarPdfCliente', (orcamentoId: number) =>
@@ -57,6 +81,33 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       writeFileSync(destino, pdf)
       await deps.abrirCaminho(destino)
       return destino
+    }))
+
+  /** Pergunta onde salvar, gera o conteúdo, grava e abre o arquivo. null = cancelou. */
+  async function salvarEAbrir(nome: string, conteudo: () => Promise<Buffer | string>): Promise<string | null> {
+    const destino = await deps.perguntarOndeSalvar(nome)
+    if (destino === null) return null
+    writeFileSync(destino, await conteudo())
+    await deps.abrirCaminho(destino)
+    return destino
+  }
+
+  handle('sistema:salvarPdfMes', (periodo: unknown) =>
+    tentar(async () => {
+      const p = periodoValido(periodo)
+      return salvarEAbrir(`Controle JR ${sufixoPeriodo(p)}.pdf`, () => deps.gerarPdf(`pdf-mes=${p.de},${p.ate}`))
+    }))
+
+  handle('sistema:salvarPdfRelatorio', (periodo: unknown) =>
+    tentar(async () => {
+      const p = periodoValido(periodo)
+      return salvarEAbrir(`Relatório JR ${sufixoPeriodo(p)}.pdf`, () => deps.gerarPdf(`pdf-relatorio=${p.de},${p.ate}`))
+    }))
+
+  handle('sistema:salvarCsv', (periodo: unknown) =>
+    tentar(async () => {
+      const p = periodoValido(periodo)
+      return salvarEAbrir(`Relatório JR ${sufixoPeriodo(p)}.csv`, async () => csvRelatorio(montarRelatorio(deps.repo.dadosRelatorio(p))))
     }))
 
   handle('sistema:abrirWhatsapp', (url: unknown) =>

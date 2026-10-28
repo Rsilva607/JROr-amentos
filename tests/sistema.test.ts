@@ -11,6 +11,7 @@ import type { DepsBanco, DepsSistema } from '../src/main/sistema'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
 import { itemDoCalculo, orcamentoVazio } from '@shared/orcamento'
+import { csvRelatorio, montarRelatorio } from '@shared/relatorios'
 
 type Fn = (...a: any[]) => any // eslint-disable-line @typescript-eslint/no-explicit-any
 let dir: string
@@ -77,6 +78,55 @@ describe('sistema', () => {
     expect(await h('sistema:salvarPdfInterno')(idOrc)).toEqual({ ok: true, valor: null })
     expect(aberturas).toEqual([])
     expect(await h('sistema:salvarPdfInterno')(99999)).toMatchObject({ ok: false })
+  })
+
+  test('PDF do mês: mês fechado usa Controle JR AAAA-MM.pdf, gera pela rota pdf-mes, grava e abre', async () => {
+    const rotas: string[] = []
+    deps.gerarPdf = async (hash) => { rotas.push(hash); return Buffer.from('%PDF-mes') }
+    const r = await h('sistema:salvarPdfMes')({ de: '2026-10-01', ate: '2026-10-31' })
+    expect(r).toEqual({ ok: true, valor: join(dir, 'saida.pdf') })
+    expect(nomeSugerido).toBe('Controle JR 2026-10.pdf')
+    expect(rotas).toEqual(['pdf-mes=2026-10-01,2026-10-31'])
+    expect(readFileSync(join(dir, 'saida.pdf'), 'utf-8')).toBe('%PDF-mes')
+    expect(aberturas).toEqual(['arq:' + join(dir, 'saida.pdf')])
+  })
+
+  test('PDF do mês: período personalizado entra no nome; relatório usa Relatório JR e a rota pdf-relatorio', async () => {
+    const rotas: string[] = []
+    deps.gerarPdf = async (hash) => { rotas.push(hash); return Buffer.from('%PDF') }
+    await h('sistema:salvarPdfMes')({ de: '2026-10-05', ate: '2026-10-20' })
+    expect(nomeSugerido).toBe('Controle JR 2026-10-05 a 2026-10-20.pdf')
+    await h('sistema:salvarPdfRelatorio')({ de: '2026-10-01', ate: '2026-10-31' })
+    expect(nomeSugerido).toBe('Relatório JR 2026-10.pdf')
+    expect(rotas).toEqual(['pdf-mes=2026-10-05,2026-10-20', 'pdf-relatorio=2026-10-01,2026-10-31'])
+  })
+
+  test('PDF do mês e do relatório: cancelar não gera nem abre; período inválido dá erro sem gerar', async () => {
+    let geradas = 0
+    deps.gerarPdf = async () => { geradas++; return Buffer.from('%PDF') }
+    destinoEscolhido = null
+    expect(await h('sistema:salvarPdfMes')({ de: '2026-10-01', ate: '2026-10-31' })).toEqual({ ok: true, valor: null })
+    expect(await h('sistema:salvarPdfRelatorio')({ de: '2026-10-01', ate: '2026-10-31' })).toEqual({ ok: true, valor: null })
+    destinoEscolhido = join(dir, 'saida.pdf')
+    for (const ruim of [null, {}, { de: '2026-10-31', ate: '2026-10-01' }, { de: '2026-13-01', ate: '2026-13-02' }, { de: '2026-10-01', ate: '2026-10-31,#x' }]) {
+      expect(await h('sistema:salvarPdfMes')(ruim)).toMatchObject({ ok: false })
+      expect(await h('sistema:salvarPdfRelatorio')(ruim)).toMatchObject({ ok: false })
+      expect(await h('sistema:salvarCsv')(ruim)).toMatchObject({ ok: false })
+    }
+    expect(geradas).toBe(0)
+    expect(aberturas).toEqual([])
+  })
+
+  test('CSV: grava csvRelatorio(montarRelatorio(dadosRelatorio)) com o nome Relatório JR AAAA-MM.csv', async () => {
+    const p = { de: '2026-10-01', ate: '2026-10-31' }
+    destinoEscolhido = join(dir, 'saida.csv')
+    const r = await h('sistema:salvarCsv')(p)
+    expect(r).toEqual({ ok: true, valor: join(dir, 'saida.csv') })
+    expect(nomeSugerido).toBe('Relatório JR 2026-10.csv')
+    expect(readFileSync(join(dir, 'saida.csv'), 'utf-8')).toBe(csvRelatorio(montarRelatorio(repo.dadosRelatorio(p))))
+    expect(aberturas).toEqual(['arq:' + join(dir, 'saida.csv')])
+    destinoEscolhido = null
+    expect(await h('sistema:salvarCsv')(p)).toEqual({ ok: true, valor: null })
   })
 
   test('cancelar o diálogo devolve null', async () => {

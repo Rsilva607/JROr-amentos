@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
+import { BarChart3, Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import logo from './assets/logo-jr.png'
 import { AvisoProvider, useAviso } from './aviso'
@@ -12,13 +12,14 @@ import Inicio from './telas/Inicio'
 import Materiais from './telas/Materiais'
 import Orcamento from './telas/Orcamento'
 import Orcamentos from './telas/Orcamentos'
-import type { OpcoesAbrir } from './telas/Orcamentos'
+import type { OpcoesAbrir } from './comum'
 import Produtos from './telas/Produtos'
+import Relatorios from './telas/Relatorios'
 import Simulador from './telas/Simulador'
 import { Confirmar } from './ui'
 import type { Cliente } from '@shared/orcamento'
 
-type Tela = 'inicio' | 'orcamentos' | 'clientes' | 'simulador' | 'produtos' | 'materiais' | 'acabamentos' | 'fornecedores' | 'categorias' | 'config'
+type Tela = 'inicio' | 'orcamentos' | 'clientes' | 'simulador' | 'produtos' | 'materiais' | 'acabamentos' | 'fornecedores' | 'categorias' | 'relatorios' | 'config'
 
 const GRUPOS: { grupo: string | null; itens: { id: Tela; nome: string; icone: LucideIcon }[] }[] = [
   {
@@ -40,7 +41,7 @@ const GRUPOS: { grupo: string | null; itens: { id: Tela; nome: string; icone: Lu
       { id: 'categorias', nome: 'Categorias', icone: Tag },
     ],
   },
-  { grupo: 'Gestão', itens: [{ id: 'config', nome: 'Configurações', icone: Settings }] },
+  { grupo: 'Gestão', itens: [{ id: 'relatorios', nome: 'Relatórios', icone: BarChart3 }, { id: 'config', nome: 'Configurações', icone: Settings }] },
 ]
 
 interface Editor { id: number | null; k: number; copiaVencida?: boolean; cliente?: Cliente }
@@ -56,6 +57,7 @@ function Conteudo({ tela, onNovo, onNovoDe, onAbrir, onSujo }: { tela: Tela; onN
     case 'acabamentos': return <Acabamentos />
     case 'fornecedores': return <Fornecedores />
     case 'categorias': return <Categorias />
+    case 'relatorios': return <Relatorios onAbrir={onAbrir} />
     default: return <Configuracoes onSujo={onSujo} />
   }
 }

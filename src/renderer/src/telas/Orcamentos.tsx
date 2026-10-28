@@ -2,20 +2,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, Plus, Search } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
 import { formatarData, ROTULO_STATUS } from '@shared/orcamento'
-import type { Cliente, ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
+import type { ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
+import { CLASSE_ST } from '../comum'
+import type { OpcoesAbrir } from '../comum'
 import { duplicarEAbrir } from '../duplicar'
 import { Topo } from '../ui'
 import { useLista } from '../useLista'
-
-export interface OpcoesAbrir { copiaVencida?: boolean; /** Novo orçamento já com este cliente. */ cliente?: Cliente }
 
 type Filtro = 'todos' | StatusOrcamento
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: 'todos', rotulo: 'Todos' }, { id: 'aguardando', rotulo: 'Aguardando' }, { id: 'producao', rotulo: 'Em produção' },
   { id: 'entregue', rotulo: 'Entregues' }, { id: 'cancelado', rotulo: 'Cancelados' },
 ]
-export const CLASSE_ST: Record<StatusOrcamento, string> = { aguardando: '', producao: ' prod', entregue: ' ent', cancelado: ' canc' }
 
 export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
   const { chamar } = useAviso()

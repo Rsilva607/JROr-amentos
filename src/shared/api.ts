@@ -1,4 +1,5 @@
 import type { Repositorio } from '../main/db/repositorio'
+import type { Periodo } from './relatorios'
 import type { ItemCalculado, ItemEntrada } from './motor/item'
 
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
@@ -38,6 +39,12 @@ export interface SistemaApi {
   salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>
   /** Salva e abre o PDF interno (custos e lucro); nome sugerido `OS N - interno.pdf`. null = cancelou. */
   salvarPdfInterno(orcamentoId: number): Promise<Resposta<string | null>>
+  /** Salva e abre o PDF de controle do mês (`Controle JR AAAA-MM.pdf`). null = cancelou. */
+  salvarPdfMes(p: Periodo): Promise<Resposta<string | null>>
+  /** Salva e abre o PDF dos quadros do relatório (`Relatório JR ….pdf`). null = cancelou. */
+  salvarPdfRelatorio(p: Periodo): Promise<Resposta<string | null>>
+  /** Salva e abre o CSV do relatório (abre direto no Excel em pt-BR). null = cancelou. */
+  salvarCsv(p: Periodo): Promise<Resposta<string | null>>
   abrirWhatsapp(url: string): Promise<Resposta<void>>
   escolherAnexo(): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<void>>

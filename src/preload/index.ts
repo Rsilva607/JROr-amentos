@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('api', api as unknown as Api)
 const sistema: SistemaApi = {
   salvarPdfCliente: (id) => ipcRenderer.invoke('sistema:salvarPdfCliente', id),
   salvarPdfInterno: (id) => ipcRenderer.invoke('sistema:salvarPdfInterno', id),
+  salvarPdfMes: (p) => ipcRenderer.invoke('sistema:salvarPdfMes', p),
+  salvarPdfRelatorio: (p) => ipcRenderer.invoke('sistema:salvarPdfRelatorio', p),
+  salvarCsv: (p) => ipcRenderer.invoke('sistema:salvarCsv', p),
   abrirWhatsapp: (url) => ipcRenderer.invoke('sistema:abrirWhatsapp', url),
   escolherAnexo: () => ipcRenderer.invoke('sistema:escolherAnexo'),
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),

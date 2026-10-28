@@ -6,8 +6,8 @@ import type { Cliente, ItemListaOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { duplicarEAbrir } from '../duplicar'
 import { Dialogo, Topo } from '../ui'
-import { CLASSE_ST } from './Orcamentos'
-import type { OpcoesAbrir } from './Orcamentos'
+import { CLASSE_ST } from '../comum'
+import type { OpcoesAbrir } from '../comum'
 
 type ClienteLista = Cliente & { orcamentos: number }
 
