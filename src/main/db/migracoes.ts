@@ -152,3 +152,6 @@ export function migrar(db: Database.Database): void {
   const atual = db.pragma('user_version', { simple: true }) as number
   for (let v = atual; v < MIGRACOES.length; v++) aplicarMigracao(db, v)
 }
+
+/** Versão do esquema que este programa entende (`user_version` final). */
+export const VERSAO_ATUAL = MIGRACOES.length

@@ -22,7 +22,7 @@ const chamar = (c: string, ...a: unknown[]): any => canais.get(c)!(...a) // esli
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'jr-ipc-'))
-  db = abrirBanco(join(dir, 't.db'))
+  db = abrirBanco(join(dir, 't.db'), { criar: true })
   canais = new Map()
   registrarIpc(new Repositorio(db), (c, fn) => { canais.set(c, fn) })
 })
@@ -61,8 +61,8 @@ describe('ipc', () => {
 describe('cache entre computadores (banco compartilhado)', () => {
   test('alteração feita por outra conexão invalida o cache', () => {
     const caminho = join(dir, 'compartilhado.db')
-    const dbA = abrirBanco(caminho)
-    const dbB = abrirBanco(caminho)
+    const dbA = abrirBanco(caminho, { criar: true })
+    const dbB = abrirBanco(caminho, { criar: true })
     try {
       const repoA = new Repositorio(dbA)
       const repoB = new Repositorio(dbB)

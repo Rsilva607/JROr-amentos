@@ -23,7 +23,7 @@ let repo: Repositorio
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'jr-rel-'))
-  db = abrirBanco(join(dir, 'teste.db'))
+  db = abrirBanco(join(dir, 'teste.db'), { criar: true })
   repo = new Repositorio(db)
 })
 afterEach(() => {

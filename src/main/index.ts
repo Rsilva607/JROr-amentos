@@ -63,7 +63,7 @@ if (!app.requestSingleInstanceLock()) {
 function iniciar(): void {
   const caminho = join(app.getPath('userData'), 'jr-orcamentos.db')
   try {
-    db = abrirBanco(caminho)
+    db = abrirBanco(caminho, { criar: true })
   } catch (e) {
     dialog.showErrorBox('JR Orçamentos', `Não foi possível abrir o banco de dados: ${caminho} — ${e instanceof Error ? e.message : String(e)}`)
     app.quit()

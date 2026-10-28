@@ -27,7 +27,7 @@ const h = (c: string): Fn => canais.get(c)!
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'jr-sis-'))
-  db = abrirBanco(join(dir, 't.db'))
+  db = abrirBanco(join(dir, 't.db'), { criar: true })
   repo = new Repositorio(db)
   const cad = repo.carregarCadastro()
   const p = [...cad.produtos.values()].find((x) => x.ativo && x.pedeMedida)!
