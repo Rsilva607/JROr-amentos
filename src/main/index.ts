@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { dirname, join } from 'path'
+import { existsSync } from 'fs'
 import type Database from 'better-sqlite3'
 import { abrirParaUso } from './abertura'
 import { verificarAcesso } from './alcance'
@@ -47,6 +48,15 @@ function createWindow(): void {
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+// Até a versão de desenvolvimento os dados ficavam em a pasta jr-orcamentos em AppData/Roaming (nome do pacote). O nome de exibição agora é
+// "JR Orçamentos", que mudaria a pasta e deixaria o banco e a configuração deste computador para trás: se a pasta antiga
+// tem dados e a nova ainda não, continuamos usando a antiga. Instalações novas usam a pasta JR Orçamentos em AppData/Roaming.
+const pastaAntiga = join(app.getPath('appData'), 'jr-orcamentos')
+if (!app.commandLine.hasSwitch('user-data-dir') && !existsSync(join(app.getPath('userData'), 'jr-orcamentos.db')) && !existsSync(join(app.getPath('userData'), 'config-local.json')) &&
+    (existsSync(join(pastaAntiga, 'jr-orcamentos.db')) || existsSync(join(pastaAntiga, 'config-local.json')))) {
+  app.setPath('userData', pastaAntiga)
 }
 
 // Uma instância por computador: duas abrindo o mesmo arquivo recém-criado disputariam a migração.

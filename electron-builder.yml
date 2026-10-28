@@ -1,0 +1,20 @@
+appId: br.com.jrcomunicacao.orcamentos
+productName: JR Orçamentos
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - '**/node_modules/better-sqlite3/**'
+# better-sqlite3 13 traz binários prontos (N-API) que já servem para o Electron; recompilar exigiria Python e Visual Studio.
+npmRebuild: false
+directories:
+  buildResources: build
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: JR Orçamentos
