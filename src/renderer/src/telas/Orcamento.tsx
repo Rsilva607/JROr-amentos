@@ -130,12 +130,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
         nomeBase.current = l.cliente.nome
         setTipoDesc(l.desconto?.tipo ?? 'reais')
         setO(l); setSnap(JSON.stringify(l))
-        if (l.status === 'entregue') {
-          // a data da entrega fica só na lista (não no orçamento): busca para o texto "Entregue em …"
-          const lista = await chamar(window.api.listarOrcamentos())
-          const e = lista?.find((x) => x.id === id)?.entregueEm
-          if (vivo && e) setEntregueEm(e)
-        }
+        if (l.status === 'entregue' && l.entregueEm) setEntregueEm(l.entregueEm)
       }
     })()
     return () => { vivo = false }

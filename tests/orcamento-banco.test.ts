@@ -179,7 +179,7 @@ describe('OS nunca volta para trás', () => {
     }
     const { id } = repo.salvarOrcamento(o)
     const l = repo.lerOrcamento(id)
-    expect(l).toEqual({ ...o, valorMinimo: repo.lerConfig().valorMinimo, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
+    expect(l).toEqual({ ...o, aprovadoEm: null, entregueEm: null, canceladoEm: null, ultimoEnvio: null, valorMinimo: repo.lerConfig().valorMinimo, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
   })
 
   test('valor mínimo congelado: mudar a config depois não altera total salvo nem resumo', () => {

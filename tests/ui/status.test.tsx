@@ -169,10 +169,7 @@ describe('status na tela de orçamento', () => {
   })
 
   test('entregue mostra só o texto com a data', async () => {
-    instalarApi(salvo({ status: 'entregue' }))
-    ;(window.api as unknown as { listarOrcamentos: unknown }).listarOrcamentos = vi.fn(async () => ({
-      ok: true, valor: [{ id: 1, entregueEm: '2026-10-25T15:00:00.000Z' }],
-    }))
+    instalarApi(salvo({ status: 'entregue', entregueEm: '2026-10-25T15:00:00.000Z' }))
     await montar()
     expect(await screen.findByText('Entregue em 25/10/2026')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull()

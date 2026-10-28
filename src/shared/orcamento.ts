@@ -23,6 +23,8 @@ export interface Orcamento {
   versao: number
   /** Valor mínimo do pedido congelado ao salvar; ausente em orçamentos antigos (usa o da config). */
   valorMinimo?: Centavos
+  /** Datas gravadas pelo sistema (só leitura; salvarOrcamento não as grava). */
+  aprovadoEm?: string | null; entregueEm?: string | null; canceladoEm?: string | null; ultimoEnvio?: string | null
 }
 export interface ConfigOrcamento {
   proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string
