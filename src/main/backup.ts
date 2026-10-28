@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { ErroBanco, conferirBanco } from './db/abrir'
+import { ErroBanco, conferirBanco, motivoDoErroSqlite } from './db/abrir'
 import { migrar } from './db/migracoes'
 import { Repositorio } from './db/repositorio'
 
@@ -96,7 +96,7 @@ export function validarBancoDoPrograma(caminho: string): void {
   try {
     db = new Database(caminho, { readonly: true, fileMustExist: true })
   } catch (e) {
-    throw new ErroBanco(existsSync(caminho) ? 'invalido' : 'inacessivel', caminho, e instanceof Error ? e.message : undefined)
+    throw new ErroBanco(motivoDoErroSqlite(e), caminho, e instanceof Error ? e.message : undefined)
   }
   try { conferirBanco(db, caminho, false) } finally { db.close() }
 }
@@ -140,24 +140,21 @@ export async function criarBancoNovo(dbAtual: Database.Database, destino: string
  * só então copia. A numeração de OS fica com o maior valor entre o backup e o banco atual.
  */
 export async function restaurar(dbAtual: Database.Database, caminhoBanco: string, arquivoBackup: string, pastaBackup: string): Promise<void> {
+  if (!existsSync(caminhoBanco)) throw new ErroBanco('inacessivel', caminhoBanco)
   validarBancoDoPrograma(arquivoBackup)
   await fazerBackup(dbAtual, pastaBackup, 'antes-de-restaurar')
   const osAtual = new Repositorio(dbAtual).lerConfigOrcamento().proximaOs
-  const cookieAntes = dbAtual.pragma('schema_version', { simple: true }) as number
   const origem = new Database(arquivoBackup, { readonly: true, fileMustExist: true })
   try {
-    await origem.backup(caminhoBanco)
+    await origem.backup(caminhoBanco) // a própria API de backup muda o "cookie" do esquema do destino: conexões abertas recarregam
   } finally { origem.close() }
-  // Migra e acerta a numeração numa conexão nova: o cache de esquema da conexão atual ficou velho.
-  const novo = new Database(caminhoBanco)
+  // Migra e acerta a numeração numa conexão nova (a atual segue aberta e vê o novo conteúdo).
+  const novo = new Database(caminhoBanco, { fileMustExist: true })
   try {
     novo.pragma('busy_timeout = 5000')
     novo.pragma('foreign_keys = ON')
     migrar(novo)
     const repo = new Repositorio(novo)
     repo.salvarConfigOrcamento({ ...repo.lerConfigOrcamento(), proximaOs: osAtual }) // só aumenta: vira max(backup, atual)
-    // O "cookie" do esquema pode coincidir por acaso com o que as conexões abertas têm em cache; força a diferença.
-    const cookie = novo.pragma('schema_version', { simple: true }) as number
-    novo.pragma(`schema_version = ${Math.max(cookie, cookieAntes) + 1}`)
   } finally { novo.close() }
 }

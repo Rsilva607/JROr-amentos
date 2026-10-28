@@ -25,6 +25,12 @@ export interface OpcoesAbrir {
   seed?: SeedJson
 }
 
+/** Só estes códigos dizem "o arquivo não é um banco": o resto (BUSY, CANTOPEN, erro de E/S na rede) é falta de acesso. */
+export function motivoDoErroSqlite(e: unknown): 'invalido' | 'inacessivel' {
+  const codigo = (e as { code?: unknown } | null)?.code
+  return codigo === 'SQLITE_NOTADB' || codigo === 'SQLITE_CORRUPT' ? 'invalido' : 'inacessivel'
+}
+
 /** Verifica se o banco aberto é do programa; devolve o user_version. Lança ErroBanco('invalido'|'versaoNova'). */
 export function conferirBanco(db: Database.Database, caminho: string, permitirVazio: boolean): number {
   let versao: number
@@ -33,7 +39,7 @@ export function conferirBanco(db: Database.Database, caminho: string, permitirVa
     versao = db.pragma('user_version', { simple: true }) as number
     tabelas = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name)
   } catch (e) {
-    throw new ErroBanco('invalido', caminho, e instanceof Error ? e.message : undefined)
+    throw new ErroBanco(motivoDoErroSqlite(e), caminho, e instanceof Error ? e.message : undefined)
   }
   if (versao > VERSAO_ATUAL) throw new ErroBanco('versaoNova', caminho)
   if (versao === 0) {
@@ -57,7 +63,7 @@ export function abrirBanco(caminho: string, opcoes: OpcoesAbrir = {}): Database.
   try {
     db = new Database(caminho, memoria || opcoes.criar ? {} : { fileMustExist: true })
   } catch (e) {
-    throw new ErroBanco(existsSync(caminho) ? 'invalido' : 'inacessivel', caminho, e instanceof Error ? e.message : undefined)
+    throw new ErroBanco(motivoDoErroSqlite(e), caminho, e instanceof Error ? e.message : undefined)
   }
   try {
     const versao = conferirBanco(db, caminho, memoria || opcoes.criar === true)

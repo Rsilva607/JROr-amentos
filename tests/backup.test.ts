@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
@@ -7,7 +7,7 @@ import { abrirBanco, ErroBanco } from '../src/main/db/abrir'
 import { VERSAO_ATUAL, aplicarMigracao } from '../src/main/db/migracoes'
 import { Repositorio } from '../src/main/db/repositorio'
 import {
-  backupSincrono, criarBancoNovo, fazerBackup, limparAutomaticos, nomeBackup, restaurar, temAutomaticoDoDia, ultimoBackup,
+  backupSincrono, criarBancoNovo, fazerBackup, limparAutomaticos, nomeBackup, restaurar, temAutomaticoDoDia, ultimoBackup, validarBancoDoPrograma,
 } from '../src/main/backup'
 import { caminhoPadraoBanco, gravarConfigLocal, lerConfigLocal, pastaBackupPadrao } from '../src/main/local'
 
@@ -69,6 +69,31 @@ describe('abrirBanco', () => {
       }
     }
   })
+
+  test('caminho que é uma pasta (erro de abertura que não é de formato) é inacessivel, não invalido', () => {
+    const c = join(dir, 'pasta.db')
+    mkdirSync(c)
+    for (const criar of [false, true]) {
+      try { abrirBanco(c, { criar }); throw new Error('não lançou') } catch (e) {
+        expect(e).toBeInstanceOf(ErroBanco); expect((e as ErroBanco).motivo).toBe('inacessivel')
+      }
+    }
+  })
+
+  test('banco travado por outra conexão (SQLITE_BUSY na leitura) é inacessivel, não invalido', () => {
+    const c = join(dir, 'travado.db')
+    abrir(c).close()
+    const outro = new Database(c)
+    try {
+      outro.pragma('locking_mode = EXCLUSIVE')
+      outro.exec('BEGIN EXCLUSIVE')
+      for (const f of [() => abrirBanco(c), () => validarBancoDoPrograma(c)]) {
+        try { f(); throw new Error('não lançou') } catch (e) {
+          expect(e).toBeInstanceOf(ErroBanco); expect((e as ErroBanco).motivo).toBe('inacessivel')
+        }
+      }
+    } finally { outro.close() }
+  }, 20000)
 
   test('banco de outro programa (sem as tabelas) é inválido', () => {
     const c = join(dir, 'outro.db')
@@ -217,6 +242,17 @@ describe('restaurar', () => {
     // o arquivo em disco também está restaurado
     const lido = new Database(principal, { readonly: true })
     try { expect((lido.prepare("SELECT COUNT(*) n FROM material WHERE nome='Mat v3'").get() as { n: number }).n).toBe(1) } finally { lido.close() }
+  })
+
+  test('banco configurado ausente: lança inacessivel e não cria arquivo nenhum no caminho', async () => {
+    const principal = join(dir, 'principal.db')
+    const db = abrir(principal)
+    const bk = join(dir, 'bom.db')
+    abrir(bk).close()
+    const sumido = join(dir, 'sumiu', 'x.db')
+    await expect(restaurar(db, sumido, bk, join(dir, 'bk'))).rejects.toMatchObject({ motivo: 'inacessivel' })
+    expect(existsSync(sumido)).toBe(false)
+    expect(existsSync(join(dir, 'bk'))).toBe(false)
   })
 
   test('backup inválido: nada é substituído e nenhum backup é criado', async () => {
