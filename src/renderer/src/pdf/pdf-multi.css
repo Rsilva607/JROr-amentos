@@ -1,0 +1,4 @@
+/* PDFs de várias páginas (interno, do mês, do relatório): a margem vertical vem da página, não do padding,
+   para que a 2ª página em diante também tenha respiro em cima e embaixo. O PDF do cliente não importa este arquivo. */
+@page { size: A4; margin: 12mm 0 }
+.pdf-pagina { min-height: 273mm; padding-top: 2mm; padding-bottom: 2mm }

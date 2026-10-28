@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Resposta } from '@shared/api'
-import { porcentagem } from '@shared/detalhe'
 import { formatarReais } from '@shared/dinheiro'
 import { formatarData, formatarOs, resumir } from '@shared/orcamento'
 import type { Orcamento, Resumo } from '@shared/orcamento'
 import { DetalheItem } from './DetalheItem'
+import { ResumoInterno } from './ResumoInterno'
 import { useLogo } from './useLogo'
 import { usePronto } from './usePronto'
 import './pdf.css'
 import './pdf-interno.css'
+import './pdf-multi.css'
 
 interface Dados { o: Orcamento; resumo: Resumo }
 
@@ -60,7 +61,7 @@ export default function PdfInterno({ orcamentoId, onPronto }: { orcamentoId: num
       {erro && <div className="pdf-erro" role="alert">{erro}</div>}
       <header className="pdf-hd">
         <img src={logo.src} alt="JR Comunicação Visual" onLoad={aoCarregarLogo}
-          onError={() => setErro('Não foi possível carregar o logo para o PDF.')} />
+          onError={() => { if (!logo.aoErro()) setErro('Não foi possível carregar o logo para o PDF.') }} />
         <span className="interno">USO INTERNO — não enviar ao cliente</span>
       </header>
       <div className="pdf-regua" />
@@ -75,20 +76,7 @@ export default function PdfInterno({ orcamentoId, onPronto }: { orcamentoId: num
 
       {itens.map((i) => <DetalheItem key={i.chave} item={i} />)}
 
-      <div className="pdf-totais">
-        {(r.desconto > 0 || r.ajusteMinimo > 0) && (
-          <div className="pdf-linhas int">
-            {r.desconto > 0 && <div><span>Desconto</span><span>-{formatarReais(r.desconto)}</span></div>}
-            {r.ajusteMinimo > 0 && <div><span>Ajuste do valor mínimo do pedido</span><span>{formatarReais(r.ajusteMinimo)}</span></div>}
-          </div>
-        )}
-        <div className="pdf-tot resumo-int">
-          <div><span className="pdf-lbl">Total do pedido</span><b>{formatarReais(r.total)}</b></div>
-          <div><span className="pdf-lbl">Material</span><b>{formatarReais(material)}</b></div>
-          <div><span className="pdf-lbl">Instalação e arte</span><b>{formatarReais(extras)}</b></div>
-          <div className="t-entrada"><span className="pdf-lbl">Lucro · {porcentagem(r.lucro, r.total)} da venda</span><b>{formatarReais(r.lucro)}</b></div>
-        </div>
-      </div>
+      <ResumoInterno desconto={r.desconto} ajusteMinimo={r.ajusteMinimo} total={r.total} material={material} instalacaoArte={extras} lucro={r.lucro} />
 
       <div className="pdf-rodape">
         <div className="pdf-info">Custos congelados no momento em que o orçamento foi salvo. Lucro = mão de obra; instalação e arte aparecem separadas.</div>

@@ -10,6 +10,7 @@ import { usePronto } from './usePronto'
 import './pdf.css'
 import './pdf-interno.css'
 import './pdf-mes.css'
+import './pdf-multi.css'
 
 const semSimbolo = (c: number): string => formatarNumero(c / 100, 2)
 const dm = (iso: string): string => formatarData(iso).slice(0, 5)
@@ -29,7 +30,7 @@ export default function PdfRelatorio({ periodo, onPronto }: { periodo: Periodo; 
       {erro && <div className="pdf-erro" role="alert">{erro}</div>}
       <header className="pdf-hd">
         <img src={logo.src} alt="JR Comunicação Visual" onLoad={aoCarregarLogo}
-          onError={() => setErro('Não foi possível carregar o logo para o PDF.')} />
+          onError={() => { if (!logo.aoErro()) setErro('Não foi possível carregar o logo para o PDF.') }} />
         <div className="pdf-emp">
           <b>{empresa.nome}</b><br />
           {empresa.cnpj.trim() !== '' && <>CNPJ {empresa.cnpj}<br /></>}

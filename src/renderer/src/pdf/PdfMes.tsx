@@ -1,16 +1,18 @@
 import type { ReactElement } from 'react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { porcentagem } from '@shared/detalhe'
-import { formatarData, formatarOs } from '@shared/orcamento'
+import { formatarData, formatarOs, resumir } from '@shared/orcamento'
 import { rotuloPeriodo } from '@shared/relatorios'
 import type { Periodo } from '@shared/relatorios'
 import { DetalheItem } from './DetalheItem'
+import { ResumoInterno } from './ResumoInterno'
 import { textoGerado, useRelatorioPdf } from './useRelatorioPdf'
 import { useLogo } from './useLogo'
 import { usePronto } from './usePronto'
 import './pdf.css'
 import './pdf-interno.css'
 import './pdf-mes.css'
+import './pdf-multi.css'
 
 const semSimbolo = (c: number): string => formatarNumero(c / 100, 2)
 const dm = (iso: string): string => formatarData(iso).slice(0, 5)
@@ -32,7 +34,7 @@ export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPron
         {erro && <div className="pdf-erro" role="alert">{erro}</div>}
         <header className="pdf-hd">
           <img src={logo.src} alt="JR Comunicação Visual" onLoad={aoCarregarLogo}
-            onError={() => setErro('Não foi possível carregar o logo para o PDF.')} />
+            onError={() => { if (!logo.aoErro()) setErro('Não foi possível carregar o logo para o PDF.') }} />
           <div className="pdf-emp">
             <b>{empresa.nome}</b><br />
             {empresa.cnpj.trim() !== '' && <>CNPJ {empresa.cnpj}<br /></>}
@@ -92,7 +94,9 @@ export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPron
       </div>
 
       {rel.pedidos.map((p) => {
-        const itens = (porId.get(p.id)?.itens ?? []).filter((i) => i.calculado.total !== null)
+        const orc = porId.get(p.id)
+        const itens = (orc?.itens ?? []).filter((i) => i.calculado.total !== null)
+        const r = orc ? resumir(orc, d.config) : { desconto: 0, ajusteMinimo: 0 }
         return (
           <section key={p.id} className="pdf-pagina mes-pedido">
             <div className="mes-cab">
@@ -100,12 +104,7 @@ export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPron
               <span>aprovado {formatarData(p.aprovado)} · {p.atendente} · {p.status === 'entregue' ? 'entregue' : 'em produção'}</span>
             </div>
             {itens.map((i) => <DetalheItem key={i.chave} item={i} />)}
-            <div className="pdf-tot resumo-int">
-              <div><span className="pdf-lbl">Total do pedido</span><b>{formatarReais(p.total)}</b></div>
-              <div><span className="pdf-lbl">Material</span><b>{formatarReais(p.material)}</b></div>
-              <div><span className="pdf-lbl">Instalação e arte</span><b>{formatarReais(p.instalacaoArte)}</b></div>
-              <div className="t-entrada"><span className="pdf-lbl">Lucro · {porcentagem(p.lucro, p.total)} da venda</span><b>{formatarReais(p.lucro)}</b></div>
-            </div>
+            <ResumoInterno desconto={r.desconto} ajusteMinimo={r.ajusteMinimo} total={p.total} material={p.material} instalacaoArte={p.instalacaoArte} lucro={p.lucro} />
           </section>
         )
       })}
