@@ -77,6 +77,7 @@ export class Repositorio {
       custoCompra: r.custo_compra ?? 0, qtdCompra: r.qtd_compra ?? 1,
       larguraCm: r.largura_cm, alturaCm: r.altura_cm, perdaPct: r.perda_pct,
       lotes: JSON.parse(r.lotes_json) as Lote[], ativo: !!r.ativo, estimado: !!r.estimado,
+      compraCadaCm: r.compra_cada_cm ?? null,
     }
   }
 
@@ -149,19 +150,20 @@ export class Repositorio {
 
   // ---------- material ----------
   private gravarMaterial(m: Material): number {
-    const campos = [m.nome, m.categoria, m.tipo, m.larguraCm, m.alturaCm, m.perdaPct, JSON.stringify(m.lotes), b(m.ativo), b(m.estimado)]
+    const campos = [m.nome, m.categoria, m.tipo, m.larguraCm, m.alturaCm, m.perdaPct, JSON.stringify(m.lotes), b(m.ativo), b(m.estimado), m.compraCadaCm ?? null]
     if (m.id) {
       this.db.prepare(
-        `INSERT INTO material (id, nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado)
-         VALUES (?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO material (id, nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado, compra_cada_cm)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, categoria=excluded.categoria, tipo=excluded.tipo,
            largura_cm=excluded.largura_cm, altura_cm=excluded.altura_cm, perda_pct=excluded.perda_pct,
-           lotes_json=excluded.lotes_json, ativo=excluded.ativo, estimado=excluded.estimado`).run(m.id, ...campos)
+           lotes_json=excluded.lotes_json, ativo=excluded.ativo, estimado=excluded.estimado,
+           compra_cada_cm=excluded.compra_cada_cm`).run(m.id, ...campos)
       return m.id
     }
     const r = this.db.prepare(
-      `INSERT INTO material (nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado)
-       VALUES (?,?,?,?,?,?,?,?,?)`).run(...campos)
+      `INSERT INTO material (nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado, compra_cada_cm)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`).run(...campos)
     return Number(r.lastInsertRowid)
   }
 

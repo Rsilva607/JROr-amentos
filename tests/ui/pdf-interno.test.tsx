@@ -158,6 +158,25 @@ describe('PdfInterno', () => {
   })
 })
 
+describe('PdfInterno: anexo', () => {
+  afterEach(() => { delete (window as unknown as { sistema?: unknown }).sistema })
+  test('anexo de imagem aparece depois do resumo; pronto só depois da imagem', async () => {
+    const lerAnexoImagem = vi.fn(async () => ({ ok: true, valor: 'data:image/jpeg;base64,CCCC' }))
+    ;(window as unknown as { sistema: unknown }).sistema = { lerAnexoImagem }
+    const { container, onPronto } = await montar(pedido([placa()], { anexo: 'anexos/fachada.jpg' }))
+    const img = await waitFor(() => { const i = container.querySelector('.pdf-anexo img'); expect(i).toBeTruthy(); return i as HTMLImageElement })
+    expect(img.getAttribute('src')).toBe('data:image/jpeg;base64,CCCC')
+    expect(texto(container)).toContain('Arte / referência')
+    const ordem = [...container.querySelectorAll('.resumo-int, .pdf-anexo')].map((e) => e.className)
+    expect(ordem[ordem.length - 1]).toContain('pdf-anexo')
+    fireEvent.load(container.querySelector('.pdf-hd img') as HTMLImageElement)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(onPronto).not.toHaveBeenCalled()
+    fireEvent.load(img)
+    await waitFor(() => expect(onPronto).toHaveBeenCalledTimes(1))
+  })
+})
+
 describe('logo do banco', () => {
   test('PdfInterno usa o logo de lerLogo quando houver', async () => {
     logoBanco = 'data:image/png;base64,AAAA'

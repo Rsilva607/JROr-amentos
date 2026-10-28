@@ -103,6 +103,25 @@ describe('categoria do material', () => {
   })
 })
 
+describe('comprado de X em X cm', () => {
+  test('só para bobina; preenchido esconde a perda e é gravado', async () => {
+    const salvarMaterial = vi.fn(async () => ({ ok: true, valor: 1 }))
+    instalarApi({ salvarMaterial })
+    montar()
+    fireEvent.click(await screen.findByText('Lona brilho'))
+    const tipo = await screen.findByLabelText('Como é comprado')
+    expect(screen.queryByLabelText('Comprado de quantos em quantos cm')).toBeNull()
+    fireEvent.change(tipo, { target: { value: 'bobina' } })
+    fireEvent.change(screen.getByLabelText('Largura útil (cm)'), { target: { value: '120' } })
+    fireEvent.change(screen.getByLabelText('Comprimento comprado (cm)'), { target: { value: '100' } })
+    expect(screen.getByText(/Perda/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Comprado de quantos em quantos cm'), { target: { value: '100' } })
+    expect(screen.queryByLabelText('Perda (%)')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(salvarMaterial).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'bobina', compraCadaCm: 100, perdaPct: 0 })))
+  })
+})
+
 describe('campo Perda (%)', () => {
   test('só aparece para bobina', async () => {
     instalarApi()

@@ -4,7 +4,7 @@ import { join, resolve } from 'path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
-import { aplicarMigracao, migrar } from '../src/main/db/migracoes'
+import { VERSAO_ATUAL, aplicarMigracao, migrar } from '../src/main/db/migracoes'
 import { Repositorio } from '../src/main/db/repositorio'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
@@ -203,7 +203,7 @@ describe('migração v3→v4 com dados existentes', () => {
 
     migrar(antigo)
 
-    expect(antigo.pragma('user_version', { simple: true })).toBe(4)
+    expect(antigo.pragma('user_version', { simple: true })).toBe(VERSAO_ATUAL)
     const l = antigo.prepare('SELECT * FROM orcamento WHERE id = 1').get() as Record<string, unknown>
     expect(l).toMatchObject({ os: 950, total: 12345, status: 'enviado', cliente_id: 1 })
     for (const c of ['ultimo_envio_em', 'aprovado_em', 'entregue_em', 'cancelado_em']) expect(l[c]).toBeNull()
@@ -214,5 +214,21 @@ describe('migração v3→v4 com dados existentes', () => {
       id: 1, os: 950, clienteId: 1, clienteNome: 'Maria Souza', status: 'enviado', total: 12345,
       resumoItens: 'Banner 100x100', validadeDias: 15, ultimoEnvio: null, aprovadoEm: null, entregueEm: null,
     })
+  })
+})
+
+describe('migração v4→v5 com materiais existentes', () => {
+  test('material de um banco v4 continua igual e ganha "comprado de X em X cm" vazio', () => {
+    const antigo = new Database(join(dir, 'v4.db'))
+    abertos.push(antigo)
+    for (let v = 0; v < 4; v++) aplicarMigracao(antigo, v)
+    antigo.prepare(
+      `INSERT INTO material (id, nome, categoria, tipo, largura_cm, altura_cm, perda_pct, lotes_json, ativo, estimado)
+       VALUES (1, 'Vinil jateado', 'Adesivos', 'bobina', 122, NULL, 10, '[]', 1, 0)`,
+    ).run()
+    migrar(antigo)
+    expect(antigo.pragma('user_version', { simple: true })).toBe(5)
+    const m = new Repositorio(antigo).listarMateriais().find((x) => x.id === 1)
+    expect(m).toMatchObject({ nome: 'Vinil jateado', tipo: 'bobina', larguraCm: 122, perdaPct: 10, compraCadaCm: null })
   })
 })

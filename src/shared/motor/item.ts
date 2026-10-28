@@ -13,6 +13,8 @@ export interface ItemEntrada {
   precoAlvo: Centavos | null
   precoManual: Centavos | null
   cobrarChapaInteira: boolean; descricaoLivre: string | null
+  /** Cobra barras inteiras (1 e 1/3 → 2). Ausente nos orçamentos antigos = fração. */
+  cobrarBarraInteira?: boolean
 }
 export interface ItemCalculado {
   linhas: LinhaCusto[]; material: Centavos; maoDeObraPct: number; maoDeObra: Centavos
@@ -67,7 +69,7 @@ interface Nucleo {
 }
 
 function nucleo(e: ItemEntrada, p: Produto, cad: Cadastro, qtd: number, medida: Peca | null): Nucleo {
-  const r = custoComponentes(p, medida, qtd, e.loteQtd, cad, e.cobrarChapaInteira)
+  const r = custoComponentes(p, medida, qtd, e.loteQtd, cad, e.cobrarChapaInteira, e.cobrarBarraInteira === true)
   const linhas = [...r.linhas]
   const avisos = [...r.avisos]
   let material = r.material

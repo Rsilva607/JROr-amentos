@@ -150,6 +150,56 @@ describe('PdfCliente', () => {
   })
 })
 
+describe('PdfCliente: anexo', () => {
+  const IMG = 'data:image/png;base64,AAAA'
+  afterEach(() => { delete (window as unknown as { sistema?: unknown }).sistema })
+  function comSistema(valor: string | null) {
+    const lerAnexoImagem = vi.fn(async () => ({ ok: true, valor }))
+    ;(window as unknown as { sistema: unknown }).sistema = { lerAnexoImagem }
+    return lerAnexoImagem
+  }
+
+  test('anexo de imagem aparece em "Arte / referência"; pronto só depois do logo e da imagem', async () => {
+    const ler = comSistema(IMG)
+    const { container, onPronto } = await montar(camisetas({ anexo: 'anexos/20261028-arte.png' }))
+    const img = await waitFor(() => { const i = container.querySelector('.pdf-anexo img'); expect(i).toBeTruthy(); return i as HTMLImageElement })
+    expect(ler).toHaveBeenCalledWith('anexos/20261028-arte.png')
+    expect(img.getAttribute('src')).toBe(IMG)
+    expect(container.textContent).toContain('Arte / referência')
+    fireEvent.load(container.querySelector('.pdf-hd img') as HTMLImageElement)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(onPronto).not.toHaveBeenCalled()
+    fireEvent.load(img)
+    await waitFor(() => expect(onPronto).toHaveBeenCalledTimes(1))
+  })
+
+  test('anexo que não é imagem (Corel, PDF) não aparece nem é lido', async () => {
+    const ler = comSistema(IMG)
+    const { container, onPronto } = await montar(camisetas({ anexo: 'anexos/20261028-arte.cdr' }))
+    fireEvent.load(container.querySelector('.pdf-hd img') as HTMLImageElement)
+    await waitFor(() => expect(onPronto).toHaveBeenCalledTimes(1))
+    expect(container.querySelector('.pdf-anexo')).toBeNull()
+    expect(ler).not.toHaveBeenCalled()
+  })
+
+  test('imagem sumida ou que não carrega: o PDF sai sem ela', async () => {
+    comSistema(null)
+    const r1 = await montar(camisetas({ anexo: 'anexos/sumiu.png' }))
+    fireEvent.load(r1.container.querySelector('.pdf-hd img') as HTMLImageElement)
+    await waitFor(() => expect(r1.onPronto).toHaveBeenCalledTimes(1))
+    expect(r1.container.querySelector('.pdf-anexo')).toBeNull()
+    r1.unmount()
+
+    comSistema(IMG)
+    const r2 = await montar(camisetas({ anexo: 'anexos/estragada.png' }))
+    const img = await waitFor(() => { const i = r2.container.querySelector('.pdf-anexo img'); expect(i).toBeTruthy(); return i as HTMLImageElement })
+    fireEvent.error(img)
+    fireEvent.load(r2.container.querySelector('.pdf-hd img') as HTMLImageElement)
+    await waitFor(() => expect(r2.onPronto).toHaveBeenCalledTimes(1))
+    expect(r2.container.querySelector('.pdf-anexo')).toBeNull()
+  })
+})
+
 describe('PdfCliente: pagamento', () => {
   test('sem formas de pagamento e sem PIX não mostra o título Pagamento', async () => {
     ;(window as unknown as { api: unknown }).api = {

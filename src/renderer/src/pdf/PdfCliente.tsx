@@ -5,6 +5,7 @@ import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { formatarData, formatarOs, resumir, validadeAte } from '@shared/orcamento'
 import type { Orcamento, Resumo } from '@shared/orcamento'
 import type { SeedEmpresa } from '@shared/seed'
+import { AnexoPdf, useAnexo } from './AnexoPdf'
 import { useLogo } from './useLogo'
 import { usePronto } from './usePronto'
 import './pdf.css'
@@ -24,7 +25,8 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const logo = useLogo()
-  const { aoCarregarLogo } = usePronto(dados !== null, logo, erro !== null, onPronto)
+  const anexo = useAnexo(dados ? (dados.o.anexo ?? null) : undefined)
+  const { aoCarregarLogo } = usePronto(dados !== null && anexo.pronto, logo, erro !== null, onPronto)
 
   useEffect(() => {
     let vivo = true
@@ -106,6 +108,8 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
           <div className="t-resto"><span className="pdf-lbl">Na retirada</span><b>{formatarReais(r.restante)}</b></div>
         </div>
       </div>
+
+      <AnexoPdf anexo={anexo} />
 
       <div className="pdf-rodape">
         <div className="pdf-info">

@@ -104,6 +104,15 @@ describe('banco', () => {
     expect(mat(repo.carregarCadastro(), 'Lona brilho 2').custoCompra).toBe(3100)
   })
 
+  test('grava e lê "comprado de X em X cm"; sem valor fica null', () => {
+    const vinil = mat(repo.carregarCadastro(), 'Vinil recorte azul comercial')
+    expect(vinil.compraCadaCm).toBeNull()
+    repo.salvarMaterial({ ...vinil, compraCadaCm: 100 })
+    expect(mat(repo.carregarCadastro(), 'Vinil recorte azul comercial').compraCadaCm).toBe(100)
+    repo.salvarMaterial({ ...vinil, compraCadaCm: null })
+    expect(mat(repo.carregarCadastro(), 'Vinil recorte azul comercial').compraCadaCm).toBeNull()
+  })
+
   test('usadoEm lista os produtos da receita', () => {
     const lona = mat(repo.carregarCadastro(), 'Lona brilho')
     const nomes = repo.usadoEm(lona.id).map((x) => x.nome)

@@ -48,6 +48,8 @@ export interface SistemaApi {
   abrirWhatsapp(url: string): Promise<Resposta<void>>
   escolherAnexo(): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<void>>
+  /** Anexo (`anexos/...`) como data URL se for imagem; null se não for imagem ou sumiu. */
+  lerAnexoImagem(caminho: string): Promise<Resposta<string | null>>
   pdfPronto(): void
   /** Avisa o main se há alterações não salvas (ele pergunta antes de fechar a janela). */
   definirAlteracoes(sujo: boolean): void

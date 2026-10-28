@@ -83,6 +83,30 @@ describe('custoComponentes', () => {
     expect(r.material).toBeCloseTo(858, 0)
     expect(r.linhas[0].unidade).toBe('cm')
   })
+  it('barra inteira: 7 m de ferro (1 e 1/6 barra) vira 2 barras', () => {
+    const r = custoComponentes(cavalete, { l: 70, a: 100 }, 1, null, cad, false, true)
+    expect(r.linhas[1]).toMatchObject({ quantidade: 2, unidade: 'barra', custo: 7000 })
+    expect(r.material).toBeCloseTo(8623.33 - 3500 * 7 / 6 + 7000, 1)
+    const exata = custoComponentes(prod(6, 'x', [{ materialId: 2, regra: { tipo: 'perimetro', faces: 1 }, arredondarCm: null }]), { l: 200, a: 100 }, 2, null, cad, false, true)
+    expect(exata.linhas[0]).toMatchObject({ quantidade: 2, custo: 7000 }) // 12 m = 2 barras certinhas
+  })
+  it('vinil comprado de metro em metro: arredonda para cima e não soma a perda', () => {
+    const c = cadastro([{ ...vinil, compraCadaCm: 100 }])
+    const um = custoComponentes(recorte, { l: 50, a: 30 }, 1, null, c, false)
+    expect(um.linhas[0]).toMatchObject({ quantidade: 100, unidade: 'cm', custo: 2600 })
+    const metroEMeio = custoComponentes(recorte, { l: 100, a: 150 }, 1, null, c, false) // 100 de largura cabe na bobina: 150 cm
+    expect(metroEMeio.linhas[0]).toMatchObject({ quantidade: 200, custo: 5200 })
+    const certinho = custoComponentes(recorte, { l: 100, a: 200 }, 1, null, c, false)
+    expect(certinho.linhas[0]).toMatchObject({ quantidade: 200, custo: 5200 })
+  })
+  it('vinil comprado por metro também arredonda na regra de perímetro', () => {
+    const c = cadastro([{ ...vinil, compraCadaCm: 100 }])
+    const p = prod(7, 'Contorno', [{ materialId: 10, regra: { tipo: 'perimetro', faces: 1 }, arredondarCm: null }])
+    const r = custoComponentes(p, { l: 30, a: 20 }, 1, null, c, false) // 100 cm certinho
+    expect(r.linhas[0]).toMatchObject({ quantidade: 100, custo: 2600 })
+    const r2 = custoComponentes(p, { l: 40, a: 20 }, 1, null, c, false) // 120 cm → 200 cm
+    expect(r2.linhas[0]).toMatchObject({ quantidade: 200, custo: 5200 })
+  })
   it('material inativo avisa e calcula', () => {
     const c = cadastro([{ ...lona, ativo: false }, ferro, fixacao])
     const r = custoComponentes(painel, { l: 300, a: 100 }, 1, null, c, false)

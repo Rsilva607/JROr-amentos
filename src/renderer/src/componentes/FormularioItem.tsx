@@ -55,6 +55,8 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
   }
 
   const chapa = resultado?.encaixe?.tipo === 'chapa' || valor.cobrarChapaInteira
+  const barra = valor.cobrarBarraInteira === true || produto.componentes.some((c) =>
+    (c.regra.tipo === 'perimetro' || c.regra.tipo === 'estrutura') && materiais.find((m) => m.id === c.materialId)?.tipo === 'barra')
   const medidaOk = produto.pedeMedida && valor.larguraCm !== null && valor.alturaCm !== null && valor.larguraCm > 0 && valor.alturaCm > 0
   const m2 = medidaOk && valor.quantidade !== null && valor.quantidade > 0
     ? ((valor.larguraCm as number) * (valor.alturaCm as number) / 10000) * valor.quantidade : 0
@@ -81,7 +83,7 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
           </div>
         )}
 
-      {(acabs.length > 0 || chapa) && (
+      {(acabs.length > 0 || chapa || barra) && (
         <div className="campo">
           <span className="rot">Acabamentos</span>
           <div className="lista-acabs">
@@ -102,6 +104,9 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
             })}
             {chapa && (
               <label className="chk"><input type="checkbox" checked={valor.cobrarChapaInteira} onChange={(e) => set({ cobrarChapaInteira: e.target.checked })} /> Cobrar chapa inteira</label>
+            )}
+            {barra && (
+              <label className="chk"><input type="checkbox" checked={valor.cobrarBarraInteira === true} onChange={(e) => set({ cobrarBarraInteira: e.target.checked })} /> Cobrar barra inteira</label>
             )}
           </div>
         </div>
