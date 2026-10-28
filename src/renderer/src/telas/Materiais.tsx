@@ -10,6 +10,7 @@ import { useLista } from '../useLista'
 import { EditorMaterial, MATERIAL_VAZIO } from './EditorMaterial'
 
 interface Forn { id: number; nome: string; ativo: boolean }
+interface Cat { id: number; nome: string; ativo: boolean }
 
 function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
   categorias: string[]; materiais: Material[]; aoFechar: () => void; aoConcluir: () => Promise<void>
@@ -62,6 +63,7 @@ function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
 export default function Materiais(): React.JSX.Element {
   const { lista, carregando, recarregar } = useLista<Material>(() => window.api.listarMateriais())
   const { lista: fornecedores } = useLista<Forn>(() => window.api.listarFornecedores())
+  const { lista: cats } = useLista<Cat>(() => window.api.listarCategorias())
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
   const [mostrarInativos, setMostrarInativos] = useState(false)
@@ -69,6 +71,9 @@ export default function Materiais(): React.JSX.Element {
   const [reajustando, setReajustando] = useState(false)
 
   const categorias = useMemo(() => [...new Set(lista.map((m) => m.categoria))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [lista])
+  // editor: categorias da tela Categorias + as que só os materiais usam (Máquinas, Estrutura…)
+  const categoriasEditor = useMemo(() => [...new Set([...cats.filter((c) => c.ativo).map((c) => c.nome), ...categorias])]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR')), [cats, categorias])
   const categoriasAtivas = useMemo(() => [...new Set(lista.filter((m) => m.ativo).map((m) => m.categoria))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [lista])
 
   const q = normalizarBusca(busca)
@@ -117,7 +122,7 @@ export default function Materiais(): React.JSX.Element {
         <EditorMaterial
           key={editando.id}
           material={editando}
-          categorias={categorias}
+          categorias={categoriasEditor}
           fornecedores={fornecedores}
           aoSalvar={aoSalvar}
           aoFechar={() => setEditId(null)}

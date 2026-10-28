@@ -17,6 +17,38 @@ export function rotuloQtd(tipo: Material['tipo']): string {
   return tipo === 'bobina' ? 'Comprimento (cm)' : tipo === 'folha' ? 'Folhas no pacote' : 'Unidades'
 }
 
+/** Material de lote: os custos estão na tabela de lotes; aqui só se escolhe o fornecedor (gravado no preço padrão, que o relatório usa). */
+export function FornecedorDoLote({ material, fornecedores }: { material: Material; fornecedores: Forn[] }): React.JSX.Element {
+  const { chamar } = useAviso()
+  const [padrao, setPadrao] = useState<Preco | null>(null)
+
+  const carregar = useCallback(async () => {
+    const v = await chamar(window.api.listarPrecos(material.id))
+    if (v) setPadrao(v.find((p) => p.padrao) ?? null)
+  }, [chamar, material.id])
+  useEffect(() => { void carregar() }, [carregar])
+
+  async function mudar(fornecedorId: number | null): Promise<void> {
+    const p = padrao ?? { materialId: material.id, fornecedorId: null, custoCompra: 0, qtdCompra: 1, padrao: true }
+    const id = await chamar(window.api.salvarPreco({ ...p, fornecedorId }))
+    if (id !== undefined) await carregar()
+  }
+
+  const atual = padrao?.fornecedorId ?? null
+  return (
+    <div className="secao">
+      <div className="campo">
+        <label htmlFor="lote-forn">Fornecedor</label>
+        <select id="lote-forn" value={atual ?? ''} onChange={(e) => void mudar(e.target.value === '' ? null : Number(e.target.value))}>
+          <option value="">Sem fornecedor</option>
+          {fornecedores.filter((f) => f.ativo || f.id === atual).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+        </select>
+      </div>
+      <div className="sub">Os custos da tabela de lotes são deste fornecedor e entram no relatório no nome dele.</div>
+    </div>
+  )
+}
+
 export function PrecosFornecedor({ material, fornecedores, aoMudar }: {
   material: Material; fornecedores: Forn[]; aoMudar: () => Promise<void>
 }): React.JSX.Element {
