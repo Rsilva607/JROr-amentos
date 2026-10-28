@@ -30,6 +30,10 @@ export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'dadosRelatorio', 'lerLogo',
 ]
 
+export type EstadoBanco =
+  | { aberto: true; caminho: string }
+  | { aberto: false; caminho: string; motivo: 'inacessivel' | 'invalido' | 'versaoNova'; mensagem: string }
+
 export interface SistemaApi {
   salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>
   abrirWhatsapp(url: string): Promise<Resposta<void>>
@@ -38,6 +42,22 @@ export interface SistemaApi {
   pdfPronto(): void
   /** Avisa o main se há alterações não salvas (ele pergunta antes de fechar a janela). */
   definirAlteracoes(sujo: boolean): void
+  estadoBanco(): Promise<Resposta<EstadoBanco>>
+  /** Reabre o programa. */
+  tentarDeNovo(): Promise<Resposta<void>>
+  /** Diálogo de arquivo; valida, grava neste computador e reabre. null = cancelou. */
+  escolherBanco(): Promise<Resposta<string | null>>
+  /** Escolhe a pasta, cria o banco novo a partir do atual (sem orçamentos/clientes, OS 1), grava e reabre. */
+  criarBanco(): Promise<Resposta<string | null>>
+  infoBanco(): Promise<Resposta<{ caminho: string; pastaBackup: string; backupAutomatico: boolean; ultimoBackup: string | null }>>
+  definirBackup(c: { pastaBackup?: string; backupAutomatico?: boolean }): Promise<Resposta<void>>
+  escolherPastaBackup(): Promise<Resposta<string | null>>
+  fazerBackupAgora(): Promise<Resposta<string>>
+  abrirPastaBackup(): Promise<Resposta<void>>
+  /** Diálogo, confirmação nativa, restaura e reabre. false = cancelou. */
+  restaurarBackup(): Promise<Resposta<boolean>>
+  /** Avisos do main (ex.: backup automático falhou). Devolve a função que cancela a assinatura. */
+  aoAvisoSistema(cb: (texto: string) => void): () => void
 }
 
 export type Api = {

@@ -11,10 +11,19 @@ async function iniciar(): Promise<void> {
     raiz.render(<PdfCliente orcamentoId={Number(rota[1])} onPronto={() => window.sistema.pdfPronto()} />)
     return
   }
+  const estado = await window.sistema.estadoBanco()
+  const indisponivel = estado.ok && !estado.valor.aberto ? estado.valor : null
   await Promise.all([
-    import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/simulador.css'),
+    import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/banco.css'), import('./estilo/simulador.css'),
     import('./estilo/adicionar.css'), import('./estilo/orcamento.css'), import('./estilo/inicio.css'), import('./estilo/clientes.css'),
   ])
+  if (indisponivel || !estado.ok) {
+    const [{ default: BancoIndisponivel }, { AvisoProvider }] = await Promise.all([import('./telas/BancoIndisponivel'), import('./aviso')])
+    const caminho = indisponivel?.caminho ?? ''
+    const mensagem = indisponivel?.mensagem ?? (estado.ok ? '' : estado.erro)
+    raiz.render(<StrictMode><AvisoProvider><BancoIndisponivel caminho={caminho} mensagem={mensagem} /></AvisoProvider></StrictMode>)
+    return
+  }
   const { default: App } = await import('./App')
   raiz.render(
     <StrictMode>

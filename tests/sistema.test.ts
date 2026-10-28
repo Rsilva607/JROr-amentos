@@ -1,12 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import type Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
 import { Repositorio } from '../src/main/db/repositorio'
-import { registrarSistema } from '../src/main/sistema'
-import type { DepsSistema } from '../src/main/sistema'
+import { mensagemErroBanco, registrarBanco, registrarSistema } from '../src/main/sistema'
+import { lerConfigLocal } from '../src/main/local'
+import type { DepsBanco, DepsSistema } from '../src/main/sistema'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
 import { itemDoCalculo, orcamentoVazio } from '@shared/orcamento'
@@ -146,5 +147,190 @@ describe('sistema', () => {
     const pdf = join(tmpdir(), 'salvo.pdf')
     expect(await h('sistema:abrirArquivo')(pdf)).toMatchObject({ ok: true })
     expect(aberturas).toEqual(['arq:' + pdf])
+  })
+})
+
+describe('banco por computador', () => {
+  let userData: string
+  let docs: string
+  let reinicios: number
+  let arquivoBanco: string | null
+  let pastaEscolhida: string | null
+  let arquivoBackup: string | null
+  let perguntas: string[]
+  let resposta: boolean
+  let bancoDeps: DepsBanco
+  let c2: Map<string, Fn>
+  const b = (n: string): Fn => c2.get('sistema:' + n)!
+  const cfg = (): ReturnType<typeof lerConfigLocal> => lerConfigLocal(userData)
+
+  beforeEach(() => {
+    userData = join(dir, 'userData'); docs = join(dir, 'Documentos'); mkdirSync(userData); mkdirSync(docs)
+    reinicios = 0; arquivoBanco = null; pastaEscolhida = null; arquivoBackup = null; perguntas = []; resposta = true
+    bancoDeps = {
+      userData, documentos: docs, db, estado: { aberto: true, caminho: join(dir, 't.db') },
+      escolherArquivoBanco: async () => arquivoBanco,
+      escolherPasta: async () => pastaEscolhida,
+      escolherBackup: async () => arquivoBackup,
+      confirmar: async (t) => { perguntas.push(t); return resposta },
+      reiniciar: () => { reinicios++ },
+      abrirCaminho: async (c) => { aberturas.push('arq:' + c) },
+    }
+    c2 = new Map()
+    registrarBanco(bancoDeps, (c, fn) => { c2.set(c, fn) })
+  })
+
+  test('estadoBanco devolve o estado recebido', async () => {
+    expect(await b('estadoBanco')()).toEqual({ ok: true, valor: { aberto: true, caminho: join(dir, 't.db') } })
+  })
+
+  test('escolherBanco valida, grava o caminho local e só então reinicia', async () => {
+    const outro = join(dir, 'outro.db')
+    abrirBanco(outro, { criar: true }).close()
+    arquivoBanco = outro
+    let gravadoNoReinicio: string | null = null
+    bancoDeps.reiniciar = () => { reinicios++; gravadoNoReinicio = cfg().caminhoBanco }
+    c2 = new Map(); registrarBanco(bancoDeps, (c, fn) => { c2.set(c, fn) })
+    expect(await b('escolherBanco')()).toEqual({ ok: true, valor: outro })
+    expect(gravadoNoReinicio).toBe(outro)
+    expect(reinicios).toBe(1)
+  })
+
+  test('escolherBanco cancelado não grava nem reinicia', async () => {
+    expect(await b('escolherBanco')()).toEqual({ ok: true, valor: null })
+    expect(existsSync(join(userData, 'config-local.json'))).toBe(false)
+    expect(reinicios).toBe(0)
+  })
+
+  test('escolherBanco com arquivo inválido devolve erro e não grava', async () => {
+    const lixo = join(dir, 'lixo.db')
+    writeFileSync(lixo, 'nada de banco aqui '.repeat(20))
+    arquivoBanco = lixo
+    expect(await b('escolherBanco')()).toMatchObject({ ok: false })
+    expect(existsSync(join(userData, 'config-local.json'))).toBe(false)
+    expect(reinicios).toBe(0)
+  })
+
+  test('criarBanco cria jr-orcamentos.db na pasta, grava o caminho novo e reinicia', async () => {
+    const pasta = join(dir, 'Dados'); mkdirSync(pasta)
+    pastaEscolhida = pasta
+    const r = await b('criarBanco')()
+    const novo = join(pasta, 'jr-orcamentos.db')
+    expect(r).toEqual({ ok: true, valor: novo })
+    expect(cfg().caminhoBanco).toBe(novo)
+    expect(reinicios).toBe(1)
+    const d = abrirBanco(novo); try { expect(new Repositorio(d).listarOrcamentos().length).toBe(0) } finally { d.close() }
+  })
+
+  test('criarBanco numa pasta que já tem banco devolve erro e não grava', async () => {
+    const pasta = join(dir, 'Dados'); mkdirSync(pasta)
+    writeFileSync(join(pasta, 'jr-orcamentos.db'), 'existente')
+    pastaEscolhida = pasta
+    expect(await b('criarBanco')()).toMatchObject({ ok: false, erro: expect.stringContaining('Já existe') })
+    expect(existsSync(join(userData, 'config-local.json'))).toBe(false)
+    expect(readFileSync(join(pasta, 'jr-orcamentos.db'), 'utf-8')).toBe('existente')
+    expect(reinicios).toBe(0)
+  })
+
+  test('criarBanco cancelado devolve null', async () => {
+    expect(await b('criarBanco')()).toEqual({ ok: true, valor: null })
+    expect(reinicios).toBe(0)
+  })
+
+  test('infoBanco usa a pasta padrão em Documentos e mostra o último backup', async () => {
+    let r = await b('infoBanco')()
+    expect(r).toEqual({ ok: true, valor: { caminho: join(dir, 't.db'), pastaBackup: join(docs, 'Backups JR'), backupAutomatico: false, ultimoBackup: null } })
+    expect(await b('fazerBackupAgora')()).toMatchObject({ ok: true })
+    r = await b('infoBanco')()
+    expect(typeof r.valor.ultimoBackup).toBe('string')
+    expect(Number.isNaN(Date.parse(r.valor.ultimoBackup))).toBe(false)
+  })
+
+  test('definirBackup grava só o que veio e preserva o resto', async () => {
+    const pasta = join(dir, 'bk')
+    expect(await b('definirBackup')({ pastaBackup: pasta })).toEqual({ ok: true, valor: undefined })
+    expect(await b('definirBackup')({ backupAutomatico: true })).toEqual({ ok: true, valor: undefined })
+    expect(cfg()).toEqual({ caminhoBanco: null, pastaBackup: pasta, backupAutomatico: true })
+    expect(await b('definirBackup')({ backupAutomatico: 'sim' })).toMatchObject({ ok: false })
+  })
+
+  test('fazerBackupAgora grava na pasta configurada e devolve o arquivo', async () => {
+    const pasta = join(dir, 'bk')
+    await b('definirBackup')({ pastaBackup: pasta })
+    const r = await b('fazerBackupAgora')()
+    expect(r.ok).toBe(true)
+    expect(r.valor.startsWith(pasta)).toBe(true)
+    expect(r.valor).toMatch(/ manual\.db$/)
+    expect(existsSync(r.valor)).toBe(true)
+  })
+
+  test('sem banco aberto, backup/criar/restaurar devolvem erro claro', async () => {
+    const c3 = new Map<string, Fn>()
+    registrarBanco({ ...bancoDeps, db: null, estado: { aberto: false, caminho: 'X:\\sumiu.db', motivo: 'inacessivel', mensagem: 'm' } }, (c, fn) => { c3.set(c, fn) })
+    for (const n of ['fazerBackupAgora', 'criarBanco', 'restaurarBackup']) {
+      expect(await c3.get('sistema:' + n)!()).toMatchObject({ ok: false, erro: 'Banco de dados indisponível' })
+    }
+  })
+
+  test('abrirPastaBackup cria a pasta e abre', async () => {
+    const pasta = join(dir, 'bk2')
+    await b('definirBackup')({ pastaBackup: pasta })
+    expect(await b('abrirPastaBackup')()).toEqual({ ok: true, valor: undefined })
+    expect(existsSync(pasta)).toBe(true)
+    expect(aberturas).toEqual(['arq:' + pasta])
+  })
+
+  test('escolherPastaBackup devolve a pasta (ou null) sem gravar', async () => {
+    pastaEscolhida = join(dir, 'x')
+    expect(await b('escolherPastaBackup')()).toEqual({ ok: true, valor: join(dir, 'x') })
+    expect(cfg().pastaBackup).toBeNull()
+  })
+
+  test('restaurarBackup cancelado no diálogo não toca em nada', async () => {
+    expect(await b('restaurarBackup')()).toEqual({ ok: true, valor: false })
+    expect(perguntas).toEqual([])
+    expect(reinicios).toBe(0)
+    expect(existsSync(join(docs, 'Backups JR'))).toBe(false)
+  })
+
+  test('restaurarBackup recusado na confirmação não toca em nada', async () => {
+    const pasta = join(dir, 'bk'); await b('definirBackup')({ pastaBackup: pasta })
+    arquivoBackup = (await b('fazerBackupAgora')()).valor
+    resposta = false
+    expect(await b('restaurarBackup')()).toEqual({ ok: true, valor: false })
+    expect(perguntas).toHaveLength(1)
+    expect(readdirSync(pasta)).toHaveLength(1) // nenhum antes-de-restaurar
+    expect(reinicios).toBe(0)
+  })
+
+  test('restaurarBackup confirmado: texto com a data do arquivo, antes-de-restaurar e reinício', async () => {
+    const pasta = join(dir, 'bk'); await b('definirBackup')({ pastaBackup: pasta })
+    const bk = join(pasta, 'jr-orcamentos 2026-03-05 0930.db')
+    mkdirSync(pasta, { recursive: true })
+    copyFileSync(join(dir, 't.db'), bk)
+    arquivoBackup = bk
+    expect(await b('restaurarBackup')()).toEqual({ ok: true, valor: true })
+    expect(perguntas).toEqual(['Isto substitui todos os dados atuais pelos do backup de 05/03/2026 09:30. Feche o programa nos outros computadores antes.'])
+    expect(readdirSync(pasta).some((n) => n.endsWith('antes-de-restaurar.db'))).toBe(true)
+    expect(reinicios).toBe(1)
+  })
+
+  test('restaurarBackup com arquivo inválido: erro, sem confirmar nem reiniciar', async () => {
+    const lixo = join(dir, 'lixo.db'); writeFileSync(lixo, 'nada de banco aqui '.repeat(20))
+    arquivoBackup = lixo
+    expect(await b('restaurarBackup')()).toMatchObject({ ok: false })
+    expect(perguntas).toEqual([])
+    expect(reinicios).toBe(0)
+  })
+
+  test('tentarDeNovo reinicia', async () => {
+    expect(await b('tentarDeNovo')()).toEqual({ ok: true, valor: undefined })
+    expect(reinicios).toBe(1)
+  })
+
+  test('mensagens de erro do banco', () => {
+    expect(mensagemErroBanco('inacessivel', 'X:\\a.db')).toBe('Não foi possível abrir o banco de dados em X:\\a.db. Verifique se o computador onde ele fica está ligado e na rede.')
+    expect(mensagemErroBanco('versaoNova', 'a')).toBe('Este banco foi atualizado por uma versão mais nova do JR Orçamentos. Instale a versão nova neste computador.')
+    expect(mensagemErroBanco('invalido', 'X:\\a.db')).toBe('O arquivo X:\\a.db não é um banco do JR Orçamentos.')
   })
 })

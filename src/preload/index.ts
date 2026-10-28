@@ -16,5 +16,20 @@ const sistema: SistemaApi = {
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),
   pdfPronto: () => ipcRenderer.send('sistema:pdfPronto'),
   definirAlteracoes: (sujo) => ipcRenderer.send('sistema:definirAlteracoes', sujo === true),
+  estadoBanco: () => ipcRenderer.invoke('sistema:estadoBanco'),
+  tentarDeNovo: () => ipcRenderer.invoke('sistema:tentarDeNovo'),
+  escolherBanco: () => ipcRenderer.invoke('sistema:escolherBanco'),
+  criarBanco: () => ipcRenderer.invoke('sistema:criarBanco'),
+  infoBanco: () => ipcRenderer.invoke('sistema:infoBanco'),
+  definirBackup: (c) => ipcRenderer.invoke('sistema:definirBackup', c),
+  escolherPastaBackup: () => ipcRenderer.invoke('sistema:escolherPastaBackup'),
+  fazerBackupAgora: () => ipcRenderer.invoke('sistema:fazerBackupAgora'),
+  abrirPastaBackup: () => ipcRenderer.invoke('sistema:abrirPastaBackup'),
+  restaurarBackup: () => ipcRenderer.invoke('sistema:restaurarBackup'),
+  aoAvisoSistema: (cb) => {
+    const ouvinte = (_e: unknown, texto: unknown): void => { if (typeof texto === 'string') cb(texto) }
+    ipcRenderer.on('sistema:aviso', ouvinte)
+    return () => { ipcRenderer.removeListener('sistema:aviso', ouvinte) }
+  },
 }
 contextBridge.exposeInMainWorld('sistema', sistema)

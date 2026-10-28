@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import type Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
 import { Repositorio } from '../src/main/db/repositorio'
-import { registrarIpc } from '../src/main/ipc'
+import { registrarIpc, registrarIpcIndisponivel } from '../src/main/ipc'
 import { METODOS_REPO } from '@shared/api'
 import type { ItemEntrada } from '@shared/motor/item'
 
@@ -75,5 +75,15 @@ describe('cache entre computadores (banco compartilhado)', () => {
       const depois = canaisA.get('motor:calcularItem')!(e).valor.total
       expect(depois).toBeGreaterThan(antes)
     } finally { dbA.close(); dbB.close() }
+  })
+})
+
+describe('banco indisponível', () => {
+  test('todos os canais repo:* e motor:* respondem erro em pt-BR', () => {
+    const c = new Map<string, Fn>()
+    registrarIpcIndisponivel((n, fn) => { c.set(n, fn) })
+    expect(c.size).toBe(METODOS_REPO.length + 1)
+    for (const [, fn] of c) expect(fn()).toEqual({ ok: false, erro: 'Banco de dados indisponível' })
+    expect(c.has('repo:listarOrcamentos') && c.has('motor:calcularItem')).toBe(true)
   })
 })

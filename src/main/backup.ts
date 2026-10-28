@@ -158,3 +158,14 @@ export async function restaurar(dbAtual: Database.Database, caminhoBanco: string
     repo.salvarConfigOrcamento({ ...repo.lerConfigOrcamento(), proximaOs: osAtual }) // só aumenta: vira max(backup, atual)
   } finally { novo.close() }
 }
+
+/** Backup automático do dia: nada se já houver um de hoje. Nunca lança: a falha vira aviso e tenta na próxima hora. */
+export async function backupAutomatico(db: Database.Database, pasta: string, avisar: (texto: string) => void, agora: Date = new Date()): Promise<void> {
+  try {
+    if (temAutomaticoDoDia(pasta, diaLocal(agora))) return
+    await fazerBackup(db, pasta, 'auto', agora)
+    limparAutomaticos(pasta)
+  } catch (e) {
+    avisar(`Backup automático não feito: ${e instanceof Error ? e.message : String(e)}`)
+  }
+}

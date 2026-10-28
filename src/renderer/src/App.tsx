@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import logo from './assets/logo-jr.png'
-import { AvisoProvider } from './aviso'
+import { AvisoProvider, useAviso } from './aviso'
 import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
 import Clientes from './telas/Clientes'
@@ -62,6 +62,13 @@ function Conteudo({ tela, onNovo, onNovoDe, onAbrir }: { tela: Tela; onNovo: () 
   }
 }
 
+/** Mostra os avisos que o processo principal manda (ex.: backup automático que falhou). */
+function AvisosDoSistema(): null {
+  const { informar } = useAviso()
+  useEffect(() => window.sistema?.aoAvisoSistema?.(informar), [informar])
+  return null
+}
+
 function App(): React.JSX.Element {
   const [tela, setTela] = useState<Tela>('inicio')
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -97,6 +104,7 @@ function App(): React.JSX.Element {
   const ativa: Tela = editor ? 'orcamentos' : tela
   return (
     <AvisoProvider>
+      <AvisosDoSistema />
       <div className="app">
         <aside className="lateral">
           <div className="marca">

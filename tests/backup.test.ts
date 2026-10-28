@@ -7,7 +7,7 @@ import { abrirBanco, ErroBanco } from '../src/main/db/abrir'
 import { VERSAO_ATUAL, aplicarMigracao } from '../src/main/db/migracoes'
 import { Repositorio } from '../src/main/db/repositorio'
 import {
-  backupSincrono, criarBancoNovo, fazerBackup, limparAutomaticos, nomeBackup, restaurar, temAutomaticoDoDia, ultimoBackup, validarBancoDoPrograma,
+  backupAutomatico, backupSincrono, criarBancoNovo, fazerBackup, limparAutomaticos, nomeBackup, restaurar, temAutomaticoDoDia, ultimoBackup, validarBancoDoPrograma,
 } from '../src/main/backup'
 import { caminhoPadraoBanco, gravarConfigLocal, lerConfigLocal, pastaBackupPadrao } from '../src/main/local'
 
@@ -329,5 +329,25 @@ describe('config local', () => {
   test('caminhos padrão', () => {
     expect(caminhoPadraoBanco('C:\\u')).toBe(join('C:\\u', 'jr-orcamentos.db'))
     expect(pastaBackupPadrao('C:\\Docs')).toBe(join('C:\\Docs', 'Backups JR'))
+  })
+})
+
+describe('backup automático', () => {
+  test('faz um backup no dia e não repete na hora seguinte', async () => {
+    const db = abrir(join(dir, 'p.db')); const pasta = join(dir, 'bk')
+    const avisos: string[] = []
+    await backupAutomatico(db, pasta, (t) => avisos.push(t), new Date(2026, 9, 27, 10, 0))
+    await backupAutomatico(db, pasta, (t) => avisos.push(t), new Date(2026, 9, 27, 11, 0))
+    expect(readdirSync(pasta)).toEqual(['jr-orcamentos 2026-10-27 1000.db'])
+    expect(avisos).toEqual([])
+  })
+
+  test('falha vira aviso com o motivo e não lança', async () => {
+    const db = abrir(join(dir, 'p.db'))
+    const arquivo = join(dir, 'arquivo'); writeFileSync(arquivo, 'x') // "pasta" é um arquivo: não dá para gravar
+    const avisos: string[] = []
+    await expect(backupAutomatico(db, join(arquivo, 'sub'), (t) => avisos.push(t), new Date())).resolves.toBeUndefined()
+    expect(avisos).toHaveLength(1)
+    expect(avisos[0]).toMatch(/^Backup automático não feito: /)
   })
 })
