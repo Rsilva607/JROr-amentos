@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Resposta } from '@shared/api'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import { formatarData, resumir, validadeAte } from '@shared/orcamento'
+import { formatarData, formatarOs, resumir, validadeAte } from '@shared/orcamento'
 import type { Orcamento, Resumo } from '@shared/orcamento'
 import type { SeedEmpresa } from '@shared/seed'
 import { useLogo } from './useLogo'
@@ -67,7 +67,7 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
       </header>
       <div className="pdf-regua" />
       <div className="pdf-tit">
-        <h1>Orçamento nº {o.os}</h1>
+        <h1>Orçamento nº {formatarOs(o.os as number)}</h1>
         <span>{formatarData(o.data)} · válido até {formatarData(validadeAte(o))}</span>
       </div>
       <section className="pdf-cli">

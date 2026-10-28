@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircle, Plus } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import {
-  dataLocal, diasParado, estaParado, formatarData, hojeLocal, linkWhatsapp, mensagemRetorno, numerosInicio,
+  dataLocal, diasParado, estaParado, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemRetorno, numerosInicio,
 } from '@shared/orcamento'
 import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
 import { atendenteLembrado } from '../atendente'
@@ -99,7 +99,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
                     const dias = diasParado(o, hoje) ?? 0
                     return (
                       <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>
-                        <td>{o.os}</td>
+                        <td>{formatarOs(o.os)}</td>
                         <td><b>{o.clienteNome || 'sem nome'}</b><div className="sub">{o.resumoItens} · {o.ultimoEnvio ? `enviado ${dm(o.ultimoEnvio)}` : `criado ${dm(o.data)}`}</div></td>
                         <td className="n">{formatarNumero(o.total / 100, 2)}</td>
                         <td><span className={`dias${cfg && dias > cfg.diasParado * 2 ? ' forte' : ''}`}>{dias} {dias === 1 ? 'dia' : 'dias'}</span></td>
@@ -123,7 +123,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
                 <tbody>
                   {producao.map((o) => (
                     <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>
-                      <td>{o.os}</td>
+                      <td>{formatarOs(o.os)}</td>
                       <td><b>{o.clienteNome || 'sem nome'}</b><div className="sub">{o.resumoItens}</div></td>
                       <td>{o.aprovadoEm ? dm(o.aprovadoEm) : ''}</td>
                       <td className="n"><button type="button" className="btn mini" onClick={(e) => { e.stopPropagation(); setEntregando(o) }}>Entregue</button></td>
@@ -141,7 +141,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             <button type="button" className="btn" onClick={() => setEntregando(null)}>Voltar</button>
             <button type="button" className="btn prim" onClick={() => { const o = entregando; setEntregando(null); void entregar(o) }}>Confirmar entrega</button>
           </>}>
-          <p style={{ margin: 0 }}>Pedido {entregando.os} de {entregando.clienteNome || 'sem nome'}. Depois de entregue, não pode mais voltar para produção.</p>
+          <p style={{ margin: 0 }}>Pedido {formatarOs(entregando.os)} de {entregando.clienteNome || 'sem nome'}. Depois de entregue, não pode mais voltar para produção.</p>
         </Dialogo>
       )}
     </>

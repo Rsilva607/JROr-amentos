@@ -170,6 +170,12 @@ describe('relatórios: regras', () => {
     expect(r.pedidos[2].status).toBe('entregue')
   })
 
+  test('csv: a OS sai com três dígitos', () => {
+    const p = pedido({ id: 1, os: 7, cliente: cliente('Ana') }, [livre(1000)], [null])
+    const csv = csvRelatorio(montarRelatorio(dados([p], [orc('Ana', '2026-10-02', 5000)])))
+    expect(csv).toContain('\r\n007;')
+  })
+
   test('csv: BOM, separador ;, "1.234,56" vira "1234,56", campo com ; ou aspas vai entre aspas', () => {
     const p = pedido({ id: 1, cliente: cliente('Silva; "Filhos"') }, [livre(123456)], [null])
     const csv = csvRelatorio(montarRelatorio(dados([p], [orc('Ana', '2026-10-02', 5000)])))

@@ -471,3 +471,25 @@ describe('lista de orçamentos', () => {
     expect(onAbrir).toHaveBeenCalledWith(2)
   })
 })
+
+describe('busca por OS com três dígitos', () => {
+  test('1, 01 e 001 acham a OS 1 (mostrada como 001)', async () => {
+    const mk = (id: number, os: number, nome: string): ItemListaOrcamento => ({ id, os, data: '2026-10-27', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: nome, atendente: 'Josevaldo', status: 'aguardando', total: 1000 })
+    const lista = [mk(2, 12, 'Bruno'), mk(1, 1, 'Ana')]
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })) }
+    render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
+    await screen.findByText('Ana')
+    const linhas = (): string[] => Array.from(document.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '')
+    expect(linhas()[1]).toContain('001')
+    expect(linhas()[0]).toContain('012')
+    for (const q of ['01', '001']) {
+      fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: q } })
+      expect(linhas().filter((t) => t.includes('Ana'))).toHaveLength(1)
+    }
+    fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '001' } })
+    expect(linhas()).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '12' } })
+    expect(linhas()).toHaveLength(1)
+    expect(linhas()[0]).toContain('Bruno')
+  })
+})

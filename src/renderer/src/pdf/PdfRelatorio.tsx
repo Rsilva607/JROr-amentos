@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { porcentagem } from '@shared/detalhe'
-import { formatarData } from '@shared/orcamento'
+import { formatarData, formatarOs } from '@shared/orcamento'
 import { rotuloPeriodo } from '@shared/relatorios'
 import type { Periodo } from '@shared/relatorios'
 import { textoGerado, useRelatorioPdf } from './useRelatorioPdf'
@@ -87,7 +87,7 @@ export default function PdfRelatorio({ periodo, onPronto }: { periodo: Periodo; 
         <tbody>
           {rel.pedidos.map((p) => (
             <tr key={p.id}>
-              <td>{p.os}</td><td>{dm(p.aprovado)}</td><td><b>{p.clienteNome}</b></td><td>{p.atendente}</td>
+              <td>{formatarOs(p.os)}</td><td>{dm(p.aprovado)}</td><td><b>{p.clienteNome}</b></td><td>{p.atendente}</td>
               <td className="n">{semSimbolo(p.total)}</td><td className="n">{semSimbolo(p.material)}</td><td className="n l">{semSimbolo(p.lucro)}</td>
               <td>{p.status === 'entregue' ? 'Entregue' : 'Em produção'}</td>
             </tr>

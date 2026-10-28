@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, Plus, Search } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData, ROTULO_STATUS } from '@shared/orcamento'
+import { formatarData, formatarOs, ROTULO_STATUS } from '@shared/orcamento'
 import type { ItemListaOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { CLASSE_ST } from '../comum'
@@ -26,7 +26,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
   const q = normalizarBusca(busca)
   const visiveis = useMemo(
     () => lista.filter((i) => (filtro === 'todos' || i.status === filtro)
-      && (q === '' || normalizarBusca(i.clienteNome).includes(q) || String(i.os).includes(q))),
+      && (q === '' || normalizarBusca(i.clienteNome).includes(q) || (String(i.os).includes(q) || formatarOs(i.os).includes(q)))),
     [lista, q, filtro],
   )
   // sem seleção válida na lista filtrada, vale a primeira linha
@@ -82,7 +82,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
             {visiveis.map((i) => (
               <tr key={i.id} className={`clic${atual?.id === i.id ? ' sel' : ''}`} aria-selected={atual?.id === i.id}
                 onClick={() => setSelecionado(i.id)} onDoubleClick={() => onAbrir(i.id)}>
-                <td><b>{i.os}</b></td>
+                <td><b>{formatarOs(i.os)}</b></td>
                 <td>{formatarData(i.data)}</td>
                 <td>{i.clienteNome || <span className="fraco">sem nome</span>}</td>
                 <td>{i.atendente}</td>

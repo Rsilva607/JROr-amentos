@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { porcentagem } from '@shared/detalhe'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import { formatarData, hojeLocal, ROTULO_STATUS } from '@shared/orcamento'
+import { formatarData, formatarOs, hojeLocal, ROTULO_STATUS } from '@shared/orcamento'
 import { montarRelatorio, periodoDoMes, rotuloPeriodo } from '@shared/relatorios'
 import type { Periodo, Relatorio } from '@shared/relatorios'
 import { useAviso } from '../aviso'
@@ -191,7 +191,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                 {pedidos.map((p) => (
                   <tr key={p.id} className="clic" tabIndex={0} onClick={() => onAbrir(p.id)}
                     onKeyDown={(e) => { if (e.key === 'Enter') onAbrir(p.id) }}>
-                    <td>{p.os}</td><td>{dm(p.aprovado)}</td>
+                    <td>{formatarOs(p.os)}</td><td>{dm(p.aprovado)}</td>
                     <td><b>{p.clienteNome}</b><div className="sub">{p.resumoItens}</div></td>
                     <td>{p.atendente}</td>
                     <td className="n">{semSimbolo(p.total)}</td><td className="n">{semSimbolo(p.material)}</td><td className="n rel-lucro">{semSimbolo(p.lucro)}</td>

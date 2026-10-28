@@ -58,6 +58,7 @@ describe('dias', () => {
 })
 
 test('mensagemRetorno', () => {
+  expect(mensagemRetorno('OS {os}', mk({ os: 7 }))).toBe('OS 007')
   expect(mensagemRetorno(MODELO, mk({ os: 971, clienteNome: 'Erika Vilhalva', total: 13000 })))
     .toBe('Olá, Erika! Tudo bem? Passando para saber se ficou alguma dúvida sobre o orçamento nº 971, no valor de R$ 130,00. Posso ajudar a fechar o pedido?')
   expect(mensagemRetorno('Olá, {cliente}!', mk({ clienteNome: '' }))).toBe('Olá, tudo bem!')

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { porcentagem } from '@shared/detalhe'
-import { formatarData } from '@shared/orcamento'
+import { formatarData, formatarOs } from '@shared/orcamento'
 import { rotuloPeriodo } from '@shared/relatorios'
 import type { Periodo } from '@shared/relatorios'
 import { DetalheItem } from './DetalheItem'
@@ -57,7 +57,7 @@ export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPron
           <tbody>
             {rel.pedidos.map((p) => (
               <tr key={p.id}>
-                <td>{p.os}</td><td>{dm(p.aprovado)}</td>
+                <td>{formatarOs(p.os)}</td><td>{dm(p.aprovado)}</td>
                 <td><b>{p.clienteNome}</b>{p.resumoItens !== '' && <> · {p.resumoItens}</>}</td>
                 <td className="n">{semSimbolo(p.total)}</td><td className="n">{semSimbolo(p.material)}</td>
                 <td className="n">{p.instalacaoArte > 0 ? semSimbolo(p.instalacaoArte) : '—'}</td><td className="n l">{semSimbolo(p.lucro)}</td>
@@ -96,7 +96,7 @@ export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPron
         return (
           <section key={p.id} className="pdf-pagina mes-pedido">
             <div className="mes-cab">
-              <b>OS {p.os} · {p.clienteNome}</b>
+              <b>OS {formatarOs(p.os)} · {p.clienteNome}</b>
               <span>aprovado {formatarData(p.aprovado)} · {p.atendente} · {p.status === 'entregue' ? 'entregue' : 'em produção'}</span>
             </div>
             {itens.map((i) => <DetalheItem key={i.chave} item={i} />)}

@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import type { Resposta } from '@shared/api'
 import { porcentagem } from '@shared/detalhe'
 import { formatarReais } from '@shared/dinheiro'
-import { formatarData, resumir } from '@shared/orcamento'
+import { formatarData, formatarOs, resumir } from '@shared/orcamento'
 import type { Orcamento, Resumo } from '@shared/orcamento'
 import { DetalheItem } from './DetalheItem'
 import { useLogo } from './useLogo'
@@ -65,7 +65,7 @@ export default function PdfInterno({ orcamentoId, onPronto }: { orcamentoId: num
       </header>
       <div className="pdf-regua" />
       <div className="pdf-tit">
-        <h1>Orçamento nº {o.os} · detalhamento</h1>
+        <h1>Orçamento nº {formatarOs(o.os as number)} · detalhamento</h1>
         <span>{partes.join(' · ')}</span>
       </div>
       <section className="pdf-cli">

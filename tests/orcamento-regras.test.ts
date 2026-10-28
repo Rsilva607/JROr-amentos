@@ -7,7 +7,7 @@ import { seedParaCadastro } from '@shared/seed'
 import type { SeedJson } from '@shared/seed'
 import {
   formatarData, itemDoCalculo, linkWhatsapp, mensagemWhatsapp, nomeArquivoPdf, orcamentoVazio, prazoPadrao,
-  recalcular, resumir, telefoneWhatsapp, validadeAte,
+  formatarOs, recalcular, resumir, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
 import type { Cliente, ItemOrcamento, Orcamento } from '@shared/orcamento'
 
@@ -75,6 +75,11 @@ describe('orçamento: regras', () => {
     const o = { ...base(), os: 981, cliente: { ...cli, nome: 'Erika Vilhalva' } }
     expect(mensagemWhatsapp('Olá, {cliente}! OS {os}: {total}', o, 58000)).toBe('Olá, Erika! OS 981: R$ 580,00')
     expect(mensagemWhatsapp('Olá, {cliente}!', { ...o, cliente: cli }, 0)).toBe('Olá, tudo bem!')
+  })
+  test('formatarOs: no mínimo 3 dígitos', () => {
+    expect([1, 42, 999, 1000].map(formatarOs)).toEqual(['001', '042', '999', '1000'])
+    expect(mensagemWhatsapp('OS {os}', { ...base(), os: 7 }, 0)).toBe('OS 007')
+    expect(nomeArquivoPdf({ ...base(), os: 7, cliente: cli })).toBe('Orcamento-007.pdf')
   })
   test('nome do PDF', () => {
     const o = { ...base(), os: 981 }

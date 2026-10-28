@@ -1,4 +1,4 @@
-import { dataAprovacao, dataLocal, formatarData, resumir } from './orcamento'
+import { dataAprovacao, dataLocal, formatarData, formatarOs, resumir } from './orcamento'
 import type { Orcamento, StatusOrcamento } from './orcamento'
 import type { Centavos, Config } from './motor/tipos'
 
@@ -156,7 +156,7 @@ export function csvRelatorio(r: Relatorio): string {
     [
       ['OS', 'Aprovado em', 'Cliente', 'Telefone', 'Itens', 'Atendente', 'Situação', 'Total', 'Material', 'Instalação e arte', 'Lucro'],
       ...r.pedidos.map((p) => [
-        p.os, formatarData(p.aprovado), p.clienteNome, p.telefone, p.resumoItens, p.atendente,
+        formatarOs(p.os), formatarData(p.aprovado), p.clienteNome, p.telefone, p.resumoItens, p.atendente,
         p.status === 'entregue' ? 'Entregue' : 'Em produção', reais(p.total), reais(p.material), reais(p.instalacaoArte), reais(p.lucro),
       ]),
     ],

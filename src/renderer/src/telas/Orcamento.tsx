@@ -4,7 +4,7 @@ import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { entradaPadrao } from '@shared/motor/orcamento'
 import {
-  dataLocal, estaVencido, formatarData, hojeLocal, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir,
+  dataLocal, estaVencido, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao, recalcular, resumir,
   ROTULO_STATUS, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
 import type {
@@ -377,7 +377,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     <>
       <div className="topo orc-topo">
         <h1>{o.os === null ? 'Novo orçamento' : 'Orçamento'}</h1>
-        <span className="os">{o.os === null ? 'OS na hora de salvar' : `OS ${o.os}`}</span>
+        <span className="os">{o.os === null ? 'OS na hora de salvar' : `OS ${formatarOs(o.os)}`}</span>
         <span className={`status st-${o.status}`}>{ROTULO_STATUS[o.status]}</span>
         <div className="acoes">
           {(sujo || o.id !== null) && <span className={`estado${sujo ? ' sujo' : ''}`}>{sujo ? 'Alterações não salvas' : 'Tudo salvo'}</span>}
