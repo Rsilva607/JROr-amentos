@@ -36,7 +36,7 @@ function createWindow(): void {
   win.on('close', (e) => {
     if (!alteracoes) return
     const escolha = dialog.showMessageBoxSync(win, {
-      type: 'warning', title: 'JR Orçamentos', message: 'Há alterações não salvas neste orçamento. Sair mesmo assim?',
+      type: 'warning', title: 'JR Orçamentos', message: 'Há alterações não salvas. Sair mesmo assim?',
       buttons: ['Sair sem salvar', 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true,
     })
     if (escolha === 1) e.preventDefault()
@@ -131,6 +131,7 @@ function iniciar(): void {
         abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) }
       }, handle)
       agendarBackupAutomatico(db)
+      if (lerConfigLocal(userData).revisarBackup) avisarRenderer('A configuração deste computador foi refeita. Confira a pasta de backup e o backup automático em Configurações.')
     } else {
       registrarIpcIndisponivel(handle)
     }

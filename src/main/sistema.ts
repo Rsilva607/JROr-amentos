@@ -10,7 +10,7 @@ import { verificarAcesso } from './alcance'
 import type { Acesso } from './alcance'
 import type { Repositorio } from './db/repositorio'
 import type { Handle } from './ipc'
-import { gravarConfigLocal, lerConfigLocal, pastaBackupPadrao } from './local'
+import { gravarConfigLocal, lerConfigLocal, lerConfigLocalChecada, pastaBackupPadrao } from './local'
 
 export interface DepsSistema {
   pastaBanco: string
@@ -180,6 +180,11 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
   const exigir = async (c: string): Promise<void> => {
     if ((await acesso(c)) === 'tempo') throw new Error(`Não foi possível acessar ${c}. Verifique se o computador onde fica está ligado e na rede.`)
   }
+  /** Grava o caminho do banco mantendo o resto; se a configuração estava danificada (padrões), pede para conferir o backup. */
+  const gravarCaminho = (caminho: string): void => {
+    const { config, danificada } = lerConfigLocalChecada(deps.userData)
+    gravarConfigLocal(deps.userData, { ...config, caminhoBanco: caminho, ...(danificada ? { revisarBackup: true } : {}) })
+  }
   const comBanco = (): Database.Database => { if (!deps.db) throw new Error('Banco de dados indisponível'); return deps.db }
 
   handle('sistema:estadoBanco', () => tentar(async () => deps.estado))
@@ -192,7 +197,7 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
       if (arquivo === null) return null
       await exigir(arquivo)
       validarBancoDoPrograma(arquivo)
-      gravarConfigLocal(deps.userData, { ...local(), caminhoBanco: arquivo })
+      gravarCaminho(arquivo)
       deps.reiniciar()
       return arquivo
     }))
@@ -206,7 +211,7 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
       const destino = join(pasta, 'jr-orcamentos.db')
       if (existsSync(destino)) throw new Error('Já existe um banco nesta pasta')
       await criarBancoNovo(db, destino)
-      gravarConfigLocal(deps.userData, { ...local(), caminhoBanco: destino })
+      gravarCaminho(destino)
       deps.reiniciar()
       return destino
     }))
@@ -216,7 +221,7 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
       const c = local()
       const pasta = c.pastaBackup ?? pastaBackupPadrao(deps.documentos)
       const responde = (await acesso(pasta)) !== 'tempo' // pasta de rede fora do ar: sem "último backup", mas a tela abre
-      return { caminho: (await deps.estado).caminho, pastaBackup: pasta, backupAutomatico: c.backupAutomatico, ultimoBackup: responde ? ultimoBackup(pasta)?.quando.toISOString() ?? null : null }
+      return { caminho: (await deps.estado).caminho, pastaBackup: pasta, backupAutomatico: c.backupAutomatico, ...(c.revisarBackup ? { revisarBackup: true } : {}), ultimoBackup: responde ? ultimoBackup(pasta)?.quando.toISOString() ?? null : null }
     }))
 
   handle('sistema:definirBackup', (c: unknown) =>
@@ -225,8 +230,9 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
       if (o.pastaBackup !== undefined && (typeof o.pastaBackup !== 'string' || o.pastaBackup.trim() === '')) throw new Error('Pasta de backup inválida')
       if (o.backupAutomatico !== undefined && typeof o.backupAutomatico !== 'boolean') throw new Error('Opção de backup automático inválida')
       const atual = local()
+      const { revisarBackup: _conferido, ...restante } = atual // salvar o backup é a conferência pedida
       gravarConfigLocal(deps.userData, {
-        ...atual,
+        ...restante,
         pastaBackup: o.pastaBackup !== undefined ? (o.pastaBackup as string) : atual.pastaBackup,
         backupAutomatico: o.backupAutomatico !== undefined ? (o.backupAutomatico as boolean) : atual.backupAutomatico,
       })

@@ -66,9 +66,9 @@ export function abrirBanco(caminho: string, opcoes: OpcoesAbrir = {}): Database.
     throw new ErroBanco(motivoDoErroSqlite(e), caminho, e instanceof Error ? e.message : undefined)
   }
   try {
+    db.pragma('busy_timeout = 5000') // antes de qualquer leitura: uma trava momentânea de outro PC não vira "inacessível"
     const versao = conferirBanco(db, caminho, memoria || opcoes.criar === true)
     db.pragma('journal_mode = DELETE')
-    db.pragma('busy_timeout = 5000')
     db.pragma('foreign_keys = ON')
     if (versao > 0 && versao < VERSAO_ATUAL) opcoes.antesDeMigrar?.(db)
     migrar(db)

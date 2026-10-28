@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -215,6 +215,27 @@ describe('backup', () => {
   })
 })
 
+describe('busy_timeout', () => {
+  /** Ordem dos pragmas executados durante `fn`: o timeout precisa vir antes de qualquer leitura (trava momentânea de outro PC). */
+  const pragmasDe = (fn: () => void): string[] => {
+    const espiao = vi.spyOn(Database.prototype, 'pragma')
+    try { fn(); return espiao.mock.calls.map((c) => String(c[0])) } finally { espiao.mockRestore() }
+  }
+
+  test('abrirBanco define busy_timeout antes de ler user_version / journal_mode', () => {
+    const c = join(dir, 'a.db')
+    abrir(c).close()
+    const ordem = pragmasDe(() => { abrir(c, undefined).close() })
+    expect(ordem[0]).toMatch(/^busy_timeout/)
+  })
+
+  test('validarBancoDoPrograma define busy_timeout antes de ler', () => {
+    const c = join(dir, 'a.db')
+    abrir(c).close()
+    expect(pragmasDe(() => validarBancoDoPrograma(c))[0]).toMatch(/^busy_timeout/)
+  })
+})
+
 describe('restaurar', () => {
   test('cria antes-de-restaurar, traz os dados do backup, migra backup v3 e mantém proximaOs = maior', async () => {
     const principal = join(dir, 'principal.db')
@@ -242,6 +263,21 @@ describe('restaurar', () => {
     // o arquivo em disco também está restaurado
     const lido = new Database(principal, { readonly: true })
     try { expect((lido.prepare("SELECT COUNT(*) n FROM material WHERE nome='Mat v3'").get() as { n: number }).n).toBe(1) } finally { lido.close() }
+  })
+
+  test('backup sem configOrcamento: restaura mesmo assim e a numeração de OS não volta', async () => {
+    const principal = join(dir, 'principal.db')
+    const bk = join(dir, 'sem-config.db')
+    const b = abrir(bk)
+    b.prepare("DELETE FROM config WHERE chave = 'configOrcamento'").run()
+    b.close()
+    const db = abrir(principal)
+    const repo = new Repositorio(db)
+    repo.salvarConfigOrcamento({ ...repo.lerConfigOrcamento(), proximaOs: 1500 })
+
+    await restaurar(db, principal, bk, join(dir, 'pasta'))
+
+    expect(new Repositorio(db).lerConfigOrcamento().proximaOs).toBe(1500)
   })
 
   test('banco configurado ausente: lança inacessivel e não cria arquivo nenhum no caminho', async () => {

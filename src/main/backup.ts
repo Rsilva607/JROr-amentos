@@ -98,7 +98,10 @@ export function validarBancoDoPrograma(caminho: string): void {
   } catch (e) {
     throw new ErroBanco(motivoDoErroSqlite(e), caminho, e instanceof Error ? e.message : undefined)
   }
-  try { conferirBanco(db, caminho, false) } finally { db.close() }
+  try {
+    db.pragma('busy_timeout = 5000')
+    conferirBanco(db, caminho, false)
+  } finally { db.close() }
 }
 
 /**
@@ -143,7 +146,8 @@ export async function restaurar(dbAtual: Database.Database, caminhoBanco: string
   if (!existsSync(caminhoBanco)) throw new ErroBanco('inacessivel', caminhoBanco)
   validarBancoDoPrograma(arquivoBackup)
   await fazerBackup(dbAtual, pastaBackup, 'antes-de-restaurar')
-  const osAtual = new Repositorio(dbAtual).lerConfigOrcamento().proximaOs
+  const configAtual = new Repositorio(dbAtual).lerConfigOrcamento()
+  const osAtual = configAtual.proximaOs
   const origem = new Database(arquivoBackup, { readonly: true, fileMustExist: true })
   try {
     await origem.backup(caminhoBanco) // a própria API de backup muda o "cookie" do esquema do destino: conexões abertas recarregam
@@ -155,6 +159,8 @@ export async function restaurar(dbAtual: Database.Database, caminhoBanco: string
     novo.pragma('foreign_keys = ON')
     migrar(novo)
     const repo = new Repositorio(novo)
+    // backup sem a chave (ex.: banco criado por versão antiga): parte da configuração deste banco, para não perder dados nem repetir OS
+    repo.garantirConfigOrcamento(configAtual)
     repo.salvarConfigOrcamento({ ...repo.lerConfigOrcamento(), proximaOs: osAtual }) // só aumenta: vira max(backup, atual)
   } finally { novo.close() }
 }

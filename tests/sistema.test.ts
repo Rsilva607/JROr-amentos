@@ -6,7 +6,7 @@ import type Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
 import { Repositorio } from '../src/main/db/repositorio'
 import { mensagemErroBanco, registrarBanco, registrarSistema } from '../src/main/sistema'
-import { lerConfigLocal } from '../src/main/local'
+import { gravarConfigLocal, lerConfigLocal } from '../src/main/local'
 import type { DepsBanco, DepsSistema } from '../src/main/sistema'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
@@ -265,6 +265,28 @@ describe('banco por computador', () => {
     expect(await b('escolherBanco')()).toEqual({ ok: true, valor: outro })
     expect(gravadoNoReinicio).toBe(outro)
     expect(reinicios).toBe(1)
+  })
+
+  test('escolherBanco com a configuração legível mantém pasta e backup automático', async () => {
+    const outro = join(dir, 'outro.db')
+    abrirBanco(outro, { criar: true }).close()
+    arquivoBanco = outro
+    gravarConfigLocal(userData, { caminhoBanco: join(dir, 'velho.db'), pastaBackup: 'D:\Backups', backupAutomatico: true })
+    expect(await b('escolherBanco')()).toMatchObject({ ok: true })
+    expect(cfg()).toEqual({ caminhoBanco: outro, pastaBackup: 'D:\Backups', backupAutomatico: true })
+  })
+
+  test('escolherBanco depois de config danificada marca para conferir o backup; infoBanco avisa e definirBackup limpa', async () => {
+    const outro = join(dir, 'outro.db')
+    abrirBanco(outro, { criar: true }).close()
+    arquivoBanco = outro
+    writeFileSync(join(userData, 'config-local.json'), '{ isto nao e json')
+    expect(await b('escolherBanco')()).toMatchObject({ ok: true })
+    expect(cfg()).toEqual({ caminhoBanco: outro, pastaBackup: null, backupAutomatico: false, revisarBackup: true })
+    expect((await b('infoBanco')()).valor).toMatchObject({ revisarBackup: true })
+    await b('definirBackup')({ backupAutomatico: false })
+    expect(cfg()).toEqual({ caminhoBanco: outro, pastaBackup: null, backupAutomatico: false })
+    expect((await b('infoBanco')()).valor).not.toHaveProperty('revisarBackup')
   })
 
   test('escolherBanco cancelado não grava nem reinicia', async () => {

@@ -2,7 +2,10 @@ import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from '
 import { dirname, join } from 'node:path'
 
 /** Configuração própria deste computador (fica em userData, nunca no banco compartilhado). */
-export interface ConfigLocal { caminhoBanco: string | null; pastaBackup: string | null; backupAutomatico: boolean }
+export interface ConfigLocal { caminhoBanco: string | null; pastaBackup: string | null; backupAutomatico: boolean
+  /** A configuração foi refeita porque o arquivo estava danificado: pedir para conferir o backup. Some ao salvar o backup. */
+  revisarBackup?: boolean
+}
 
 const ARQUIVO = 'config-local.json'
 const PADRAO: ConfigLocal = { caminhoBanco: null, pastaBackup: null, backupAutomatico: false }
@@ -22,7 +25,7 @@ export function lerConfigLocalChecada(pastaUserData: string): { config: ConfigLo
     const bruto = JSON.parse(texto) as Partial<ConfigLocal> | null
     if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return { config: { ...PADRAO }, danificada: true }
     const t = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null)
-    return { config: { caminhoBanco: t(bruto.caminhoBanco), pastaBackup: t(bruto.pastaBackup), backupAutomatico: bruto.backupAutomatico === true }, danificada: false }
+    return { config: { caminhoBanco: t(bruto.caminhoBanco), pastaBackup: t(bruto.pastaBackup), backupAutomatico: bruto.backupAutomatico === true, ...(bruto.revisarBackup === true ? { revisarBackup: true } : {}) }, danificada: false }
   } catch {
     return { config: { ...PADRAO }, danificada: true }
   }

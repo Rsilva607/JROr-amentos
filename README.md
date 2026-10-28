@@ -20,7 +20,7 @@ Este guia mostra, passo a passo, como instalar, ligar os 3 computadores, fazer b
 
 Esta é a pasta onde ficará o banco de dados. Os outros 2 computadores vão acessá-la pela rede.
 
-1. Abra o Windows Explorer e crie uma pasta chamada **`JR-Dados`**, por exemplo dentro de `C:\`.
+1. Abra o Explorador de Arquivos e crie uma pasta chamada **`JR-Dados`**, por exemplo dentro de `C:\`.
 2. Clique nela com o botão direito e escolha **Propriedades**.
 3. Abra a aba **Compartilhamento** e clique em **Compartilhamento avançado…**.
 4. Marque **Compartilhar esta pasta** e clique em **Permissões**.
@@ -123,7 +123,7 @@ O arquivo de configuração só deste computador estragou. Clique em **Escolher 
 
 ## 8. Desinstalar
 
-Pelo Windows: **Configurações → Aplicativos → JR Orçamentos → Desinstalar**. Isso remove só o programa. O banco (na pasta `JR-Dados`) e os backups **continuam onde estão**.
+Pelo Windows: **Configurações do Windows → Aplicativos → JR Orçamentos → Desinstalar**. Isso remove só o programa. O banco (na pasta `JR-Dados`) e os backups **continuam onde estão**.
 
 ---
 

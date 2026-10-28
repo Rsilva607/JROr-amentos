@@ -58,7 +58,7 @@ export interface SistemaApi {
   escolherBanco(): Promise<Resposta<string | null>>
   /** Escolhe a pasta, cria o banco novo a partir do atual (sem orçamentos/clientes, OS 1), grava e reabre. */
   criarBanco(): Promise<Resposta<string | null>>
-  infoBanco(): Promise<Resposta<{ caminho: string; pastaBackup: string; backupAutomatico: boolean; ultimoBackup: string | null }>>
+  infoBanco(): Promise<Resposta<{ caminho: string; pastaBackup: string; backupAutomatico: boolean; revisarBackup?: boolean; ultimoBackup: string | null }>>
   definirBackup(c: { pastaBackup?: string; backupAutomatico?: boolean }): Promise<Resposta<void>>
   escolherPastaBackup(): Promise<Resposta<string | null>>
   fazerBackupAgora(): Promise<Resposta<string>>
