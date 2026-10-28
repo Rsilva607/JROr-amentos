@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Resposta } from '@shared/api'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import { formatarData, formatarOs, resumir, validadeAte } from '@shared/orcamento'
+import { ehOs, formatarData, formatarOs, resumir, validadeAte } from '@shared/orcamento'
 import type { Orcamento, Resumo } from '@shared/orcamento'
 import type { SeedEmpresa } from '@shared/seed'
 import { AnexoPdf, useAnexo } from './AnexoPdf'
@@ -69,8 +69,9 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
       </header>
       <div className="pdf-regua" />
       <div className="pdf-tit">
-        <h1>Orçamento nº {formatarOs(o.os as number)}</h1>
-        <span>{formatarData(o.data)} · válido até {formatarData(validadeAte(o))}</span>
+        {/* aprovado vira Ordem de Serviço: a validade do orçamento deixa de valer */}
+        <h1>{ehOs(o.status) ? 'Ordem de Serviço' : 'Orçamento'} nº {formatarOs(o.os as number)}</h1>
+        <span>{formatarData(o.data)}{ehOs(o.status) ? '' : ` · válido até ${formatarData(validadeAte(o))}`}</span>
       </div>
       <section className="pdf-cli">
         <div className="pdf-lbl">Cliente</div>

@@ -105,7 +105,7 @@ describe('tela de orçamento', () => {
   test('montar orçamento das camisetas: total R$ 2.485,00, entrada 70% R$ 1.739,50, restante R$ 745,50', async () => {
     instalarApi()
     await montar(null)
-    expect(screen.getByText('OS na hora de salvar')).toBeTruthy()
+    expect(screen.getByText('Número na hora de salvar')).toBeTruthy()
     fireEvent.click(botao(/Adicionar produto/))
     await adicionarPeloModal('manga curta', '38')
     await waitFor(() => expect(linhasItens().length).toBe(1))
@@ -132,6 +132,13 @@ describe('tela de orçamento', () => {
     await waitFor(() => expect(txt('total')).toMatch(/R\$\s50,00/))
   })
 
+  test('cabeçalho: aprovado vira Ordem de Serviço com o mesmo número', async () => {
+    instalarApi([salvo([avulso('Serviço', 5500)], { status: 'producao' })])
+    await montar(1)
+    expect(await screen.findByRole('heading', { name: 'Ordem de Serviço' })).toBeTruthy()
+    expect(screen.getByText('nº 981')).toBeTruthy()
+  })
+
   test('desconto 10% aplica antes do mínimo', async () => {
     instalarApi([salvo([avulso('Serviço', 5500)])])
     await montar(1)
@@ -155,7 +162,7 @@ describe('tela de orçamento', () => {
     expect(l.querySelector('.n.oculto')?.textContent).toBe('•••••')
   })
 
-  test('Salvar chama salvarOrcamento e mostra a OS 981', async () => {
+  test('Salvar chama salvarOrcamento e mostra o nº 981', async () => {
     instalarApi()
     const { onSujo } = await montar(null)
     expect(onSujo).toHaveBeenLastCalledWith(false)
@@ -164,7 +171,7 @@ describe('tela de orçamento', () => {
     fireEvent.click(botao(/Salvar/))
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
     expect((salvar.mock.calls[0][0] as Orcamento).cliente.nome).toBe('Erika Vilhalva')
-    expect(await screen.findByText('OS 981')).toBeTruthy()
+    expect(await screen.findByText('nº 981')).toBeTruthy()
     await waitFor(() => expect(onSujo).toHaveBeenLastCalledWith(false))
   })
 

@@ -76,7 +76,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
         </div>
         <table>
           <thead>
-            <tr><th style={{ width: 72 }}>OS</th><th style={{ width: 110 }}>Data</th><th>Cliente</th><th>Atendente</th><th className="n">Total</th><th style={{ width: 130 }}>Status</th></tr>
+            <tr><th style={{ width: 72 }}>Nº</th><th style={{ width: 110 }}>Data</th><th>Cliente</th><th>Atendente</th><th className="n">Total</th><th style={{ width: 130 }}>Status</th></tr>
           </thead>
           <tbody>
             {visiveis.map((i) => (

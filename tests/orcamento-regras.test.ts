@@ -6,7 +6,7 @@ import type { ItemEntrada } from '@shared/motor/item'
 import { seedParaCadastro } from '@shared/seed'
 import type { SeedJson } from '@shared/seed'
 import {
-  formatarData, itemDoCalculo, linkWhatsapp, mensagemWhatsapp, nomeArquivoPdf, orcamentoVazio, prazoPadrao,
+  ehOs, formatarData, itemDoCalculo, linkWhatsapp, mensagemWhatsapp, nomeArquivoPdf, orcamentoVazio, prazoPadrao,
   formatarOs, recalcular, resumir, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
 import type { Cliente, ItemOrcamento, Orcamento } from '@shared/orcamento'
@@ -86,6 +86,13 @@ describe('orçamento: regras', () => {
     expect(nomeArquivoPdf({ ...o, cliente: { ...cli, nome: 'Grupo É os Guri/Pai: "VIP"' } })).toBe('Orcamento-981-Grupo-E-os-Guri-Pai-VIP.pdf')
     expect(nomeArquivoPdf({ ...o, cliente: cli })).toBe('Orcamento-981.pdf')
     expect(nomeArquivoPdf({ ...o, cliente: { ...cli, nome: 'A'.repeat(60) } })).toBe(`Orcamento-981-${'A'.repeat(40)}.pdf`)
+  })
+  test('aprovado vira Ordem de Serviço com o mesmo número; voltar para aguardando volta a ser orçamento', () => {
+    expect((['aguardando', 'producao', 'entregue', 'cancelado'] as const).map(ehOs)).toEqual([false, true, true, false])
+    const o = { ...base(), os: 981, cliente: { ...cli, nome: 'Erika Vilhalva' } }
+    expect(nomeArquivoPdf({ ...o, status: 'producao' })).toBe('OS-981-Erika-Vilhalva.pdf')
+    expect(nomeArquivoPdf({ ...o, status: 'entregue', cliente: cli })).toBe('OS-981.pdf')
+    expect(nomeArquivoPdf({ ...o, status: 'cancelado' })).toBe('Orcamento-981-Erika-Vilhalva.pdf')
   })
   test('validade e data', () => {
     expect(validadeAte({ ...base(), data: '2026-10-27', validadeDias: 30 })).toBe('2026-11-26')
