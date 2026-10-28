@@ -19,7 +19,7 @@ async function iniciar(): Promise<void> {
   const indisponivel = estado.ok && !estado.valor.aberto ? estado.valor : null
   await Promise.all([
     import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/banco.css'), import('./estilo/simulador.css'),
-    import('./estilo/adicionar.css'), import('./estilo/orcamento.css'), import('./estilo/inicio.css'), import('./estilo/clientes.css'),
+    import('./estilo/adicionar.css'), import('./estilo/orcamento.css'), import('./estilo/inicio.css'), import('./estilo/clientes.css'), import('./estilo/config.css'),
   ])
   if (indisponivel || !estado.ok) {
     const [{ default: BancoIndisponivel }, { AvisoProvider }] = await Promise.all([import('./telas/BancoIndisponivel'), import('./aviso')])

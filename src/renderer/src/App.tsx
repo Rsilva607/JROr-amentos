@@ -6,6 +6,7 @@ import { AvisoProvider, useAviso } from './aviso'
 import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
 import Clientes from './telas/Clientes'
+import Configuracoes from './telas/Configuracoes'
 import Fornecedores from './telas/Fornecedores'
 import Inicio from './telas/Inicio'
 import Materiais from './telas/Materiais'
@@ -13,7 +14,6 @@ import Orcamento from './telas/Orcamento'
 import Orcamentos from './telas/Orcamentos'
 import type { OpcoesAbrir } from './telas/Orcamentos'
 import Produtos from './telas/Produtos'
-import Placeholder from './telas/Placeholder'
 import Simulador from './telas/Simulador'
 import { Confirmar } from './ui'
 import type { Cliente } from '@shared/orcamento'
@@ -43,11 +43,9 @@ const GRUPOS: { grupo: string | null; itens: { id: Tela; nome: string; icone: Lu
   { grupo: 'Gestão', itens: [{ id: 'config', nome: 'Configurações', icone: Settings }] },
 ]
 
-const NOMES = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.id, i.nome]))) as Record<Tela, string>
-
 interface Editor { id: number | null; k: number; copiaVencida?: boolean; cliente?: Cliente }
 
-function Conteudo({ tela, onNovo, onNovoDe, onAbrir }: { tela: Tela; onNovo: () => void; onNovoDe: (cliente: Cliente) => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
+function Conteudo({ tela, onNovo, onNovoDe, onAbrir, onSujo }: { tela: Tela; onNovo: () => void; onNovoDe: (cliente: Cliente) => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void; onSujo: (sujo: boolean) => void }): React.JSX.Element {
   switch (tela) {
     case 'inicio': return <Inicio onNovo={onNovo} onAbrir={onAbrir} />
     case 'orcamentos': return <Orcamentos onNovo={onNovo} onAbrir={onAbrir} />
@@ -58,7 +56,7 @@ function Conteudo({ tela, onNovo, onNovoDe, onAbrir }: { tela: Tela; onNovo: () 
     case 'acabamentos': return <Acabamentos />
     case 'fornecedores': return <Fornecedores />
     case 'categorias': return <Categorias />
-    default: return <Placeholder titulo={NOMES[tela]} />
+    default: return <Configuracoes onSujo={onSujo} />
   }
 }
 
@@ -77,9 +75,9 @@ function App(): React.JSX.Element {
   const contador = useRef(0)
   const aoMudarSujo = useCallback((v: boolean) => { sujo.current = v }, [])
 
-  /** Executa a navegação; com orçamento aberto e alterações não salvas, pede confirmação antes. */
+  /** Executa a navegação; com orçamento ou configurações com alterações não salvas, pede confirmação antes. */
   function sair(acao: () => void): void {
-    if (editor && sujo.current) setPendente(() => acao)
+    if (sujo.current) setPendente(() => acao)
     else acao()
   }
   function ir(destino: Tela): void {
@@ -127,11 +125,11 @@ function App(): React.JSX.Element {
         <main className="conteudo" key={editor ? `orc-${editor.k}` : tela}>
           {editor
             ? <Orcamento id={editor.id} copiaVencida={editor.copiaVencida} clienteInicial={editor.cliente} onSujo={aoMudarSujo} />
-            : <Conteudo tela={tela} onNovo={() => abrir(null)} onNovoDe={(cliente) => abrir(null, { cliente })} onAbrir={abrir} />}
+            : <Conteudo tela={tela} onNovo={() => abrir(null)} onNovoDe={(cliente) => abrir(null, { cliente })} onAbrir={abrir} onSujo={aoMudarSujo} />}
         </main>
       </div>
       {pendente && (
-        <Confirmar titulo="Sair sem salvar?" texto="Este orçamento tem alterações que ainda não foram salvas. Se sair agora, elas serão perdidas."
+        <Confirmar titulo="Sair sem salvar?" texto={`${editor ? 'Este orçamento tem' : 'Estas configurações têm'} alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.`}
           rotuloSim="Sair sem salvar" onNao={() => setPendente(null)} onSim={() => { const a = pendente; setPendente(null); a() }} />
       )}
     </AvisoProvider>

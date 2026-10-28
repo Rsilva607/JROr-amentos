@@ -1,0 +1,35 @@
+.conf-grade { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
+.conf-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.conf .subnav { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.conf .subnav button { all: unset; box-sizing: border-box; cursor: pointer; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: var(--texto2); }
+.conf .subnav button:hover { background: var(--sup); }
+.conf .subnav button.ativo { background: var(--sup); color: var(--texto); font-weight: 600; }
+.conf .subnav button:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+.conf .form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 4px 16px 16px; }
+.conf .form .larga { grid-column: 1 / -1; }
+.conf .campo > label { display: block; font-size: 12px; color: var(--texto2); font-weight: 400; margin-bottom: 0; }
+.conf .campo > label > input[type=text], .conf .campo > label > textarea { display: block; margin-top: 4px; color: var(--texto); font-size: 13.5px; }
+.conf .campo textarea { font: inherit; width: 100%; border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; background: var(--bg); line-height: 1.6; resize: vertical; box-sizing: border-box; }
+.conf .form input[type=text] { border-radius: 8px; }
+.conf .logo-box { display: flex; align-items: center; gap: 14px; padding: 4px 16px 8px; }
+.conf .logo-box img { width: 110px; height: 82px; object-fit: contain; border: 1px dashed var(--borda); border-radius: 8px; padding: 8px; background: #fff; box-sizing: border-box; }
+.conf .logo-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.conf .logo-box .sub { margin-top: 6px; }
+.ok-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #1f7a3d; background: #e7f6ec; border-radius: 999px; padding: 3px 10px; }
+.ok-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1f9d55; }
+.conf .nota { font-size: 12.5px; color: var(--texto3); padding: 0 16px 14px; line-height: 1.5; margin: 0; }
+.conf .nota ul { margin: 6px 0 0; padding-left: 18px; }
+.conf .nota code { background: var(--sup); border-radius: 4px; padding: 0 4px; color: var(--texto); }
+.conf .linha-acoes { display: flex; gap: 8px; padding: 0 16px 16px; flex-wrap: wrap; }
+.conf .alternar { display: flex; align-items: center; font-size: 13.5px; color: var(--texto); gap: 0; position: relative; cursor: pointer; }
+.conf .alternar input { position: absolute; opacity: 0; width: 34px; height: 20px; margin: 0; left: 0; cursor: pointer; }
+.conf .toggle { display: inline-block; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--borda); position: relative; margin-right: 8px; }
+.conf .toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .12s; }
+.conf .alternar input:checked + .toggle { background: var(--texto); }
+.conf .alternar input:checked + .toggle::after { left: 17px; }
+.conf .alternar input:focus-visible + .toggle { outline: 2px solid var(--c); outline-offset: 1px; }
+.btn.perigo { color: #a3001b; border-color: #f3c4cc; }
+.conf-rodape { display: flex; justify-content: flex-end; gap: 8px; }
+.conf-erro { margin: 0; color: var(--erro-texto); background: var(--erro-bg); border: 1px solid var(--erro-borda); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.conf .form + .nota { padding-top: 14px; }
+.conf .campo > label > textarea[aria-label] { margin-top: 0; }
