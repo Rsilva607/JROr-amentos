@@ -8,7 +8,7 @@ import { GraficoHistorico } from '../GraficoHistorico'
 import { useAviso } from '../aviso'
 import { NOMES_TIPO, dataBr, descreverCusto, unidadeExibicao } from '../custo'
 import { Confirmar, Dialogo, Selo } from '../ui'
-import { PrecosFornecedor, rotuloQtd, usaQtd } from './PrecosFornecedor'
+import { FornecedorDoLote, PrecosFornecedor, rotuloQtd, usaQtd } from './PrecosFornecedor'
 
 interface Forn { id: number; nome: string; ativo: boolean }
 interface Hist { data: string; custoAntigo: number; custoNovo: number }
@@ -20,6 +20,8 @@ interface Rascunho {
 }
 
 const TIPOS = Object.keys(NOMES_TIPO) as TipoMaterial[]
+/** Valor da opção "Nova categoria…" do select (troca o select por um campo de texto). */
+const NOVA = '__nova'
 
 export const MATERIAL_VAZIO: Material = {
   id: 0, nome: '', categoria: '', tipo: 'area', custoCompra: 0, qtdCompra: 1, larguraCm: null, alturaCm: null,
@@ -84,6 +86,8 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
   const [uso, setUso] = useState<{ id: number; nome: string }[]>([])
   const [confirmar, setConfirmar] = useState<'desativar' | 'excluir' | null>(null)
   const existente = material.id !== 0
+  const [novaCat, setNovaCat] = useState(false)
+  const categoriasOpc = categorias.includes(material.categoria) || material.categoria === '' ? categorias : [...categorias, material.categoria]
 
   // custo/quantidade do preço padrão mudaram por fora (aba de fornecedores)
   useEffect(() => {
@@ -151,8 +155,16 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
           </div>
           <div className="campo">
             <label htmlFor="mat-cat">Categoria</label>
-            <input id="mat-cat" type="text" list="mat-cats" value={r.categoria} onChange={(e) => set({ categoria: e.target.value })} />
-            <datalist id="mat-cats">{categorias.map((c) => <option key={c} value={c} />)}</datalist>
+            <select id="mat-cat" value={novaCat ? NOVA : r.categoria}
+              onChange={(e) => { const v = e.target.value; setNovaCat(v === NOVA); set({ categoria: v === NOVA ? '' : v }) }}>
+              <option value="">Escolha…</option>
+              {categoriasOpc.map((c) => <option key={c} value={c}>{c}</option>)}
+              <option value={NOVA}>Nova categoria…</option>
+            </select>
+            {novaCat && (
+              <input type="text" aria-label="Nome da nova categoria" placeholder="Nome da nova categoria" autoFocus style={{ marginTop: 6 }}
+                value={r.categoria} onChange={(e) => set({ categoria: e.target.value })} />
+            )}
           </div>
         </div>
 
@@ -230,9 +242,9 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
         </div>
         {tentou && 'erro' in montado && <div className="aviso" role="note">{montado.erro}</div>}
 
-        {existente && r.tipo !== 'lote' && (
-          <PrecosFornecedor material={material} fornecedores={fornecedores} aoMudar={aoMudar} />
-        )}
+        {existente && (r.tipo === 'lote'
+          ? <FornecedorDoLote material={material} fornecedores={fornecedores} />
+          : <PrecosFornecedor material={material} fornecedores={fornecedores} aoMudar={aoMudar} />)}
 
         {existente && (
           <div className="secao">

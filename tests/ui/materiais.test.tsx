@@ -59,6 +59,50 @@ describe('Esc nos diálogos', () => {
   })
 })
 
+describe('fornecedor do lote', () => {
+  test('material de lote escolhe o fornecedor no preço padrão', async () => {
+    const lote = { ...mat(9, 'Panfleto 10x15', 'Papéis'), tipo: 'lote', custoCompra: 0, lotes: [{ quantidade: 1000, custo: 12000, prazoDias: 4, maoDeObraPct: null }] }
+    const salvarPreco = vi.fn(async () => ({ ok: true, valor: 7 }))
+    instalarApi({
+      listarMateriais: vi.fn(async () => ({ ok: true, valor: [lote] })),
+      listarFornecedores: vi.fn(async () => ({ ok: true, valor: [{ id: 1, nome: 'Gráfica X', ativo: true }] })),
+      listarPrecos: vi.fn(async () => ({ ok: true, valor: [{ id: 7, materialId: 9, fornecedorId: null, custoCompra: 0, qtdCompra: 1, padrao: true }] })),
+      salvarPreco,
+    })
+    montar()
+    fireEvent.click(await screen.findByText('Panfleto 10x15'))
+    expect(screen.queryByText('Preços por fornecedor')).toBeNull()
+    const sel = await screen.findByLabelText('Fornecedor')
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Gráfica X' })).toBeTruthy())
+    fireEvent.change(sel, { target: { value: '1' } })
+    await waitFor(() => expect(salvarPreco).toHaveBeenCalledWith({ id: 7, materialId: 9, fornecedorId: 1, custoCompra: 0, qtdCompra: 1, padrao: true }))
+  })
+})
+
+describe('categoria do material', () => {
+  test('lista junta as categorias cadastradas e as dos materiais; permite criar outra', async () => {
+    const salvarMaterial = vi.fn(async () => ({ ok: true, valor: 1 }))
+    instalarApi({
+      salvarMaterial,
+      listarCategorias: vi.fn(async () => ({ ok: true, valor: [
+        { id: 1, nome: 'Banners', icone: 'x', ordem: 1, ativo: true },
+        { id: 2, nome: 'Velha', icone: 'x', ordem: 2, ativo: false },
+      ] })),
+    })
+    montar()
+    fireEvent.click(await screen.findByText('Lona brilho'))
+    const sel = await screen.findByLabelText('Categoria') as HTMLSelectElement
+    await waitFor(() => expect([...sel.options].map((o) => o.textContent)).toEqual(['Escolha…', 'Banners', 'Lonas', 'Papéis', 'Nova categoria…']))
+    expect(sel.value).toBe('Lonas')
+    fireEvent.change(sel, { target: { value: 'Banners' } })
+    expect(sel.value).toBe('Banners')
+    fireEvent.change(sel, { target: { value: '__nova' } })
+    fireEvent.change(screen.getByLabelText('Nome da nova categoria'), { target: { value: 'Máquinas' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(salvarMaterial).toHaveBeenCalledWith(expect.objectContaining({ categoria: 'Máquinas' })))
+  })
+})
+
 describe('campo Perda (%)', () => {
   test('só aparece para bobina', async () => {
     instalarApi()
