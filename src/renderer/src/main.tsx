@@ -11,6 +11,9 @@ async function iniciar(): Promise<void> {
     raiz.render(<PdfCliente orcamentoId={Number(rota[1])} onPronto={() => window.sistema.pdfPronto()} />)
     return
   }
+  // O banco abre depois da janela (pode estar numa pasta de rede lenta): mostra o andamento enquanto isso.
+  await Promise.all([import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/banco.css')])
+  raiz.render(<main className="banco-indisp" role="status"><p className="banco-abrindo">Abrindo o banco de dados…</p></main>)
   const estado = await window.sistema.estadoBanco()
   const indisponivel = estado.ok && !estado.valor.aberto ? estado.valor : null
   await Promise.all([

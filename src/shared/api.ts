@@ -32,7 +32,7 @@ export const METODOS_LEITURA: readonly MetodoRepo[] = [
 
 export type EstadoBanco =
   | { aberto: true; caminho: string }
-  | { aberto: false; caminho: string; motivo: 'inacessivel' | 'invalido' | 'versaoNova'; mensagem: string }
+  | { aberto: false; caminho: string; motivo: 'inacessivel' | 'invalido' | 'versaoNova' | 'configuracao'; mensagem: string }
 
 export interface SistemaApi {
   salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>

@@ -1,13 +1,13 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { dirname, join } from 'path'
 import type Database from 'better-sqlite3'
-import type { EstadoBanco } from '@shared/api'
-import { backupAutomatico, backupSincrono } from './backup'
-import { ErroBanco, abrirBanco } from './db/abrir'
+import { abrirParaUso } from './abertura'
+import { verificarAcesso } from './alcance'
+import { backupAutomatico } from './backup'
 import { Repositorio } from './db/repositorio'
 import { registrarIpc, registrarIpcIndisponivel } from './ipc'
-import { caminhoPadraoBanco, lerConfigLocal, pastaBackupPadrao } from './local'
-import { mensagemErroBanco, registrarBanco, registrarSistema } from './sistema'
+import { lerConfigLocal, pastaBackupPadrao } from './local'
+import { registrarBanco, registrarSistema } from './sistema'
 import { gerarPdfCliente } from './pdf'
 
 let db: Database.Database | null = null
@@ -76,46 +76,65 @@ function avisarRenderer(texto: string): void {
   else alvo.send('sistema:aviso', texto)
 }
 
-/** Backup automático (se ligado neste computador): ao abrir e a cada hora, uma vez por dia. */
+/** Backup automático (se ligado neste computador): ao abrir e a cada hora, uma vez por dia. Nunca trava nem lança. */
 function agendarBackupAutomatico(banco: Database.Database): void {
-  const rodar = (): void => {
-    const c = lerConfigLocal(app.getPath('userData'))
-    if (!c.backupAutomatico) return
-    void backupAutomatico(banco, c.pastaBackup ?? pastaBackupPadrao(app.getPath('documents')), avisarRenderer)
+  let rodando = false
+  const rodar = async (): Promise<void> => {
+    if (rodando) return
+    rodando = true
+    try {
+      const c = lerConfigLocal(app.getPath('userData'))
+      if (!c.backupAutomatico) return
+      const pasta = c.pastaBackup ?? pastaBackupPadrao(app.getPath('documents'))
+      // Pasta de rede fora do ar: pula esta rodada em vez de travar o programa nas leituras síncronas.
+      if ((await verificarAcesso(pasta)) === 'tempo') { avisarRenderer(`Backup automático não feito: a pasta ${pasta} não respondeu.`); return }
+      await backupAutomatico(banco, pasta, avisarRenderer)
+    } finally { rodando = false }
   }
-  rodar()
-  temporizador = setInterval(rodar, 60 * 60 * 1000)
+  void rodar()
+  temporizador = setInterval(() => { void rodar() }, 60 * 60 * 1000)
 }
 
 function iniciar(): void {
   const userData = app.getPath('userData')
-  const config = lerConfigLocal(userData)
-  const caminho = config.caminhoBanco ?? caminhoPadraoBanco(userData)
   const handle = (canal: string, fn: (...a: any[]) => any): void => { ipcMain.handle(canal, (_evt, ...a) => fn(...a)) } // eslint-disable-line @typescript-eslint/no-explicit-any
-  let estado: EstadoBanco = { aberto: true, caminho }
-  try {
-    db = abrirBanco(caminho, {
-      // Só a primeira execução (sem configuração) cria o arquivo; um caminho configurado ausente é erro, nunca um banco vazio.
-      criar: config.caminhoBanco === null,
-      antesDeMigrar: (d) => {
-        const ladoDoBanco = dirname(caminho)
-        try { backupSincrono(d, config.pastaBackup ?? ladoDoBanco, 'antes-de-atualizar') } catch (e) {
-          if (config.pastaBackup === null) throw e
-          backupSincrono(d, ladoDoBanco, 'antes-de-atualizar') // pasta escolhida não aceita gravação: ao lado do banco
-        }
-      }
-    })
-  } catch (e) {
-    if (!(e instanceof ErroBanco)) {
-      dialog.showErrorBox('JR Orçamentos', `Não foi possível abrir o banco de dados: ${caminho} — ${e instanceof Error ? e.message : String(e)}`)
-      app.quit()
-      return
+
+  // A janela abre já, com "Abrindo o banco de dados…"; o banco abre depois (rede lenta não trava mais o programa).
+  const abertura = abrirParaUso(userData).then((r) => {
+    db = r.db
+    if (db) {
+      const repo = new Repositorio(db)
+      registrarIpc(repo, handle)
+      registrarSistema({
+        pastaBanco: dirname(r.estado.caminho),
+        repo,
+        gerarPdf: gerarPdfCliente,
+        perguntarOndeSalvar: async (nome) => {
+          const r2 = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+          return r2.canceled || !r2.filePath ? null : r2.filePath
+        },
+        escolherArquivo: async () => {
+          const r2 = await dialog.showOpenDialog({ properties: ['openFile'] })
+          return r2.canceled || r2.filePaths.length === 0 ? null : r2.filePaths[0]
+        },
+        abrirUrl: (url) => shell.openExternal(url),
+        abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) }
+      }, handle)
+      agendarBackupAutomatico(db)
+    } else {
+      registrarIpcIndisponivel(handle)
     }
-    estado = { aberto: false, caminho, motivo: e.motivo, mensagem: mensagemErroBanco(e.motivo, caminho) }
-  }
+    return r.estado
+  })
+  abertura.catch((e) => {
+    dialog.showErrorBox('JR Orçamentos', `Não foi possível abrir o banco de dados: ${e instanceof Error ? e.message : String(e)}`)
+    app.quit()
+  })
 
   registrarBanco({
-    userData, documentos: app.getPath('documents'), db, estado,
+    userData, documentos: app.getPath('documents'),
+    get db() { return db },
+    estado: abertura,
     escolherArquivoBanco: async () => {
       const r = await dialog.showOpenDialog({ title: 'Escolher o banco de dados', properties: ['openFile'], filters: [{ name: 'Banco do JR Orçamentos', extensions: ['db'] }] })
       return r.canceled || r.filePaths.length === 0 ? null : r.filePaths[0]
@@ -136,29 +155,7 @@ function iniciar(): void {
     abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) }
   }, handle)
 
-  if (db) {
-    const repo = new Repositorio(db)
-    registrarIpc(repo, handle)
-    registrarSistema({
-      pastaBanco: dirname(caminho),
-      repo,
-      gerarPdf: gerarPdfCliente,
-      perguntarOndeSalvar: async (nome) => {
-        const r = await dialog.showSaveDialog({ defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
-        return r.canceled || !r.filePath ? null : r.filePath
-      },
-      escolherArquivo: async () => {
-        const r = await dialog.showOpenDialog({ properties: ['openFile'] })
-        return r.canceled || r.filePaths.length === 0 ? null : r.filePaths[0]
-      },
-      abrirUrl: (url) => shell.openExternal(url),
-      abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) }
-    }, handle)
-  } else {
-    registrarIpcIndisponivel(handle)
-  }
   createWindow()
-  if (db) agendarBackupAutomatico(db)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

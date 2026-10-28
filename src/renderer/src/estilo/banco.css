@@ -7,3 +7,4 @@
 .banco-caminho { display: flex; flex-direction: column; gap: 6px; background: var(--sup2); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; }
 .banco-caminho code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; word-break: break-all; color: var(--texto); }
 .banco-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.banco-abrindo { margin: 0; color: var(--texto2); font-size: 15px; }

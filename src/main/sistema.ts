@@ -4,7 +4,8 @@ import type Database from 'better-sqlite3'
 import type { EstadoBanco } from '@shared/api'
 import { nomeArquivoPdf } from '@shared/orcamento'
 import { criarBancoNovo, fazerBackup, restaurar, ultimoBackup, validarBancoDoPrograma } from './backup'
-import type { MotivoErroBanco } from './db/abrir'
+import { verificarAcesso } from './alcance'
+import type { Acesso } from './alcance'
 import type { Repositorio } from './db/repositorio'
 import type { Handle } from './ipc'
 import { gravarConfigLocal, lerConfigLocal, pastaBackupPadrao } from './local'
@@ -84,7 +85,10 @@ export interface DepsBanco {
   documentos: string
   /** null = o banco não abriu. */
   db: Database.Database | null
-  estado: EstadoBanco
+  /** Pode ser uma promessa: o banco abre depois da janela. */
+  estado: EstadoBanco | Promise<EstadoBanco>
+  /** Confere (com limite de tempo) se um caminho de rede responde. Padrão: 8 s. */
+  acessar?: (caminho: string) => Promise<Acesso>
   escolherArquivoBanco(): Promise<string | null>
   escolherPasta(titulo: string): Promise<string | null>
   escolherBackup(pasta: string): Promise<string | null>
@@ -94,11 +98,7 @@ export interface DepsBanco {
   abrirCaminho(caminho: string): Promise<void>
 }
 
-export function mensagemErroBanco(motivo: MotivoErroBanco, caminho: string): string {
-  if (motivo === 'inacessivel') return `Não foi possível abrir o banco de dados em ${caminho}. Verifique se o computador onde ele fica está ligado e na rede.`
-  if (motivo === 'versaoNova') return 'Este banco foi atualizado por uma versão mais nova do JR Orçamentos. Instale a versão nova neste computador.'
-  return `O arquivo ${caminho} não é um banco do JR Orçamentos.`
-}
+export { mensagemErroBanco } from './abertura'
 
 /** DD/MM/AAAA HH:mm do backup: pelo nome do arquivo, senão pela data de modificação. */
 export function dataDoBackup(arquivo: string): string {
@@ -112,6 +112,11 @@ export function dataDoBackup(arquivo: string): string {
 export function registrarBanco(deps: DepsBanco, handle: Handle): void {
   const local = (): ReturnType<typeof lerConfigLocal> => lerConfigLocal(deps.userData)
   const pastaBackup = (): string => local().pastaBackup ?? pastaBackupPadrao(deps.documentos)
+  const acesso = (c: string): Promise<Acesso> => (deps.acessar ?? ((x: string) => verificarAcesso(x)))(c)
+  /** Antes de qualquer leitura síncrona: o caminho de rede precisa responder. */
+  const exigir = async (c: string): Promise<void> => {
+    if ((await acesso(c)) === 'tempo') throw new Error(`Não foi possível acessar ${c}. Verifique se o computador onde fica está ligado e na rede.`)
+  }
   const comBanco = (): Database.Database => { if (!deps.db) throw new Error('Banco de dados indisponível'); return deps.db }
 
   handle('sistema:estadoBanco', () => tentar(async () => deps.estado))
@@ -122,6 +127,7 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
     tentar(async () => {
       const arquivo = await deps.escolherArquivoBanco()
       if (arquivo === null) return null
+      await exigir(arquivo)
       validarBancoDoPrograma(arquivo)
       gravarConfigLocal(deps.userData, { ...local(), caminhoBanco: arquivo })
       deps.reiniciar()
@@ -133,6 +139,7 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
       const db = comBanco()
       const pasta = await deps.escolherPasta('Pasta para o banco novo')
       if (pasta === null) return null
+      await exigir(pasta)
       const destino = join(pasta, 'jr-orcamentos.db')
       if (existsSync(destino)) throw new Error('Já existe um banco nesta pasta')
       await criarBancoNovo(db, destino)
@@ -145,7 +152,8 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
     tentar(async () => {
       const c = local()
       const pasta = c.pastaBackup ?? pastaBackupPadrao(deps.documentos)
-      return { caminho: deps.estado.caminho, pastaBackup: pasta, backupAutomatico: c.backupAutomatico, ultimoBackup: ultimoBackup(pasta)?.quando.toISOString() ?? null }
+      const responde = (await acesso(pasta)) !== 'tempo' // pasta de rede fora do ar: sem "último backup", mas a tela abre
+      return { caminho: (await deps.estado).caminho, pastaBackup: pasta, backupAutomatico: c.backupAutomatico, ultimoBackup: responde ? ultimoBackup(pasta)?.quando.toISOString() ?? null : null }
     }))
 
   handle('sistema:definirBackup', (c: unknown) =>
@@ -163,11 +171,12 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
 
   handle('sistema:escolherPastaBackup', () => tentar(() => deps.escolherPasta('Pasta dos backups')))
 
-  handle('sistema:fazerBackupAgora', () => tentar(async () => fazerBackup(comBanco(), pastaBackup(), 'manual')))
+  handle('sistema:fazerBackupAgora', () => tentar(async () => { const pasta = pastaBackup(); await exigir(pasta); return fazerBackup(comBanco(), pasta, 'manual') }))
 
   handle('sistema:abrirPastaBackup', () =>
     tentar(async () => {
       const pasta = pastaBackup()
+      await exigir(pasta)
       mkdirSync(pasta, { recursive: true })
       await deps.abrirCaminho(pasta)
     }))
@@ -176,12 +185,14 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
     tentar(async () => {
       const db = comBanco()
       const pasta = pastaBackup()
+      await exigir(pasta)
       const arquivo = await deps.escolherBackup(pasta)
       if (arquivo === null) return false
+      await exigir(arquivo)
       validarBancoDoPrograma(arquivo)
       const ok = await deps.confirmar(`Isto substitui todos os dados atuais pelos do backup de ${dataDoBackup(arquivo)}. Feche o programa nos outros computadores antes.`)
       if (!ok) return false
-      await restaurar(db, deps.estado.caminho, arquivo, pasta)
+      await restaurar(db, (await deps.estado).caminho, arquivo, pasta)
       deps.reiniciar()
       return true
     }))

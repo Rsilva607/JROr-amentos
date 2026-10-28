@@ -161,6 +161,7 @@ describe('banco por computador', () => {
   let resposta: boolean
   let bancoDeps: DepsBanco
   let c2: Map<string, Fn>
+  let lentos: string[]
   const b = (n: string): Fn => c2.get('sistema:' + n)!
   const cfg = (): ReturnType<typeof lerConfigLocal> => lerConfigLocal(userData)
 
@@ -175,7 +176,9 @@ describe('banco por computador', () => {
       confirmar: async (t) => { perguntas.push(t); return resposta },
       reiniciar: () => { reinicios++ },
       abrirCaminho: async (c) => { aberturas.push('arq:' + c) },
+      acessar: async (c) => (lentos.some((l) => c.startsWith(l)) ? 'tempo' : 'ok'),
     }
+    lentos = []
     c2 = new Map()
     registrarBanco(bancoDeps, (c, fn) => { c2.set(c, fn) })
   })
@@ -321,6 +324,33 @@ describe('banco por computador', () => {
     expect(await b('restaurarBackup')()).toMatchObject({ ok: false })
     expect(perguntas).toEqual([])
     expect(reinicios).toBe(0)
+  })
+
+  test('caminho que não responde (rede): escolherBanco e restaurarBackup dão erro sem ler nem gravar', async () => {
+    const lento = join(dir, 'lento.db'); lentos = [lento]
+    arquivoBanco = lento
+    expect(await b('escolherBanco')()).toMatchObject({ ok: false, erro: expect.stringContaining('Não foi possível acessar') })
+    expect(existsSync(join(userData, 'config-local.json'))).toBe(false)
+    arquivoBackup = lento
+    expect(await b('restaurarBackup')()).toMatchObject({ ok: false })
+    expect(perguntas).toEqual([])
+    expect(reinicios).toBe(0)
+  })
+
+  test('pasta de backup que não responde: infoBanco responde sem último backup; backup agora dá erro', async () => {
+    const pasta = join(dir, 'rede'); await b('definirBackup')({ pastaBackup: pasta }); lentos = [pasta]
+    expect(await b('infoBanco')()).toMatchObject({ ok: true, valor: { pastaBackup: pasta, ultimoBackup: null } })
+    expect(await b('fazerBackupAgora')()).toMatchObject({ ok: false })
+    expect(existsSync(pasta)).toBe(false)
+  })
+
+  test('estado pode ser uma promessa (banco ainda abrindo)', async () => {
+    let liberar!: (e: { aberto: true; caminho: string }) => void
+    bancoDeps.estado = new Promise((res) => { liberar = res })
+    c2 = new Map(); registrarBanco(bancoDeps, (c, fn) => { c2.set(c, fn) })
+    const p = b('estadoBanco')()
+    liberar({ aberto: true, caminho: 'Q' })
+    expect(await p).toEqual({ ok: true, valor: { aberto: true, caminho: 'Q' } })
   })
 
   test('tentarDeNovo reinicia', async () => {
