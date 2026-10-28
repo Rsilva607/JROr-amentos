@@ -56,6 +56,12 @@ Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, 
 afterEach(() => { cleanup(); logoBanco = null })
 
 describe('PdfInterno', () => {
+  test('aprovado: título Ordem de Serviço com o mesmo número', async () => {
+    instalar(pedido([placa()], { status: 'entregue' }))
+    render(<PdfInterno orcamentoId={5} onPronto={vi.fn()} />)
+    expect(await screen.findByText('Ordem de Serviço nº 958 · detalhamento')).toBeTruthy()
+  })
+
   test('mostra o selo, o título, a linha de datas e as linhas de custo', async () => {
     const { container } = await montar(pedido([placa()]))
     const t = texto(container)

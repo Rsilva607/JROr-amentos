@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import { basename, extname, isAbsolute, join, relative, resolve } from 'path'
 import type Database from 'better-sqlite3'
 import type { EstadoBanco } from '@shared/api'
-import { formatarOs, nomeArquivoPdf } from '@shared/orcamento'
+import { ehOs, formatarOs, nomeArquivoPdf } from '@shared/orcamento'
 import { csvRelatorio, montarRelatorio, periodoDoMes } from '@shared/relatorios'
 import type { Periodo } from '@shared/relatorios'
 import { criarBancoNovo, fazerBackup, restaurar, ultimoBackup, validarBancoDoPrograma } from './backup'
@@ -80,7 +80,7 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
   handle('sistema:salvarPdfInterno', (orcamentoId: number) =>
     tentar(async () => {
       const o = deps.repo.lerOrcamento(orcamentoId)
-      const destino = await deps.perguntarOndeSalvar(`OS ${formatarOs(o.os as number)} - interno.pdf`)
+      const destino = await deps.perguntarOndeSalvar(`${ehOs(o.status) ? 'OS' : 'Orçamento'} ${formatarOs(o.os as number)} - interno.pdf`)
       if (destino === null) return null
       const pdf = await deps.gerarPdf(`pdf-interno=${orcamentoId}`)
       writeFileSync(destino, pdf)

@@ -112,6 +112,11 @@ export function formatarOs(os: number): string {
   return String(os).padStart(3, '0')
 }
 
+/** Aprovado (em produção ou entregue), o orçamento vira Ordem de Serviço com o mesmo número. */
+export function ehOs(status: StatusOrcamento): boolean {
+  return status === 'producao' || status === 'entregue'
+}
+
 export function linkWhatsapp(telefone: string, mensagem: string): string | null {
   const t = telefoneWhatsapp(telefone)
   return t === null ? null : `https://wa.me/${t}?text=${encodeURIComponent(mensagem)}`
@@ -128,7 +133,8 @@ export function nomeArquivoPdf(o: Orcamento): string {
   const nome = o.cliente.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '')
   const os = o.os === null ? '' : `-${formatarOs(o.os)}`
-  return nome === '' ? `Orcamento${os}.pdf` : `Orcamento${os}-${nome}.pdf`
+  const tipo = ehOs(o.status) ? 'OS' : 'Orcamento'
+  return nome === '' ? `${tipo}${os}.pdf` : `${tipo}${os}-${nome}.pdf`
 }
 
 export function recalcular(o: Orcamento, cad: Cadastro): { orcamento: Orcamento; diferencas: Diferenca[] } {

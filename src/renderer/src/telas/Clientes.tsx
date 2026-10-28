@@ -174,7 +174,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
               <div className="cab2"><h3>Histórico de orçamentos</h3><span className="dica">clique para abrir · Duplicar repete o pedido</span></div>
               {itens && itens.length > 0 && (
                 <table>
-                  <thead><tr><th>OS</th><th>Data</th><th>Itens</th><th className="n">Total</th><th>Status</th><th /></tr></thead>
+                  <thead><tr><th>Nº</th><th>Data</th><th>Itens</th><th className="n">Total</th><th>Status</th><th /></tr></thead>
                   <tbody>
                     {itens.map((o) => (
                       <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>

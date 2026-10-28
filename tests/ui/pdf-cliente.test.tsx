@@ -47,6 +47,16 @@ Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, 
 afterEach(cleanup)
 
 describe('PdfCliente', () => {
+  test('aprovado: título Ordem de Serviço com o mesmo número e sem validade', async () => {
+    instalar(camisetas({ status: 'producao' }))
+    const { container } = render(<PdfCliente orcamentoId={5} onPronto={vi.fn()} />)
+    await screen.findByText('Ordem de Serviço nº 981')
+    const t = container.textContent ?? ''
+    expect(t).toContain('21/10/2026')
+    expect(t).not.toContain('válido até')
+    expect(t).not.toContain('Orçamento nº')
+  })
+
   test('mostra empresa, cliente, itens, total, entrada 70% e restante das camisetas', async () => {
     const { container } = await montar(camisetas())
     const t = container.textContent ?? ''

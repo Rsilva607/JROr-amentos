@@ -93,7 +93,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             ? <div className="vazio">Nenhum orçamento parado 🎉</div>
             : (
               <table>
-                <thead><tr><th>OS</th><th>Cliente</th><th className="n">Total</th><th>Parado</th><th /></tr></thead>
+                <thead><tr><th>Nº</th><th>Cliente</th><th className="n">Total</th><th>Parado</th><th /></tr></thead>
                 <tbody>
                   {parados.map((o) => {
                     const dias = diasParado(o, hoje) ?? 0
