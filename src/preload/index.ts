@@ -18,6 +18,7 @@ const sistema: SistemaApi = {
   abrirWhatsapp: (url) => ipcRenderer.invoke('sistema:abrirWhatsapp', url),
   escolherAnexo: () => ipcRenderer.invoke('sistema:escolherAnexo'),
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),
+  lerAnexoImagem: (caminho) => ipcRenderer.invoke('sistema:lerAnexoImagem', caminho),
   pdfPronto: () => ipcRenderer.send('sistema:pdfPronto'),
   definirAlteracoes: (sujo) => ipcRenderer.send('sistema:definirAlteracoes', sujo === true),
   estadoBanco: () => ipcRenderer.invoke('sistema:estadoBanco'),

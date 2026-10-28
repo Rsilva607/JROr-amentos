@@ -137,6 +137,10 @@ const MIGRACOES: string[] = [
   ALTER TABLE orcamento ADD COLUMN cancelado_em TEXT;
   CREATE INDEX ix_orcamento_status ON orcamento(status);
   `,
+  // v5: bobina comprada de X em X cm (adesivo de recorte/jateado de metro em metro)
+  `
+  ALTER TABLE material ADD COLUMN compra_cada_cm REAL;
+  `,
 ]
 /** Aplica a migração v (→ v+1) sob lock de escrita; se outro processo já avançou o banco, não faz nada. */
 export function aplicarMigracao(db: Database.Database, v: number): void {

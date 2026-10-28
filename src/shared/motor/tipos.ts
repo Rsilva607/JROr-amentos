@@ -7,6 +7,8 @@ export interface Material {
   larguraCm: number | null                   // bobina: largura útil; chapa/folha: largura; barra: comprimento
   alturaCm: number | null                    // chapa/folha
   perdaPct: number; lotes: Lote[]; ativo: boolean; estimado: boolean
+  /** Bobina comprada de X em X cm (ex.: 100 = de metro em metro): o comprimento arredonda para cima e a perda não soma. */
+  compraCadaCm?: number | null
 }
 export type RegraQtd =
   | { tipo: 'fixa'; qtd: number }                              // unidades por peça

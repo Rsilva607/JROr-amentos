@@ -211,6 +211,30 @@ describe('sistema', () => {
     expect(aberturas[0]).toMatch(/PC-LOJA.JR.anexos.x.png$/)
   })
 
+  test('lerAnexoImagem devolve a imagem do anexo como data URL', async () => {
+    mkdirSync(join(dir, 'anexos'))
+    writeFileSync(join(dir, 'anexos', 'arte.png'), 'png!')
+    writeFileSync(join(dir, 'anexos', 'Foto.JPG'), 'jpg!')
+    expect(await h('sistema:lerAnexoImagem')('anexos/arte.png')).toEqual({ ok: true, valor: `data:image/png;base64,${Buffer.from('png!').toString('base64')}` })
+    expect(await h('sistema:lerAnexoImagem')('anexos/Foto.JPG')).toEqual({ ok: true, valor: `data:image/jpeg;base64,${Buffer.from('jpg!').toString('base64')}` })
+  })
+
+  test('lerAnexoImagem: PDF, Corel e arquivo sumido não viram imagem (null)', async () => {
+    mkdirSync(join(dir, 'anexos'))
+    writeFileSync(join(dir, 'anexos', 'arte.pdf'), 'x')
+    writeFileSync(join(dir, 'anexos', 'arte.cdr'), 'x')
+    expect(await h('sistema:lerAnexoImagem')('anexos/arte.pdf')).toEqual({ ok: true, valor: null })
+    expect(await h('sistema:lerAnexoImagem')('anexos/arte.cdr')).toEqual({ ok: true, valor: null })
+    expect(await h('sistema:lerAnexoImagem')('anexos/sumiu.png')).toEqual({ ok: true, valor: null })
+  })
+
+  test('lerAnexoImagem só lê dentro de anexos/', async () => {
+    writeFileSync(join(dir, 'fora.png'), 'x')
+    expect(await h('sistema:lerAnexoImagem')('fora.png')).toMatchObject({ ok: false })
+    expect(await h('sistema:lerAnexoImagem')('anexos/../fora.png')).toMatchObject({ ok: false })
+    expect(await h('sistema:lerAnexoImagem')(join(dir, 'fora.png'))).toMatchObject({ ok: false })
+  })
+
   test('abrirArquivo aceita PDF absoluto fora da pasta', async () => {
     const pdf = join(tmpdir(), 'salvo.pdf')
     expect(await h('sistema:abrirArquivo')(pdf)).toMatchObject({ ok: true })

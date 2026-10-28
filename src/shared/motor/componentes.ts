@@ -52,6 +52,7 @@ function calcularEncaixe(
 
 export function custoComponentes(
   p: Produto, medida: Peca | null, qtd: number, loteQtd: number | null, cad: Cadastro, cobrarChapaInteira: boolean,
+  cobrarBarraInteira = false,
 ): ResultadoComponentes {
   const linhas: LinhaCusto[] = []
   const avisos: string[] = []
@@ -124,11 +125,17 @@ export function custoComponentes(
       const cm = arredondarCima(porPeca, c.arredondarCm) * qtd
       if (mat.tipo === 'barra') {
         if (!(mat.larguraCm && mat.larguraCm > 0)) { avisar(`Comprimento da barra não informado em ${mat.nome}`); return }
-        add(cm / 100, 'm', (cm / mat.larguraCm) * u)
+        if (cobrarBarraInteira) {
+          const barras = Math.ceil(cm / mat.larguraCm - 1e-9)
+          add(barras, 'barra', barras * u)
+        } else {
+          add(cm / 100, 'm', (cm / mat.larguraCm) * u)
+        }
       } else if (mat.tipo === 'unidade') {
         add(cm / 100, 'm', (cm / 100) * u)
       } else if (mat.tipo === 'bobina') {
-        add(cm, 'cm', cm * u)
+        const comprado = arredondarCima(cm, mat.compraCadaCm ?? null)
+        add(comprado, 'cm', comprado * u)
       } else {
         avisar(`Regra '${r.tipo}' não se aplica a ${mat.nome}`)
       }
@@ -139,7 +146,13 @@ export function custoComponentes(
     if (!e) return
     if (e.tipo === 'bobina') {
       const res = e.resultado as EncaixeBobina
-      add(res.comprimentoCm, 'cm', res.comprimentoCm * u * (1 + mat.perdaPct / 100))
+      // comprado de X em X cm: arredonda para cima e a sobra já cobre a perda
+      if (mat.compraCadaCm && mat.compraCadaCm > 0) {
+        const comprado = arredondarCima(res.comprimentoCm, mat.compraCadaCm)
+        add(comprado, 'cm', comprado * u)
+      } else {
+        add(res.comprimentoCm, 'cm', res.comprimentoCm * u * (1 + mat.perdaPct / 100))
+      }
     } else if (e.tipo === 'chapa') {
       const res = e.resultado as EncaixeChapa
       const n = cobrarChapaInteira || res.aviso ? res.chapasInteiras : res.chapasFracao

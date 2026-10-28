@@ -16,6 +16,7 @@ interface LoteR { quantidade: number | null; custo: number | null; prazoDias: nu
 interface Rascunho {
   id: number; nome: string; categoria: string; tipo: TipoMaterial
   custo: number | null; qtd: number | null; largura: number | null; altura: number | null; perda: number | null
+  compraCada: number | null
   lotes: LoteR[]; estimado: boolean; ativo: boolean
 }
 
@@ -32,7 +33,7 @@ function doMaterial(m: Material): Rascunho {
   return {
     id: m.id, nome: m.nome, categoria: m.categoria, tipo: m.tipo,
     custo: m.id === 0 ? null : m.custoCompra, qtd: m.qtdCompra, largura: m.larguraCm, altura: m.alturaCm, perda: m.perdaPct,
-    lotes: m.lotes.map((l) => ({ ...l })), estimado: m.estimado, ativo: m.ativo,
+    lotes: m.lotes.map((l) => ({ ...l })), estimado: m.estimado, ativo: m.ativo, compraCada: m.compraCadaCm ?? null,
   }
 }
 
@@ -42,7 +43,12 @@ const pos = (n: number | null): n is number => n !== null && n > 0
 export function montarMaterial(r: Rascunho): { material: Material } | { erro: string } {
   if (!r.nome.trim()) return { erro: 'Informe o nome do material.' }
   if (!r.categoria.trim()) return { erro: 'Informe a categoria.' }
-  const base = { id: r.id, nome: r.nome.trim(), categoria: r.categoria.trim(), tipo: r.tipo, perdaPct: r.perda ?? 0, ativo: r.ativo, estimado: r.estimado }
+  // bobina comprada de X em X cm: o arredondamento já cobre a sobra, então a perda fica 0
+  const compraCadaCm = r.tipo === 'bobina' && pos(r.compraCada) ? r.compraCada : null
+  const base = {
+    id: r.id, nome: r.nome.trim(), categoria: r.categoria.trim(), tipo: r.tipo, perdaPct: compraCadaCm ? 0 : r.perda ?? 0,
+    ativo: r.ativo, estimado: r.estimado, compraCadaCm,
+  }
   if (r.tipo === 'lote') {
     if (r.lotes.length === 0) return { erro: 'Adicione pelo menos um lote.' }
     const lotes: Lote[] = []
@@ -175,7 +181,7 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
               {TIPOS.map((t) => <option key={t} value={t}>{NOMES_TIPO[t]}</option>)}
             </select>
           </div>
-          {r.tipo === 'bobina' && <CampoMedida rotulo="Perda (%)" sufixo="%" valor={r.perda} onChange={(v) => set({ perda: v })} />}
+          {r.tipo === 'bobina' && !pos(r.compraCada) && <CampoMedida rotulo="Perda (%)" sufixo="%" valor={r.perda} onChange={(v) => set({ perda: v })} />}
         </div>
 
         {r.tipo === 'bobina' && (
@@ -184,6 +190,12 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
             <div className="frase">
               Comprei <CampoMedida rotulo="Comprimento comprado (cm)" semRotuloVisivel sufixo="cm" valor={r.qtd} onChange={(v) => set({ qtd: v })} />
               por <CampoReais rotulo="Custo da compra" semRotuloVisivel valor={r.custo} onChange={(v) => set({ custo: v })} />
+            </div>
+            <CampoMedida rotulo="Comprado de quantos em quantos cm" sufixo="cm" valor={r.compraCada} onChange={(v) => set({ compraCada: v })} />
+            <div className="sub">
+              {pos(r.compraCada)
+                ? `O comprimento usado arredonda para cima de ${r.compraCada} em ${r.compraCada} cm (ex.: 150 cm vira ${Math.ceil(150 / r.compraCada - 1e-9) * r.compraCada} cm). Sem perda: a sobra já está no arredondamento.`
+                : 'Ex.: 100 = vendido de metro em metro (1,5 m vira 2 m). Em branco: cobra o comprimento exato + a perda.'}
             </div>
           </>
         )}

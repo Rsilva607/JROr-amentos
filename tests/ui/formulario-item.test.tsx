@@ -55,6 +55,26 @@ describe('simulador de preço', () => {
     expect(novo).toBeGreaterThan(240)
   })
 
+  test('Cavalete: "Cobrar barra inteira" sobe o preço; placa (sem barra) não mostra a opção', async () => {
+    instalarApi()
+    montar()
+    await escolher('Cavalete')
+    await waitFor(() => expect(preco()).toMatch(/R\$\s250,00/))
+    fireEvent.click(await screen.findByLabelText('Cobrar barra inteira'))
+    await waitFor(() => expect(preco()).not.toMatch(/R\$\s250,00/))
+    const novo = Number((preco().match(/[\d.]+,\d\d/) ?? ['0'])[0].replace('.', '').replace(',', '.'))
+    expect(novo).toBeGreaterThan(250)
+    cleanup()
+    instalarApi()
+    montar()
+    await escolher('Placa PVC + adesivo impresso')
+    fireEvent.change(await screen.findByLabelText('Quantidade'), { target: { value: '4' } })
+    fireEvent.change(campo('Largura (cm)'), { target: { value: '60' } })
+    fireEvent.change(campo('Altura (cm)'), { target: { value: '40' } })
+    await screen.findByLabelText('Cobrar chapa inteira')
+    expect(screen.queryByLabelText('Cobrar barra inteira')).toBeNull()
+  })
+
   test('Cartão de visita (Canon) 100: sugestão de 108 e o botão Usar', async () => {
     instalarApi()
     montar()

@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'fs'
-import { basename, isAbsolute, join, relative, resolve } from 'path'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs'
+import { basename, extname, isAbsolute, join, relative, resolve } from 'path'
 import type Database from 'better-sqlite3'
 import type { EstadoBanco } from '@shared/api'
 import { formatarOs, nomeArquivoPdf } from '@shared/orcamento'
@@ -24,6 +24,11 @@ export interface DepsSistema {
 }
 
 const dois = (n: number): string => String(n).padStart(2, '0')
+
+/** Anexos que entram nos PDFs (PDF, Corel etc. ficam só como anexo). */
+const TIPOS_IMAGEM: Record<string, string> = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+}
 
 function carimbo(d: Date): string {
   return `${d.getFullYear()}${dois(d.getMonth() + 1)}${dois(d.getDate())}-${dois(d.getHours())}${dois(d.getMinutes())}${dois(d.getSeconds())}`
@@ -129,6 +134,17 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       const final = `${carimbo(new Date())}-${basename(origem)}`
       copyFileSync(origem, join(pasta, final))
       return `anexos/${final}`
+    }))
+
+  handle('sistema:lerAnexoImagem', (caminho: unknown) =>
+    tentar(async () => {
+      if (typeof caminho !== 'string' || caminho === '' || isAbsolute(caminho)) throw new Error('Caminho inválido')
+      const base = resolve(deps.pastaBanco)
+      const alvo = resolve(base, caminho)
+      if (!dentro(join(base, 'anexos'), alvo)) throw new Error('Só é possível ler anexos')
+      const tipo = TIPOS_IMAGEM[extname(alvo).toLowerCase()]
+      if (!tipo || !existsSync(alvo)) return null
+      return `data:${tipo};base64,${readFileSync(alvo).toString('base64')}`
     }))
 
   handle('sistema:abrirArquivo', (caminho: unknown) =>

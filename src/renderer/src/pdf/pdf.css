@@ -31,6 +31,8 @@
 .pdf-tot b { display: block; font-size: 17px; margin-top: 2px }
 .pdf-tot .t-entrada { background: #0b0f19; color: #fff; border-color: #0b0f19 }
 .pdf-tot .t-entrada .pdf-lbl { color: #c9ccd3 }
+.pdf-anexo { break-inside: avoid; display: flex; flex-direction: column; gap: 6px }
+.pdf-anexo img { display: block; max-width: 100%; max-height: 110mm; object-fit: contain; align-self: flex-start; border: 1px solid #e6e8ec; border-radius: 6px }
 .pdf-rodape { margin-top: auto; break-inside: avoid; display: flex; flex-direction: column; gap: 12px }
 .pdf-info { font-size: 10.5px; color: #4a5160; line-height: 1.5 }
 .pdf-info .pdf-lbl { margin-top: 6px }
