@@ -40,3 +40,10 @@ export function registrarIpc(repo: Repositorio, handle: Handle): void {
 
   handle('motor:calcularItem', (e) => resposta(() => calcularItem(e, cadastro())))
 }
+
+/** Banco não abriu: os mesmos canais respondem erro, em vez de ficarem sem tratador. */
+export function registrarIpcIndisponivel(handle: Handle): void {
+  const erro = (): Resposta<never> => ({ ok: false, erro: 'Banco de dados indisponível' })
+  for (const nome of METODOS_REPO) handle('repo:' + nome, erro)
+  handle('motor:calcularItem', erro)
+}

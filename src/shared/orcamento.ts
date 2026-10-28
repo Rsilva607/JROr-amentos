@@ -23,6 +23,8 @@ export interface Orcamento {
   versao: number
   /** Valor mínimo do pedido congelado ao salvar; ausente em orçamentos antigos (usa o da config). */
   valorMinimo?: Centavos
+  /** Datas gravadas pelo sistema (só leitura; salvarOrcamento não as grava). */
+  aprovadoEm?: string | null; entregueEm?: string | null; canceladoEm?: string | null; ultimoEnvio?: string | null
 }
 export interface ConfigOrcamento {
   proximaOs: number; validadeDias: number; formasPagamento: string[]; modeloPrazo: string; mensagemWhatsapp: string
@@ -105,6 +107,11 @@ export function telefoneWhatsapp(telefone: string): string | null {
   return '55' + d
 }
 
+/** OS com no mínimo 3 dígitos (1 → "001"); no banco continua inteira. */
+export function formatarOs(os: number): string {
+  return String(os).padStart(3, '0')
+}
+
 export function linkWhatsapp(telefone: string, mensagem: string): string | null {
   const t = telefoneWhatsapp(telefone)
   return t === null ? null : `https://wa.me/${t}?text=${encodeURIComponent(mensagem)}`
@@ -113,14 +120,15 @@ export function linkWhatsapp(telefone: string, mensagem: string): string | null 
 export function mensagemWhatsapp(modelo: string, o: Orcamento, total: Centavos): string {
   const primeiro = o.cliente.nome.trim().split(/\s+/)[0] || 'tudo bem'
   return modelo
-    .replace(/\{cliente\}/g, primeiro).replace(/\{os\}/g, o.os === null ? '' : String(o.os))
+    .replace(/\{cliente\}/g, primeiro).replace(/\{os\}/g, o.os === null ? '' : formatarOs(o.os))
     .replace(/\{total\}/g, formatarReais(total))
 }
 
 export function nomeArquivoPdf(o: Orcamento): string {
   const nome = o.cliente.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '')
-  return nome === '' ? `Orcamento-${o.os}.pdf` : `Orcamento-${o.os}-${nome}.pdf`
+  const os = o.os === null ? '' : `-${formatarOs(o.os)}`
+  return nome === '' ? `Orcamento${os}.pdf` : `Orcamento${os}-${nome}.pdf`
 }
 
 export function recalcular(o: Orcamento, cad: Cadastro): { orcamento: Orcamento; diferencas: Diferenca[] } {
@@ -163,6 +171,11 @@ export function dataLocal(iso: string): string {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
 }
 
+/** Dia local em que o pedido foi aprovado: aprovado_em, senão entregue_em, senão a data do orçamento. */
+export function dataAprovacao(o: { aprovadoEm: string | null; entregueEm: string | null; data: string }): string {
+  return dataLocal(o.aprovadoEm ?? o.entregueEm ?? o.data)
+}
+
 /** Dias de calendário entre duas datas locais (sem deriva de horário de verão). */
 export function diasEntre(deIso: string, ateIso: string): number {
   const [a1, m1, d1] = partesData(dataLocal(deIso))
@@ -191,7 +204,7 @@ export function passouDaValidade(o: { data: string; validadeDias: number }, hoje
 export function mensagemRetorno(modelo: string, o: ItemListaOrcamento): string {
   const primeiro = o.clienteNome.trim().split(/\s+/)[0] || 'tudo bem'
   return modelo
-    .replace(/\{cliente\}/g, primeiro).replace(/\{os\}/g, String(o.os)).replace(/\{total\}/g, formatarReais(o.total))
+    .replace(/\{cliente\}/g, primeiro).replace(/\{os\}/g, formatarOs(o.os)).replace(/\{total\}/g, formatarReais(o.total))
 }
 
 export interface NumerosInicio {
@@ -203,7 +216,7 @@ export function numerosInicio(lista: ItemListaOrcamento[], hoje: string, cfg: Co
   const aguardando = lista.filter((o) => o.status === 'aguardando')
   const parados = aguardando.filter((o) => estaParado(o, hoje, cfg))
   const soma = (xs: ItemListaOrcamento[]): Centavos => xs.reduce((s, o) => s + o.total, 0)
-  const aprovadosMes = lista.filter((o) => o.status !== 'cancelado' && o.aprovadoEm !== null && dataLocal(o.aprovadoEm).slice(0, 7) === mes).length
+  const aprovadosMes = lista.filter((o) => (o.status === 'producao' || o.status === 'entregue') && dataAprovacao(o).slice(0, 7) === mes).length
   const criados = lista.filter((o) => o.status !== 'cancelado' && o.data.slice(0, 7) === mes).length
   return {
     aguardando: aguardando.length, valorAguardando: soma(aguardando), parados: parados.length, valorParados: soma(parados),

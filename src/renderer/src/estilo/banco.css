@@ -1,0 +1,10 @@
+.banco-indisp { height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--sup2); }
+.banco-caixa { width: min(560px, 100%); padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 40px rgba(11, 15, 25, .08); }
+.banco-icone { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--erro-bg); border: 1px solid var(--erro-borda); color: var(--erro-texto); }
+.banco-icone svg { width: 24px; height: 24px; stroke-width: 1.8; }
+.banco-caixa h1 { margin: 0; font-size: 22px; }
+.banco-msg { margin: 0; color: var(--texto2); line-height: 1.5; font-size: 14px; }
+.banco-caminho { display: flex; flex-direction: column; gap: 6px; background: var(--sup2); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; }
+.banco-caminho code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; word-break: break-all; color: var(--texto); }
+.banco-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.banco-abrindo { margin: 0; color: var(--texto2); font-size: 15px; }

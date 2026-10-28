@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { MessageCircle, Plus, Search } from 'lucide-react'
 import { formatarNumero, formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData, linkWhatsapp, numerosCliente, ROTULO_STATUS } from '@shared/orcamento'
+import { formatarData, formatarOs, linkWhatsapp, numerosCliente, ROTULO_STATUS } from '@shared/orcamento'
 import type { Cliente, ItemListaOrcamento } from '@shared/orcamento'
 import { useAviso } from '../aviso'
 import { duplicarEAbrir } from '../duplicar'
 import { Dialogo, Topo } from '../ui'
-import { CLASSE_ST } from './Orcamentos'
-import type { OpcoesAbrir } from './Orcamentos'
+import { CLASSE_ST } from '../comum'
+import type { OpcoesAbrir } from '../comum'
 
 type ClienteLista = Cliente & { orcamentos: number }
 
@@ -178,7 +178,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
                   <tbody>
                     {itens.map((o) => (
                       <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>
-                        <td>{o.os}</td>
+                        <td>{formatarOs(o.os)}</td>
                         <td>{formatarData(o.data)}</td>
                         <td>{o.resumoItens}</td>
                         <td className="n">{formatarNumero(o.total / 100, 2)}</td>

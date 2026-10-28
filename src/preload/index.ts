@@ -11,10 +11,29 @@ contextBridge.exposeInMainWorld('api', api as unknown as Api)
 // Lista fixa de métodos: nada de invoke genérico exposto ao renderer.
 const sistema: SistemaApi = {
   salvarPdfCliente: (id) => ipcRenderer.invoke('sistema:salvarPdfCliente', id),
+  salvarPdfInterno: (id) => ipcRenderer.invoke('sistema:salvarPdfInterno', id),
+  salvarPdfMes: (p) => ipcRenderer.invoke('sistema:salvarPdfMes', p),
+  salvarPdfRelatorio: (p) => ipcRenderer.invoke('sistema:salvarPdfRelatorio', p),
+  salvarCsv: (p) => ipcRenderer.invoke('sistema:salvarCsv', p),
   abrirWhatsapp: (url) => ipcRenderer.invoke('sistema:abrirWhatsapp', url),
   escolherAnexo: () => ipcRenderer.invoke('sistema:escolherAnexo'),
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),
   pdfPronto: () => ipcRenderer.send('sistema:pdfPronto'),
   definirAlteracoes: (sujo) => ipcRenderer.send('sistema:definirAlteracoes', sujo === true),
+  estadoBanco: () => ipcRenderer.invoke('sistema:estadoBanco'),
+  tentarDeNovo: () => ipcRenderer.invoke('sistema:tentarDeNovo'),
+  escolherBanco: () => ipcRenderer.invoke('sistema:escolherBanco'),
+  criarBanco: () => ipcRenderer.invoke('sistema:criarBanco'),
+  infoBanco: () => ipcRenderer.invoke('sistema:infoBanco'),
+  definirBackup: (c) => ipcRenderer.invoke('sistema:definirBackup', c),
+  escolherPastaBackup: () => ipcRenderer.invoke('sistema:escolherPastaBackup'),
+  fazerBackupAgora: () => ipcRenderer.invoke('sistema:fazerBackupAgora'),
+  abrirPastaBackup: () => ipcRenderer.invoke('sistema:abrirPastaBackup'),
+  restaurarBackup: () => ipcRenderer.invoke('sistema:restaurarBackup'),
+  aoAvisoSistema: (cb) => {
+    const ouvinte = (_e: unknown, texto: unknown): void => { if (typeof texto === 'string') cb(texto) }
+    ipcRenderer.on('sistema:aviso', ouvinte)
+    return () => { ipcRenderer.removeListener('sistema:aviso', ouvinte) }
+  },
 }
 contextBridge.exposeInMainWorld('sistema', sistema)

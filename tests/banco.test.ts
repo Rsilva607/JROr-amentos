@@ -22,7 +22,7 @@ let arquivo: string
 let db: Database.Database
 let repo: Repositorio
 const abertos: Database.Database[] = []
-const abrir = (): Database.Database => { const d = abrirBanco(arquivo); abertos.push(d); return d }
+const abrir = (): Database.Database => { const d = abrirBanco(arquivo, { criar: true }); abertos.push(d); return d }
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'jr-banco-'))

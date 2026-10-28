@@ -1,0 +1,15 @@
+.rel-periodo { display: flex; align-items: center; gap: 8px; }
+.rel-periodo select { width: auto; min-height: 0; padding: 6px 10px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; }
+.rel-periodo input[type=date] { font: inherit; font-size: 13px; width: auto; min-height: 0; padding: 6px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--bg); color: var(--texto); }
+.rel-datas { font-size: 12px; color: var(--texto3); }
+.rel-aviso { padding: 28px 16px; text-align: center; color: var(--texto3); }
+.rel-erro { padding: 14px 16px; border: 1px solid #f3c4cc; border-radius: 10px; background: #fff5f6; color: #a3001b; font-weight: 600; }
+.kpi b.dest { color: #1f7a3d; }
+.rel-barra { height: 6px; border-radius: 3px; background: var(--sup); margin-top: 5px; overflow: hidden; }
+.rel-barra i { display: block; height: 100%; background: var(--texto); }
+td .rel-barra { max-width: 220px; }
+td.rel-meio { width: 40%; }
+td.rel-meio .rel-barra { margin-top: 0; }
+tr.rel-tot td { font-weight: 700; border-top: 2px solid var(--texto); }
+td.rel-lucro { color: #1f7a3d; font-weight: 600; }
+tbody tr.clic:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }

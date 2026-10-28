@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import type Database from 'better-sqlite3'
 import { abrirBanco } from '../src/main/db/abrir'
 import { Repositorio } from '../src/main/db/repositorio'
-import { registrarIpc } from '../src/main/ipc'
+import { registrarIpc, registrarIpcIndisponivel } from '../src/main/ipc'
 import { METODOS_REPO } from '@shared/api'
 import type { ItemEntrada } from '@shared/motor/item'
 
@@ -22,7 +22,7 @@ const chamar = (c: string, ...a: unknown[]): any => canais.get(c)!(...a) // esli
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'jr-ipc-'))
-  db = abrirBanco(join(dir, 't.db'))
+  db = abrirBanco(join(dir, 't.db'), { criar: true })
   canais = new Map()
   registrarIpc(new Repositorio(db), (c, fn) => { canais.set(c, fn) })
 })
@@ -61,8 +61,8 @@ describe('ipc', () => {
 describe('cache entre computadores (banco compartilhado)', () => {
   test('alteração feita por outra conexão invalida o cache', () => {
     const caminho = join(dir, 'compartilhado.db')
-    const dbA = abrirBanco(caminho)
-    const dbB = abrirBanco(caminho)
+    const dbA = abrirBanco(caminho, { criar: true })
+    const dbB = abrirBanco(caminho, { criar: true })
     try {
       const repoA = new Repositorio(dbA)
       const repoB = new Repositorio(dbB)
@@ -75,5 +75,15 @@ describe('cache entre computadores (banco compartilhado)', () => {
       const depois = canaisA.get('motor:calcularItem')!(e).valor.total
       expect(depois).toBeGreaterThan(antes)
     } finally { dbA.close(); dbB.close() }
+  })
+})
+
+describe('banco indisponível', () => {
+  test('todos os canais repo:* e motor:* respondem erro em pt-BR', () => {
+    const c = new Map<string, Fn>()
+    registrarIpcIndisponivel((n, fn) => { c.set(n, fn) })
+    expect(c.size).toBe(METODOS_REPO.length + 1)
+    for (const [, fn] of c) expect(fn()).toEqual({ ok: false, erro: 'Banco de dados indisponível' })
+    expect(c.has('repo:listarOrcamentos') && c.has('motor:calcularItem')).toBe(true)
   })
 })

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Resposta } from '@shared/api'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import { formatarData, resumir, validadeAte } from '@shared/orcamento'
+import { formatarData, formatarOs, resumir, validadeAte } from '@shared/orcamento'
 import type { Orcamento, Resumo } from '@shared/orcamento'
 import type { SeedEmpresa } from '@shared/seed'
-import logo from '../assets/logo-jr.png'
+import { useLogo } from './useLogo'
+import { usePronto } from './usePronto'
 import './pdf.css'
 
 interface Dados { o: Orcamento; empresa: SeedEmpresa; condicoes: string[]; resumo: Resumo }
@@ -22,9 +23,8 @@ const casas = (n: number): number => (Number.isInteger(n) ? 0 : 2)
 export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: number; onPronto: () => void }): ReactElement {
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [logoOk, setLogoOk] = useState(false)
-  const [fontesOk, setFontesOk] = useState(false)
-  const avisou = useRef(false)
+  const logo = useLogo()
+  const { aoCarregarLogo } = usePronto(dados !== null, logo, erro !== null, onPronto)
 
   useEffect(() => {
     let vivo = true
@@ -42,17 +42,6 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
     return () => { vivo = false }
   }, [orcamentoId])
 
-  useEffect(() => {
-    let vivo = true
-    const livres = document.fonts?.ready ?? Promise.resolve()
-    void livres.then(() => { if (vivo) setFontesOk(true) }, () => { if (vivo) setFontesOk(true) })
-    return () => { vivo = false }
-  }, [])
-
-  useEffect(() => {
-    if (dados && logoOk && fontesOk && !erro && !avisou.current) { avisou.current = true; onPronto() }
-  }, [dados, logoOk, fontesOk, erro, onPronto])
-
   if (!dados && erro) return <div className="pdf-erro" role="alert">{erro}</div>
   if (!dados) return <div className="pdf-carregando">Carregando…</div>
   const { o, empresa: e, condicoes, resumo: r } = dados
@@ -67,8 +56,8 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
     <div className="pdf-pagina">
       {erro && <div className="pdf-erro" role="alert">{erro}</div>}
       <header className="pdf-hd">
-        <img src={logo} alt="JR Comunicação Visual" onLoad={() => setLogoOk(true)}
-          onError={() => setErro('Não foi possível carregar o logo para o PDF.')} />
+        <img src={logo.src} alt="JR Comunicação Visual" onLoad={aoCarregarLogo}
+          onError={() => { if (!logo.aoErro()) setErro('Não foi possível carregar o logo para o PDF.') }} />
         <div className="pdf-emp">
           <b>{e.nome}</b><br />
           {cheio(e.cnpj) && <>CNPJ {e.cnpj}<br /></>}
@@ -78,7 +67,7 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
       </header>
       <div className="pdf-regua" />
       <div className="pdf-tit">
-        <h1>Orçamento nº {o.os}</h1>
+        <h1>Orçamento nº {formatarOs(o.os as number)}</h1>
         <span>{formatarData(o.data)} · válido até {formatarData(validadeAte(o))}</span>
       </div>
       <section className="pdf-cli">

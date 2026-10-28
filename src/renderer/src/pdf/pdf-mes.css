@@ -1,0 +1,16 @@
+.pdf-hd .interno { margin-top: 6px }
+.cards4 { display: flex; gap: 8px }
+.cards4 > div { flex: 1; padding: 8px 10px; border-radius: 6px; border: 1px solid #e6e8ec }
+.cards4 b { display: block; font-size: 15px; margin-top: 2px }
+.cards4 .t-entrada { background: #0b0f19; color: #fff; border-color: #0b0f19 }
+.cards4 .t-entrada .pdf-lbl { color: #c9ccd3 }
+.pdf-itens.mes td { padding: 5px 4px; font-size: 10.5px }
+.pdf-itens.mes tr.tot td { font-weight: 700; border-top: 2px solid #0b0f19 }
+.pdf-itens.mes .l { color: #1f7a3d; font-weight: 600 }
+.secao { font-size: 13px; font-weight: 700; margin: 4px 0 -4px }
+.mes-pedido { break-before: page }
+.mes-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; border-bottom: 2px solid #0b0f19; padding-bottom: 6px }
+.mes-cab span { font-size: 11px; color: #4a5160 }
+.mes-pedido .pdf-tot { break-inside: avoid }
+.cards4 small { display: block; font-size: 9.5px; color: #7a8190; margin-top: 2px }
+.cards4 .t-entrada small { color: #c9ccd3 }

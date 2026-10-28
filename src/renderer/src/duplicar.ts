@@ -1,7 +1,7 @@
 import { hojeLocal, passouDaValidade } from '@shared/orcamento'
 import type { ItemListaOrcamento } from '@shared/orcamento'
 import type { useAviso } from './aviso'
-import type { OpcoesAbrir } from './telas/Orcamentos'
+import type { OpcoesAbrir } from './comum'
 
 /** Duplica o orçamento e abre a cópia; se o original já passou da validade, o editor avisa (a cópia nasce com a data de hoje). */
 export async function duplicarEAbrir(

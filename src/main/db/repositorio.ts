@@ -3,7 +3,9 @@ import type {
   Acabamento, Cadastro, Componente, Config, Faixa, Lote, Material, Produto,
 } from '@shared/motor/tipos'
 import { normalizarBusca } from '@shared/dinheiro'
-import { podeMudarStatus, resumir, ROTULO_STATUS } from '@shared/orcamento'
+import { dataAprovacao, dataLocal, podeMudarStatus, resumir, ROTULO_STATUS } from '@shared/orcamento'
+import { noPeriodo } from '@shared/relatorios'
+import type { DadosRelatorio, Periodo } from '@shared/relatorios'
 import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
 
@@ -19,6 +21,7 @@ export interface MembroEquipe { id: number; nome: string; ativo: boolean }
 type Linha = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const CONFLITO = 'Este orçamento foi alterado em outro computador. Reabra para ver a versão atual.'
+const LOGO_MAX_BYTES = 2 * 1024 * 1024
 const b = (v: boolean): number => (v ? 1 : 0)
 
 function lotesDe(l: Lote[]): Lote[] {
@@ -443,6 +446,22 @@ export class Repositorio {
 
   salvarConfig(c: Config): void { this.escrever(() => this.gravarConfig(c))() }
 
+  /** Logo da empresa como data URL; null = usar a embutida. */
+  lerLogo(): string | null { return this.lerChave<string>('logo') ?? null }
+
+  /** Aceita só PNG/JPEG em data URL base64, até 2 MB (bytes decodificados); null volta à logo embutida. */
+  salvarLogo(dataUrl: string | null): void {
+    this.escrever(() => {
+      if (dataUrl === null) { this.db.prepare("DELETE FROM config WHERE chave = 'logo'").run(); return }
+      const m = /^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/]*)(={0,2})$/.exec(dataUrl)
+      if (!m) throw new Error('A logo precisa ser uma imagem PNG ou JPEG.')
+      if (Math.floor(((m[1].length + m[2].length) * 3) / 4) - m[2].length > LOGO_MAX_BYTES) {
+        throw new Error('A logo é grande demais. Use uma imagem de até 2 MB.')
+      }
+      this.gravarChave('logo', dataUrl)
+    })()
+  }
+
   lerEmpresa(): SeedEmpresa {
     return this.lerChave<SeedEmpresa>('empresa') ?? { nome: '', cnpj: '', whatsapp: '', email: '', endereco: '', pix: '', titularPix: '' }
   }
@@ -588,9 +607,9 @@ export class Repositorio {
         return { id, os, versao: 1, clienteId: cliente.id }
       }
       const r = this.db.prepare(
-        `UPDATE orcamento SET data=?, cliente_id=?, cliente_json=?, atendente=?, status=?, dados_json=?, total=?,
+        `UPDATE orcamento SET data=?, cliente_id=?, cliente_json=?, atendente=?, dados_json=?, total=?,
            versao=versao+1, atualizado_em=? WHERE id=? AND versao=?`)
-        .run(o.data, cliente.id, clienteJson, o.atendente, o.status, dados, total, agora, o.id, o.versao)
+        .run(o.data, cliente.id, clienteJson, o.atendente, dados, total, agora, o.id, o.versao)
       if (r.changes === 0) throw new Error(CONFLITO)
       const lin = this.db.prepare('SELECT os, versao FROM orcamento WHERE id = ?').get(o.id) as { os: number; versao: number }
       return { id: o.id, os: lin.os, versao: lin.versao, clienteId: cliente.id }
@@ -633,6 +652,8 @@ export class Repositorio {
     return {
       id: r.id, os: r.os, data: r.data, cliente: JSON.parse(r.cliente_json) as Cliente, atendente: r.atendente,
       status: r.status, versao: r.versao,
+      aprovadoEm: r.aprovado_em ?? null, entregueEm: r.entregue_em ?? null,
+      canceladoEm: r.cancelado_em ?? null, ultimoEnvio: r.ultimo_envio_em ?? null,
       ...(d.valorMinimo === undefined ? {} : { valorMinimo: d.valorMinimo }),
       itens: d.itens, desconto: d.desconto, aplicarMinimo: d.aplicarMinimo, entradaPct: d.entradaPct,
       prazo: d.prazo, validadeDias: d.validadeDias, pagamento: d.pagamento, observacoes: d.observacoes, anexo: d.anexo,
@@ -657,6 +678,28 @@ export class Repositorio {
         validadeDias: dados.validadeDias ?? validadePadrao,
       }
     })
+  }
+
+  /** Dados brutos do relatório: pedidos aprovados no período (producao/entregue) e orçamentos criados nele. */
+  dadosRelatorio(p: Periodo): DadosRelatorio {
+    return this.db.transaction((): DadosRelatorio => {
+      const categorias = new Map(this.listarProdutos().map((x) => [x.id, x.categoria]))
+      const ids = this.db.prepare("SELECT id FROM orcamento WHERE status IN ('producao','entregue') ORDER BY id").all() as { id: number }[]
+      const aprovados = ids.map(({ id }) => this.lerOrcamento(id))
+        .filter((o) => noPeriodo(dataAprovacao({ aprovadoEm: o.aprovadoEm ?? null, entregueEm: o.entregueEm ?? null, data: o.data }), p))
+        .map((o) => ({
+          orcamento: o, aprovadoEm: o.aprovadoEm ?? null, entregueEm: o.entregueEm ?? null,
+          categoriaDoItem: o.itens.map((it) => (it.entrada.produtoId === null ? null : categorias.get(it.entrada.produtoId) ?? null)),
+        }))
+      const orcados = (this.db.prepare('SELECT atendente, data, total, status FROM orcamento ORDER BY id').all() as Linha[])
+        .filter((r) => noPeriodo(dataLocal(r.data), p))
+        .map((r) => ({ atendente: r.atendente as string, data: r.data as string, total: r.total as number, status: r.status as StatusOrcamento }))
+      const fornecedorDoMaterial: Record<number, string> = {}
+      for (const r of this.db.prepare(
+        `SELECT pr.material_id, f.nome FROM material_preco pr JOIN fornecedor f ON f.id = pr.fornecedor_id
+         WHERE pr.padrao = 1 ORDER BY pr.id`).all() as { material_id: number; nome: string }[]) fornecedorDoMaterial[r.material_id] = r.nome
+      return { periodo: p, aprovados, orcados, fornecedorDoMaterial, config: this.lerConfig() }
+    }).deferred()
   }
 
   duplicarOrcamento(id: number): number {

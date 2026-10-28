@@ -20,7 +20,7 @@ const vazio: ItemEntrada = {
 let dir: string
 let arquivo: string
 const abertos: Database.Database[] = []
-const abrir = (): Database.Database => { const d = abrirBanco(arquivo); abertos.push(d); return d }
+const abrir = (): Database.Database => { const d = abrirBanco(arquivo, { criar: true }); abertos.push(d); return d }
 let db: Database.Database
 let repo: Repositorio
 let repoB: Repositorio
@@ -179,7 +179,7 @@ describe('OS nunca volta para trás', () => {
     }
     const { id } = repo.salvarOrcamento(o)
     const l = repo.lerOrcamento(id)
-    expect(l).toEqual({ ...o, valorMinimo: repo.lerConfig().valorMinimo, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
+    expect(l).toEqual({ ...o, aprovadoEm: null, entregueEm: null, canceladoEm: null, ultimoEnvio: null, valorMinimo: repo.lerConfig().valorMinimo, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
   })
 
   test('valor mínimo congelado: mudar a config depois não altera total salvo nem resumo', () => {

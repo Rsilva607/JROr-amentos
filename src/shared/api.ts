@@ -1,4 +1,5 @@
 import type { Repositorio } from '../main/db/repositorio'
+import type { Periodo } from './relatorios'
 import type { ItemCalculado, ItemEntrada } from './motor/item'
 
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
@@ -16,6 +17,7 @@ export const METODOS_REPO = [
   'buscarClientes', 'salvarCliente', 'lerConfigOrcamento', 'salvarConfigOrcamento',
   'salvarOrcamento', 'lerOrcamento', 'listarOrcamentos', 'duplicarOrcamento',
   'mudarStatus', 'registrarEnvio', 'listarClientes', 'lerCliente', 'orcamentosDoCliente', 'clienteSemelhante',
+  'dadosRelatorio', 'lerLogo', 'salvarLogo',
 ] as const
 
 export type MetodoRepo = (typeof METODOS_REPO)[number]
@@ -26,16 +28,45 @@ export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'listarEquipe', 'listarPrecos', 'historicoMaterial', 'usadoEm', 'lerConfig', 'lerEmpresa', 'lerCondicoes',
   'buscarClientes', 'lerConfigOrcamento', 'lerOrcamento', 'listarOrcamentos',
   'listarClientes', 'lerCliente', 'orcamentosDoCliente', 'clienteSemelhante',
+  'dadosRelatorio', 'lerLogo',
 ]
+
+export type EstadoBanco =
+  | { aberto: true; caminho: string }
+  | { aberto: false; caminho: string; motivo: 'inacessivel' | 'invalido' | 'versaoNova' | 'configuracao'; mensagem: string }
 
 export interface SistemaApi {
   salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>
+  /** Salva e abre o PDF interno (custos e lucro); nome sugerido `OS N - interno.pdf`. null = cancelou. */
+  salvarPdfInterno(orcamentoId: number): Promise<Resposta<string | null>>
+  /** Salva e abre o PDF de controle do mês (`Controle JR AAAA-MM.pdf`). null = cancelou. */
+  salvarPdfMes(p: Periodo): Promise<Resposta<string | null>>
+  /** Salva e abre o PDF dos quadros do relatório (`Relatório JR ….pdf`). null = cancelou. */
+  salvarPdfRelatorio(p: Periodo): Promise<Resposta<string | null>>
+  /** Salva e abre o CSV do relatório (abre direto no Excel em pt-BR). null = cancelou. */
+  salvarCsv(p: Periodo): Promise<Resposta<string | null>>
   abrirWhatsapp(url: string): Promise<Resposta<void>>
   escolherAnexo(): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<void>>
   pdfPronto(): void
   /** Avisa o main se há alterações não salvas (ele pergunta antes de fechar a janela). */
   definirAlteracoes(sujo: boolean): void
+  estadoBanco(): Promise<Resposta<EstadoBanco>>
+  /** Reabre o programa. */
+  tentarDeNovo(): Promise<Resposta<void>>
+  /** Diálogo de arquivo; valida, grava neste computador e reabre. null = cancelou. */
+  escolherBanco(): Promise<Resposta<string | null>>
+  /** Escolhe a pasta, cria o banco novo a partir do atual (sem orçamentos/clientes, OS 1), grava e reabre. */
+  criarBanco(): Promise<Resposta<string | null>>
+  infoBanco(): Promise<Resposta<{ caminho: string; pastaBackup: string; backupAutomatico: boolean; revisarBackup?: boolean; ultimoBackup: string | null }>>
+  definirBackup(c: { pastaBackup?: string; backupAutomatico?: boolean }): Promise<Resposta<void>>
+  escolherPastaBackup(): Promise<Resposta<string | null>>
+  fazerBackupAgora(): Promise<Resposta<string>>
+  abrirPastaBackup(): Promise<Resposta<void>>
+  /** Diálogo, confirmação nativa, restaura e reabre. false = cancelou. */
+  restaurarBackup(): Promise<Resposta<boolean>>
+  /** Avisos do main (ex.: backup automático falhou). Devolve a função que cancela a assinatura. */
+  aoAvisoSistema(cb: (texto: string) => void): () => void
 }
 
 export type Api = {

@@ -58,6 +58,7 @@ describe('dias', () => {
 })
 
 test('mensagemRetorno', () => {
+  expect(mensagemRetorno('OS {os}', mk({ os: 7 }))).toBe('OS 007')
   expect(mensagemRetorno(MODELO, mk({ os: 971, clienteNome: 'Erika Vilhalva', total: 13000 })))
     .toBe('Olá, Erika! Tudo bem? Passando para saber se ficou alguma dúvida sobre o orçamento nº 971, no valor de R$ 130,00. Posso ajudar a fechar o pedido?')
   expect(mensagemRetorno('Olá, {cliente}!', mk({ clienteNome: '' }))).toBe('Olá, tudo bem!')
@@ -96,4 +97,13 @@ test('pedido cancelado com aprovado_em não conta como aprovado nem como último
   const canc = mk({ id: 8, status: 'cancelado', data: '2026-10-10', total: 1000, aprovadoEm: '2026-10-25T10:00:00' })
   expect(numerosInicio([...listaExemplo, canc], '2026-10-27', cfg).aprovadosMes).toBe(2)
   expect(numerosCliente([...listaErika, canc]).ultimoPedido).toBe('2026-10-19')
+})
+
+test('numerosInicio conta aprovados no mês pela dataAprovacao (pedido sem aprovado_em)', () => {
+  const semData = mk({ id: 9, status: 'producao', data: '2026-09-20', total: 1000, aprovadoEm: null, entregueEm: null })
+  const viaEntrega = mk({ id: 10, status: 'entregue', data: '2026-09-20', total: 1000, aprovadoEm: null, entregueEm: '2026-10-22T10:00:00' })
+  const viaData = mk({ id: 11, status: 'producao', data: '2026-10-03', total: 1000, aprovadoEm: null })
+  const base = numerosInicio(listaExemplo, '2026-10-27', cfg).aprovadosMes
+  expect(numerosInicio([...listaExemplo, semData], '2026-10-27', cfg).aprovadosMes).toBe(base)
+  expect(numerosInicio([...listaExemplo, viaEntrega, viaData], '2026-10-27', cfg).aprovadosMes).toBe(base + 2)
 })
