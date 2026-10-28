@@ -176,3 +176,20 @@ describe('logo do banco', () => {
     await waitFor(() => expect(onPronto).toHaveBeenCalledTimes(1))
   })
 })
+
+describe('logo do banco quebrado', () => {
+  test.each([['PdfCliente', PdfCliente], ['PdfInterno', PdfInterno]])('%s cai no logo embutido e avisa pronto', async (_n, Tela) => {
+    logoBanco = 'data:image/png;base64,QUEBRADO'
+    instalar(pedido([placa()]))
+    const onPronto = vi.fn()
+    const { container } = render(<Tela orcamentoId={5} onPronto={onPronto} />)
+    await screen.findByText(/Orçamento nº 958/)
+    const img = (): HTMLImageElement => container.querySelector('img') as HTMLImageElement
+    await waitFor(() => expect(img().src).toBe(logoBanco))
+    fireEvent.error(img())
+    await waitFor(() => expect(img().src).not.toBe(logoBanco))
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.load(img())
+    await waitFor(() => expect(onPronto).toHaveBeenCalledTimes(1))
+  })
+})

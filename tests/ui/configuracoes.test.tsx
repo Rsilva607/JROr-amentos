@@ -32,7 +32,16 @@ function instalar(): void {
   ;(window as unknown as { api: unknown }).api = api
   ;(window as unknown as { sistema: unknown }).sistema = sistema
 }
+/** jsdom não decodifica imagens: simula o `new Image()` que carrega ou falha conforme `imagemValida`. */
+let imagemValida = true
+class ImagemFalsa {
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  set src(_: string) { setTimeout(() => (imagemValida ? this.onload : this.onerror)?.(), 0) }
+}
+vi.stubGlobal('Image', ImagemFalsa)
 afterEach(() => {
+  imagemValida = true
   cleanup()
   delete (window as unknown as { api?: unknown }).api
   delete (window as unknown as { sistema?: unknown }).sistema
@@ -79,6 +88,16 @@ describe('Configurações', () => {
     expect(api.salvarLogo.mock.calls[0][0]).toMatch(/^data:image\/png;base64,/)
   })
 
+  test('imagem que não decodifica não é salva e mostra erro', async () => {
+    instalar()
+    imagemValida = false
+    await montar()
+    const arquivo = new File([new Uint8Array(10)], 'logo.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('Arquivo do logo'), { target: { files: [arquivo] } })
+    expect(await screen.findByText('Não foi possível abrir essa imagem. Use um PNG ou JPG válido.')).toBeTruthy()
+    expect(api.salvarLogo).not.toHaveBeenCalled()
+  })
+
   test('Usar o logo padrão grava null', async () => {
     instalar()
     api.lerLogo.mockResolvedValue(ok('data:image/png;base64,AAAA'))
@@ -96,6 +115,18 @@ describe('Configurações', () => {
     expect(await screen.findByText('O número da próxima OS só pode aumentar (atual: 12).')).toBeTruthy()
     expect(api.salvarConfigOrcamento).not.toHaveBeenCalled()
     expect(api.salvarConfig).not.toHaveBeenCalled()
+  })
+
+  test('Próxima OS não mexida: outro PC avançou a numeração e o salvar não falha nem a reverte', async () => {
+    instalar()
+    await montar()
+    aba('Orçamento')
+    digitar('Valor mínimo do pedido', 'R$ 40,00')
+    api.lerConfigOrcamento.mockResolvedValue(ok({ ...cfgOrc, proximaOs: 20 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }))
+    await waitFor(() => expect(api.salvarConfigOrcamento).toHaveBeenCalled())
+    expect(api.salvarConfigOrcamento.mock.calls[0][0].proximaOs).toBe(20)
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 
   test('valor mínimo "R$ 50,00" grava 5000 centavos; formas uma por linha', async () => {
@@ -160,6 +191,14 @@ describe('Configurações', () => {
     expect(screen.getByText(/O programa vai reiniciar/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Escolher o backup' }))
     await waitFor(() => expect(sistema.restaurarBackup).toHaveBeenCalledTimes(1))
+  })
+
+  test('configuração refeita: a aba Banco pede para conferir o backup', async () => {
+    instalar()
+    sistema.infoBanco.mockResolvedValue(ok({ caminho: 'X:\jr.db', pastaBackup: 'D:\Backups JR', backupAutomatico: false, revisarBackup: true, ultimoBackup: null }))
+    await montar()
+    aba('Banco de dados e backup')
+    expect(screen.getByRole('status').textContent).toContain('Confira a pasta de backup e o backup automático')
   })
 
   test('backup automático liga pelo definirBackup', async () => {

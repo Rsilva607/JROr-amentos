@@ -25,7 +25,7 @@ const CAMPOS: Record<Exclude<Aba, 'banco'>, (keyof Form)[]> = {
   mensagens: ['msgWhats', 'msgRetorno'],
 }
 
-interface InfoBanco { caminho: string; pastaBackup: string; backupAutomatico: boolean; ultimoBackup: string | null }
+interface InfoBanco { caminho: string; pastaBackup: string; backupAutomatico: boolean; revisarBackup?: boolean; ultimoBackup: string | null }
 type Acao = 'trocar' | 'criar' | 'restaurar'
 
 const linhas = (t: string): string[] => t.split('\n').map((l) => l.trim()).filter((l) => l !== '')
@@ -38,6 +38,16 @@ function textoUltimoBackup(iso: string | null): string {
   const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   const dia = dataLocal(iso)
   return `último backup: ${dia === hojeLocal() ? 'hoje' : formatarData(dia)}, ${hora}`
+}
+
+/** Confere que o navegador consegue abrir a imagem (uma imagem quebrada travaria os PDFs). */
+function decodifica(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(true)
+    img.onerror = () => resolve(false)
+    img.src = url
+  })
 }
 
 function Texto({ rotulo, valor, onChange, classe }: { rotulo: string; valor: string; onChange: (v: string) => void; classe?: string }): React.JSX.Element {
@@ -131,19 +141,23 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
         if (!(await tentar(window.api.salvarCondicoes(cond)))) return
         gravado = { ...f, empresa: e, condicoes: cond.join('\n') }
       } else if (aba === 'orcamento') {
-        if (f.minimo === null || f.passo === null || f.validade === null || f.parado === null || f.proximaOs === null) {
+        if (f.minimo === null || f.passo === null || f.validade === null || f.parado === null) {
           setErro('Confira os números: há campos vazios ou inválidos.'); return
         }
         const formas = linhas(f.formas)
         // lê de novo: outro computador pode ter criado orçamentos desde que a tela abriu
         const atual = await chamar(window.api.lerConfigOrcamento())
         if (atual === undefined) return
-        if (f.proximaOs < atual.proximaOs) { setErro(`O número da próxima OS só pode aumentar (atual: ${atual.proximaOs}).`); return }
+        // a numeração só é validada/enviada se a pessoa mexeu no campo; senão vale a gravada (outro PC pode ter avançado)
+        const mexeuOs = !eq(f.proximaOs, salvo.proximaOs)
+        if (mexeuOs && f.proximaOs === null) { setErro('Confira os números: há campos vazios ou inválidos.'); return }
+        if (mexeuOs && (f.proximaOs as number) < atual.proximaOs) { setErro(`O número da próxima OS só pode aumentar (atual: ${atual.proximaOs}).`); return }
+        const proximaOs = mexeuOs ? (f.proximaOs as number) : atual.proximaOs
         if (!(await tentar(window.api.salvarConfig({ valorMinimo: f.minimo, passoArredondamento: f.passo })))) return
-        const novo: ConfigOrcamento = { ...atual, validadeDias: f.validade, formasPagamento: formas, modeloPrazo: f.prazo, diasParado: f.parado, proximaOs: f.proximaOs }
+        const novo: ConfigOrcamento = { ...atual, validadeDias: f.validade, formasPagamento: formas, modeloPrazo: f.prazo, diasParado: f.parado, proximaOs }
         if (!(await tentar(window.api.salvarConfigOrcamento(novo)))) return
         setCfgOrc(novo)
-        gravado = { ...f, formas: formas.join('\n') }
+        gravado = { ...f, formas: formas.join('\n'), proximaOs }
       } else {
         const atual = await chamar(window.api.lerConfigOrcamento())
         if (atual === undefined) return
@@ -170,6 +184,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
       void (async () => {
         try {
           const url = String(leitor.result)
+          if (!(await decodifica(url))) { setErro('Não foi possível abrir essa imagem. Use um PNG ou JPG válido.'); return }
           if (await tentar(window.api.salvarLogo(url))) setLogo(url)
         } finally { ocupado.current = false }
       })()
@@ -313,6 +328,9 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
               </section>
               <section className="cartao">
                 <div className="cab2"><h3>Backup</h3><span className="dica">{textoUltimoBackup(info.ultimoBackup)}</span></div>
+                {info.revisarBackup && (
+                  <p className="conf-erro" role="status">A configuração deste computador precisou ser refeita. Confira a pasta de backup e o backup automático abaixo e salve de novo.</p>
+                )}
                 <div className="form">
                   <div className="campo larga">
                     <label>Pasta de backup<input type="text" readOnly value={info.pastaBackup} /></label>

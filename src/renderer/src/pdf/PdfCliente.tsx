@@ -57,7 +57,7 @@ export default function PdfCliente({ orcamentoId, onPronto }: { orcamentoId: num
       {erro && <div className="pdf-erro" role="alert">{erro}</div>}
       <header className="pdf-hd">
         <img src={logo.src} alt="JR Comunicação Visual" onLoad={aoCarregarLogo}
-          onError={() => setErro('Não foi possível carregar o logo para o PDF.')} />
+          onError={() => { if (!logo.aoErro()) setErro('Não foi possível carregar o logo para o PDF.') }} />
         <div className="pdf-emp">
           <b>{e.nome}</b><br />
           {cheio(e.cnpj) && <>CNPJ {e.cnpj}<br /></>}
