@@ -10,7 +10,7 @@
 .acoes .estado { align-self: center; font-size: 12px; color: var(--texto3); margin-right: 6px; }
 .acoes .estado.sujo { color: var(--aviso-texto); font-weight: 600; }
 .btn.zap { color: var(--ok); }
-.btn.prim .kbd { border-color: #ffffff55; }
+.btn.prim .kbd { border-color: color-mix(in srgb, currentColor 35%, transparent); }
 .btn:not(.prim) .kbd { border-color: var(--borda); color: var(--texto3); }
 
 .grade { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
@@ -73,8 +73,8 @@ textarea:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
 .resumo .total b { font-size: 24px; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
 .resumo .pag { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .resumo .pag > div { border-radius: 8px; padding: 9px 10px; background: var(--sup); }
-.resumo .pag > div.ent { background: var(--texto); color: #fff; }
-.resumo .pag > div.ent .lbl { color: #c9ccd3; }
+.resumo .pag > div.ent { background: var(--texto); color: var(--inv); }
+.resumo .pag > div.ent .lbl { color: var(--inv2); }
 .resumo .pag b { display: block; font-size: 16px; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .resumo .lucro { font-size: 12.5px; margin-top: 2px; }
 .resumo .lucro span:last-child { color: var(--ok); font-weight: 600; }
@@ -96,7 +96,7 @@ table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius
 .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid var(--borda); border-radius: 999px; padding: 5px 11px; color: var(--texto2); background: var(--bg); cursor: pointer; }
 .chip:hover { color: var(--texto); }
-.chip.on { background: var(--texto); color: #fff; border-color: var(--texto); }
+.chip.on { background: var(--texto); color: var(--inv); border-color: var(--texto); }
 
 /* status do pedido, faixa de vencido e cliente semelhante */
 .barra-status { padding: 12px 16px; display: flex; align-items: center; gap: 14px; flex: none; }
@@ -104,11 +104,11 @@ table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius
 .barra-status .entregue-em { font-weight: 600; color: var(--ok); }
 .etapas { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--texto3); }
 .etapas .e { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--borda); }
-.etapas .e.feito { background: var(--texto); color: #fff; border-color: var(--texto); }
+.etapas .e.feito { background: var(--texto); color: var(--inv); border-color: var(--texto); }
 .etapas .e.atual { border-color: var(--texto); color: var(--texto); font-weight: 600; }
-.etapas .seta { color: #c4c8cf; }
+.etapas .seta { color: var(--apagado); }
 .pilula-canc { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 12px; background: var(--sup); color: var(--texto2); }
-.vencido { display: flex; gap: 10px; align-items: center; background: #fff4d6; border: 1px solid #f1d27a; color: #5c4600; border-radius: 10px; padding: 10px 14px; font-size: 13px; flex: none; }
+.vencido { display: flex; gap: 10px; align-items: center; background: var(--atencao-bg); border: 1px solid var(--atencao-borda); color: var(--atencao-texto); border-radius: 10px; padding: 10px 14px; font-size: 13px; flex: none; }
 .vencido svg { width: 16px; height: 16px; stroke-width: 2; flex: none; margin-right: -4px; }
 .vencido .btn { margin-left: auto; }
 .btn.mini { padding: 5px 10px; font-size: 12px; }

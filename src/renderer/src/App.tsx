@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BarChart3, Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import logo from './assets/logo-jr.png'
+import logoEscuro from './assets/logo-jr-escuro.png'
 import { AvisoProvider, useAviso } from './aviso'
 import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
@@ -108,7 +109,8 @@ function App(): React.JSX.Element {
       <div className="app">
         <aside className="lateral">
           <div className="marca">
-            <img src={logo} alt="JR Comunicação Visual" />
+            <img className="so-claro" src={logo} alt="JR Comunicação Visual" />
+            <img className="so-escuro" src={logoEscuro} alt="" />
             <div className="faixa"><i className="c" /><i className="m" /><i className="y" /><i className="k" /></div>
           </div>
           <nav className="nav" aria-label="Menu principal">

@@ -8,10 +8,13 @@ import logoPadrao from '../assets/logo-jr.png'
 import { useAviso } from '../aviso'
 import { CampoNumerico } from '../CampoNumerico'
 import { CampoReais } from '../CampoReais'
+import { escolherTema, temaEscolhido } from '../tema'
+import type { Tema } from '../tema'
 import { Confirmar, Topo } from '../ui'
 
-type Aba = 'empresa' | 'orcamento' | 'mensagens' | 'banco'
-const ABAS: [Aba, string][] = [['empresa', 'Empresa e PDF'], ['orcamento', 'Orçamento'], ['mensagens', 'Mensagens'], ['banco', 'Banco de dados e backup']]
+type Aba = 'empresa' | 'orcamento' | 'mensagens' | 'aparencia' | 'banco'
+const ABAS: [Aba, string][] = [['empresa', 'Empresa e PDF'], ['orcamento', 'Orçamento'], ['mensagens', 'Mensagens'], ['aparencia', 'Aparência'], ['banco', 'Banco de dados e backup']]
+const TEMAS: [Tema, string][] = [['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Igual ao Windows']]
 
 interface Form {
   empresa: SeedEmpresa; condicoes: string
@@ -19,7 +22,7 @@ interface Form {
   msgWhats: string; msgRetorno: string
 }
 /** Campos de cada aba: "Salvar" e "Descartar" valem só para a aba aberta. */
-const CAMPOS: Record<Exclude<Aba, 'banco'>, (keyof Form)[]> = {
+const CAMPOS: Record<Exclude<Aba, 'aparencia' | 'banco'>, (keyof Form)[]> = {
   empresa: ['empresa', 'condicoes'],
   orcamento: ['minimo', 'passo', 'validade', 'formas', 'prazo', 'parado', 'proximaOs'],
   mensagens: ['msgWhats', 'msgRetorno'],
@@ -31,6 +34,8 @@ type Acao = 'trocar' | 'criar' | 'restaurar'
 const linhas = (t: string): string[] => t.split('\n').map((l) => l.trim()).filter((l) => l !== '')
 const inteiro = (t: string): number | null => { const n = lerNumero(t); return n !== null && Number.isInteger(n) && n >= 0 ? n : null }
 const eq = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+/** Abas com campos do banco ("Salvar"/"Descartar"); as outras aplicam na hora. */
+const temCampos = (a: Aba): a is keyof typeof CAMPOS => a in CAMPOS
 
 function textoUltimoBackup(iso: string | null): string {
   if (iso === null) return 'nenhum backup ainda'
@@ -76,6 +81,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
   const [falhou, setFalhou] = useState(false)
   const [erro, setErro] = useState('')
   const [confirmar, setConfirmar] = useState<Acao | null>(null)
+  const [tema, setTema] = useState<Tema>(temaEscolhido)
   const ocupado = useRef(false)
   const arquivo = useRef<HTMLInputElement>(null)
 
@@ -119,16 +125,16 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
   if (!form || !salvo || !cfgOrc || !info) return <Topo titulo="Configurações" />
 
   const mudar = <K extends keyof Form>(k: K, v: Form[K]): void => { setErro(''); setForm({ ...form, [k]: v }) }
-  const abaSujo = aba !== 'banco' && CAMPOS[aba].some((k) => !eq(salvo[k], form[k]))
+  const abaSujo = temCampos(aba) && CAMPOS[aba].some((k) => !eq(salvo[k], form[k]))
 
   function descartar(): void {
-    if (aba === 'banco' || !salvo || !form) return
+    if (!temCampos(aba) || !salvo || !form) return
     setErro('')
     setForm({ ...form, ...Object.fromEntries(CAMPOS[aba].map((k) => [k, salvo[k]])) })
   }
 
   async function salvar(): Promise<void> {
-    if (aba === 'banco' || !form || !salvo || ocupado.current) return
+    if (!temCampos(aba) || !form || !salvo || ocupado.current) return
     ocupado.current = true
     try {
       setErro('')
@@ -311,6 +317,23 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
             </section>
           )}
 
+          {aba === 'aparencia' && (
+            <section className="cartao">
+              <div className="cab2"><h3>Aparência</h3><span className="dica">vale só para este computador</span></div>
+              <div className="form">
+                <div className="campo larga">
+                  <span className="rot">Tema</span>
+                  <div className="seg" role="group" aria-label="Tema">
+                    {TEMAS.map(([id, nome]) => (
+                      <button key={id} type="button" aria-pressed={tema === id} onClick={() => { escolherTema(id); setTema(id) }}>{nome}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="nota">"Igual ao Windows" troca sozinho quando o Windows muda entre claro e escuro. Os PDFs continuam sempre claros, prontos para imprimir e mandar ao cliente.</p>
+            </section>
+          )}
+
           {aba === 'banco' && (
             <>
               <section className="cartao">
@@ -352,7 +375,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
             </>
           )}
 
-          {aba !== 'banco' && (
+          {temCampos(aba) && (
             <>
               {erro && <p className="conf-erro" role="alert">{erro}</p>}
               <div className="conf-rodape">

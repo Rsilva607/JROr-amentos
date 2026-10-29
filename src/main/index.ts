@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { dirname, join } from 'path'
 import { existsSync } from 'fs'
 import type Database from 'better-sqlite3'
@@ -73,6 +73,11 @@ if (!app.requestSingleInstanceLock()) {
     app.quit()
   })
 }
+
+// Barra de título e controles nativos acompanham o tema escolhido em Configurações > Aparência.
+ipcMain.on('sistema:definirTema', (_e, tema: unknown) => {
+  nativeTheme.themeSource = tema === 'escuro' ? 'dark' : tema === 'claro' ? 'light' : 'system'
+})
 
 function reiniciar(): void {
   app.relaunch()

@@ -9,7 +9,7 @@
 .sim-lista tr.dest td:first-child { box-shadow: inset 3px 0 0 var(--texto); }
 .sim-lista td.sub-cel { color: var(--texto2); font-size: 12.5px; }
 .sim-lista td.estrela-cel { color: var(--borda); text-align: center; }
-.sim-lista td.estrela-cel.on { color: #e0b400; }
+.sim-lista td.estrela-cel.on { color: var(--estrela); }
 .rodlista { display: flex; gap: 14px; padding: 9px 16px; border-top: 1px solid var(--borda); font-size: 12px; color: var(--texto3); }
 .rodlista b { color: var(--texto2); }
 .sim-direita { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

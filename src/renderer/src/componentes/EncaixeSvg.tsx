@@ -81,15 +81,15 @@ export function EncaixeSvg({ encaixe, quantidade = null }: { encaixe: ItemCalcul
       {resultado.aviso && <div className="aviso encaixe-aviso" role="alert">{resultado.aviso}</div>}
       {desenhar && (
         <svg viewBox={`${-m} ${-m} ${q.largura + 2 * m} ${q.altura + 2 * m}`} width="100%" style={{ maxHeight: 150 }} role="img" aria-label={`Desenho: ${q.esq}`}>
-          <rect x={0} y={0} width={q.largura} height={q.altura} fill="#f1f2f4" stroke="#c9ccd3" vectorEffect="non-scaling-stroke" />
-          <g stroke="#0383b0" strokeWidth={1}>
-            {q.usados.map((p, i) => <rect key={i} x={p.x} y={p.y} width={p.l} height={p.a} fill="#d8f1fb" vectorEffect="non-scaling-stroke" />)}
+          <rect x={0} y={0} width={q.largura} height={q.altura} style={{ fill: 'var(--sup)', stroke: 'var(--apagado)' }} vectorEffect="non-scaling-stroke" />
+          <g style={{ stroke: 'var(--peca-borda)' }} strokeWidth={1}>
+            {q.usados.map((p, i) => <rect key={i} x={p.x} y={p.y} width={p.l} height={p.a} style={{ fill: 'var(--peca)' }} vectorEffect="non-scaling-stroke" />)}
           </g>
-          <g stroke="#9aa0ab" strokeWidth={1} strokeDasharray="3 3" fill="none">
+          <g style={{ stroke: 'var(--texto3)' }} strokeWidth={1} strokeDasharray="3 3" fill="none">
             {q.livres.map((p, i) => <rect key={i} x={p.x} y={p.y} width={p.l} height={p.a} vectorEffect="non-scaling-stroke" />)}
           </g>
           {rotulo && primeira && (
-            <text x={primeira.x + primeira.l / 2} y={primeira.y + primeira.a / 2 + fs * 0.35} fontSize={fs} textAnchor="middle" fill="#0b0f19">{rotulo}</text>
+            <text x={primeira.x + primeira.l / 2} y={primeira.y + primeira.a / 2 + fs * 0.35} fontSize={fs} textAnchor="middle" style={{ fill: 'var(--texto)' }}>{rotulo}</text>
           )}
         </svg>
       )}

@@ -1,11 +1,40 @@
 :root {
   --bg: #ffffff; --sup: #f1f2f4; --sup2: #f7f8f9; --borda: #e6e8ec;
   --texto: #0b0f19; --texto2: #4a5160; --texto3: #7a8190;
+  /* texto sobre fundo cor de --texto (botão principal, item ativo) */
+  --inv: #ffffff; --inv2: #c9ccd3;
+  --apagado: #c4c8cf; --estrela: #e0b400; --botao-chave: #ffffff;
   --c: #05ace6; --m: #ff0a8c; --y: #ffe900; --k: #0b0f19;
   --aviso-bg: #fffbe0; --aviso-borda: #f1e48a; --aviso-texto: #5c5200;
+  --atencao-bg: #fff4d6; --atencao-borda: #f1d27a; --atencao-texto: #5c4600; --atencao-forte: #7a5a00;
   --erro-bg: #fdf1f5; --erro-borda: #f3c4d6; --erro-texto: #7a1d44;
-  --ok: #0e7a3a;
+  --alerta: #a3005a; --alerta-bg: #ffe3ef;
+  --perigo: #a3001b; --perigo-borda: #f3c4cc; --perigo-bg: #fff5f6;
+  --ok: #0e7a3a; --lucro: #1f7a3d; --ok-bg: #e7f6ec; --ok-ponto: #1f9d55;
+  --estimado: rgba(255, 233, 0, .28); --estimado-texto: #4d4500;
+  --peca: #d8f1fb; --peca-borda: #0383b0;
+  --veu: rgba(11, 15, 25, .38);
+  color-scheme: light;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   color: var(--texto);
   font-size: 14px;
+}
+
+/* Modo escuro: o atributo é posto em tema.ts (Claro / Escuro / Igual ao Windows). Os PDFs não carregam este arquivo. */
+:root[data-tema="escuro"] {
+  --bg: #171b23; --sup: #232834; --sup2: #0f1218; --borda: #2d3341;
+  --texto: #e8ebf0; --texto2: #a9b0bd; --texto3: #7c8494;
+  --inv: #0b0f19; --inv2: #4a5160;
+  --apagado: #4a5160; --estrela: #f5c518; --botao-chave: #a9b0bd;
+  --m: #ff3d9e; --k: #e8ebf0;
+  --aviso-bg: #2a2610; --aviso-borda: #5a5016; --aviso-texto: #f2e38c;
+  --atencao-bg: #2e2510; --atencao-borda: #66501a; --atencao-texto: #f3d88a; --atencao-forte: #f3d88a;
+  --erro-bg: #2c1420; --erro-borda: #6a2843; --erro-texto: #ffb0cf;
+  --alerta: #ff6eb4; --alerta-bg: #3a1428;
+  --perigo: #ff7a8a; --perigo-borda: #6a2833; --perigo-bg: #2c1418;
+  --ok: #4fd18a; --lucro: #4fd18a; --ok-bg: #12301f; --ok-ponto: #4fd18a;
+  --estimado: rgba(255, 233, 0, .16); --estimado-texto: #ffe97a;
+  --peca: #0f3a4c; --peca-borda: #35c0f0;
+  --veu: rgba(0, 0, 0, .6);
+  color-scheme: dark;
 }

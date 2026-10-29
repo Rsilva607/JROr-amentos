@@ -21,6 +21,7 @@ const sistema: SistemaApi = {
   lerAnexoImagem: (caminho) => ipcRenderer.invoke('sistema:lerAnexoImagem', caminho),
   pdfPronto: () => ipcRenderer.send('sistema:pdfPronto'),
   definirAlteracoes: (sujo) => ipcRenderer.send('sistema:definirAlteracoes', sujo === true),
+  definirTema: (tema) => ipcRenderer.send('sistema:definirTema', tema),
   estadoBanco: () => ipcRenderer.invoke('sistema:estadoBanco'),
   tentarDeNovo: () => ipcRenderer.invoke('sistema:tentarDeNovo'),
   escolherBanco: () => ipcRenderer.invoke('sistema:escolherBanco'),

@@ -16,13 +16,13 @@ export function GraficoHistorico({ pontos, sufixo }: { pontos: number[]; sufixo:
 
   return (
     <svg className="grafico" viewBox={`0 0 ${L} ${A}`} role="img" aria-label="Gráfico do custo ao longo do tempo" preserveAspectRatio="none">
-      <line x1={mx} x2={L - 8} y1={y(max)} y2={y(max)} stroke="#e6e8ec" strokeWidth="1" />
-      <line x1={mx} x2={L - 8} y1={y(min)} y2={y(min)} stroke="#e6e8ec" strokeWidth="1" />
-      <text x={mx - 8} y={y(max) + 4} textAnchor="end" fontSize="11" fill="#7a8190" stroke="none">{formatarReais(max)}{sufixo}</text>
-      <text x={mx - 8} y={y(min) + 4} textAnchor="end" fontSize="11" fill="#7a8190" stroke="none">{formatarReais(min)}{sufixo}</text>
-      <path d={caminho} stroke="#0b0f19" strokeWidth="2" />
+      <line x1={mx} x2={L - 8} y1={y(max)} y2={y(max)} style={{ stroke: 'var(--borda)' }} strokeWidth="1" />
+      <line x1={mx} x2={L - 8} y1={y(min)} y2={y(min)} style={{ stroke: 'var(--borda)' }} strokeWidth="1" />
+      <text x={mx - 8} y={y(max) + 4} textAnchor="end" fontSize="11" stroke="none" style={{ fill: 'var(--texto3)' }}>{formatarReais(max)}{sufixo}</text>
+      <text x={mx - 8} y={y(min) + 4} textAnchor="end" fontSize="11" stroke="none" style={{ fill: 'var(--texto3)' }}>{formatarReais(min)}{sufixo}</text>
+      <path d={caminho} style={{ stroke: 'var(--texto)' }} strokeWidth="2" />
       {pontos.map((p, i) => (
-        <circle key={i} cx={x(i)} cy={y(p)} r={i === pontos.length - 1 ? 4.5 : 3} fill={i === pontos.length - 1 ? '#05ace6' : '#ffffff'} stroke="#0b0f19" strokeWidth="1.6" />
+        <circle key={i} cx={x(i)} cy={y(p)} r={i === pontos.length - 1 ? 4.5 : 3} style={{ fill: i === pontos.length - 1 ? 'var(--c)' : 'var(--bg)', stroke: 'var(--texto)' }} strokeWidth="1.6" />
       ))}
     </svg>
   )

@@ -15,8 +15,8 @@
 .conf .logo-box img { width: 110px; height: 82px; object-fit: contain; border: 1px dashed var(--borda); border-radius: 8px; padding: 8px; background: #fff; box-sizing: border-box; }
 .conf .logo-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .conf .logo-box .sub { margin-top: 6px; }
-.ok-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #1f7a3d; background: #e7f6ec; border-radius: 999px; padding: 3px 10px; }
-.ok-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1f9d55; }
+.ok-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--lucro); background: var(--ok-bg); border-radius: 999px; padding: 3px 10px; }
+.ok-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok-ponto); }
 .conf .nota { font-size: 12.5px; color: var(--texto3); padding: 0 16px 14px; line-height: 1.5; margin: 0; }
 .conf .nota ul { margin: 6px 0 0; padding-left: 18px; }
 .conf .nota code { background: var(--sup); border-radius: 4px; padding: 0 4px; color: var(--texto); }
@@ -24,12 +24,13 @@
 .conf .alternar { display: flex; align-items: center; font-size: 13.5px; color: var(--texto); gap: 0; position: relative; cursor: pointer; }
 .conf .alternar input { position: absolute; opacity: 0; width: 34px; height: 20px; margin: 0; left: 0; cursor: pointer; }
 .conf .toggle { display: inline-block; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--borda); position: relative; margin-right: 8px; }
-.conf .toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .12s; }
+.conf .toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--botao-chave); transition: left .12s; }
 .conf .alternar input:checked + .toggle { background: var(--texto); }
 .conf .alternar input:checked + .toggle::after { left: 17px; }
 .conf .alternar input:focus-visible + .toggle { outline: 2px solid var(--c); outline-offset: 1px; }
-.btn.perigo { color: #a3001b; border-color: #f3c4cc; }
+.btn.perigo { color: var(--perigo); border-color: var(--perigo-borda); }
 .conf-rodape { display: flex; justify-content: flex-end; gap: 8px; }
 .conf-erro { margin: 0; color: var(--erro-texto); background: var(--erro-bg); border: 1px solid var(--erro-borda); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
 .conf .form + .nota { padding-top: 14px; }
 .conf .campo > label > textarea[aria-label] { margin-top: 0; }
+.conf .alternar input:checked + .toggle::after { background: var(--inv); }
