@@ -53,6 +53,8 @@ export interface SistemaApi {
   pdfPronto(): void
   /** Avisa o main se há alterações não salvas (ele pergunta antes de fechar a janela). */
   definirAlteracoes(sujo: boolean): void
+  /** Tema da barra de título da janela (o resto da tela é pintado pelo renderer). */
+  definirTema(tema: 'claro' | 'escuro' | 'sistema'): void
   estadoBanco(): Promise<Resposta<EstadoBanco>>
   /** Reabre o programa. */
   tentarDeNovo(): Promise<Resposta<void>>

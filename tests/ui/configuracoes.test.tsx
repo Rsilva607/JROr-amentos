@@ -201,6 +201,24 @@ describe('Configurações', () => {
     expect(screen.getByRole('status').textContent).toContain('Confira a pasta de backup e o backup automático')
   })
 
+  test('Aparência troca o tema na hora, lembra neste computador e não pede para salvar', async () => {
+    instalar()
+    sistema.definirTema = vi.fn()
+    localStorage.removeItem('jr.tema')
+    await montar()
+    aba('Aparência')
+    expect(screen.getByRole('button', { name: 'Claro' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'Salvar configurações' })).toBeNull()
+    aba('Escuro')
+    expect(document.documentElement.dataset.tema).toBe('escuro')
+    expect(localStorage.getItem('jr.tema')).toBe('escuro')
+    expect(sistema.definirTema).toHaveBeenLastCalledWith('escuro')
+    expect(screen.getByRole('button', { name: 'Escuro' }).getAttribute('aria-pressed')).toBe('true')
+    aba('Claro')
+    expect(document.documentElement.dataset.tema).toBe('claro')
+    localStorage.removeItem('jr.tema')
+  })
+
   test('backup automático liga pelo definirBackup', async () => {
     instalar()
     await montar()

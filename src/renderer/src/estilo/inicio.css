@@ -2,12 +2,12 @@
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .kpi { background: var(--bg); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; }
 .kpi b { display: block; font-size: 22px; margin-top: 4px; letter-spacing: -.3px; }
-.kpi b.alerta { color: #a3005a; }
+.kpi b.alerta { color: var(--alerta); }
 .kpi small { color: var(--texto3); font-size: 12px; }
 .duas { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
 .cab2 { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
 .cab2 h3 { margin: 0; font-size: 15px; }
 .dica { font-size: 12px; color: var(--texto3); }
-.dias { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: #fff4d6; color: #7a5a00; white-space: nowrap; }
-.dias.forte { background: #ffe3ef; color: #a3005a; }
+.dias { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: var(--atencao-bg); color: var(--atencao-forte); white-space: nowrap; }
+.dias.forte { background: var(--alerta-bg); color: var(--alerta); }
 .duas .vazio { padding: 24px 16px; text-align: center; color: var(--texto3); }

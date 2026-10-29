@@ -19,6 +19,8 @@ async function iniciar(): Promise<void> {
     raiz.render(<Pdf orcamentoId={id} onPronto={() => window.sistema.pdfPronto()} />)
     return
   }
+  const { aplicarTema } = await import('./tema')
+  aplicarTema()
   // O banco abre depois da janela (pode estar numa pasta de rede lenta): mostra o andamento enquanto isso.
   await Promise.all([import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/banco.css')])
   raiz.render(<main className="banco-indisp" role="status"><p className="banco-abrindo">Abrindo o banco de dados…</p></main>)
