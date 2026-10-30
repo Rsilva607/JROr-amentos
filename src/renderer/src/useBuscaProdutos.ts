@@ -5,9 +5,9 @@ import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
 import type { Cadastro, Produto } from '@shared/motor/tipos'
 import { itemVazio } from './cadastro'
 
-/** Busca de produtos (sem acento/maiúsculas, favoritos primeiro) com destaque por ↑/↓ e Enter. */
+/** Busca de produtos (sem acento/maiúsculas, favoritos primeiro; `ordem` vem antes, se houver) com destaque por ↑/↓ e Enter. */
 export function useBuscaProdutos(
-  produtos: Produto[], aoEscolher: (p: Produto) => void, filtro?: (p: Produto) => boolean,
+  produtos: Produto[], aoEscolher: (p: Produto) => void, filtro?: (p: Produto) => boolean, ordem?: (a: Produto, b: Produto) => number,
 ): {
   busca: string; setBusca: (b: string) => void; destaque: number; setDestaque: (i: number) => void
   visiveis: Produto[]; tecla: (e: React.KeyboardEvent) => void; refLinha: (i: number) => (el: HTMLTableRowElement | null) => void
@@ -20,8 +20,8 @@ export function useBuscaProdutos(
     const q = normalizarBusca(busca)
     return produtos
       .filter((p) => p.ativo && (!filtro || filtro(p)) && (normalizarBusca(p.nome).includes(q) || normalizarBusca(p.categoria).includes(q)))
-      .sort((a, b) => Number(b.favorito) - Number(a.favorito) || a.nome.localeCompare(b.nome, 'pt-BR'))
-  }, [produtos, busca, filtro])
+      .sort((a, b) => (ordem?.(a, b) ?? 0) || Number(b.favorito) - Number(a.favorito) || a.nome.localeCompare(b.nome, 'pt-BR'))
+  }, [produtos, busca, filtro, ordem])
 
   function tecla(e: React.KeyboardEvent): void {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

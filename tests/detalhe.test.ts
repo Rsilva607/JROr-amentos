@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { linhasDetalhe, porcentagem, textoEncaixe, textoMaoDeObra } from '../src/shared/detalhe'
+import { aproveitamentoPct, custoAcabamento, linhasDetalhe, porcentagem, textoEncaixe, textoMaoDeObra } from '../src/shared/detalhe'
+import type { ItemCalculado, ItemEntrada } from '../src/shared/motor/item'
 import type { ItemOrcamento } from '../src/shared/orcamento'
 
 const mat = { id: 7, nome: 'Chapa PVC', categoria: 'PVC', tipo: 'chapa', custoCompra: 28800, qtdCompra: 3, larguraCm: 200, alturaCm: 100, perdaPct: 0, lotes: [], ativo: true, estimado: false }
@@ -39,5 +40,25 @@ describe('detalhe', () => {
   test('porcentagem', () => {
     expect(porcentagem(34412, 58000)).toBe('59%')
     expect(porcentagem(1, 0)).toBe('0%')
+  })
+  test('custo do acabamento: soma das linhas sem material com o nome; não escolhido = null', () => {
+    const calc = { linhas: [
+      { rotulo: 'Vinil', materialId: 3, quantidade: 1.52, unidade: 'm²', custo: 5776 },
+      { rotulo: 'Laminação brilho', materialId: null, quantidade: 1.52, unidade: 'm²', custo: 2736 },
+    ] } as unknown as ItemCalculado
+    expect(custoAcabamento(calc, 'Laminação brilho')).toBe(2736)
+    expect(custoAcabamento(calc, 'Aplicação')).toBeNull()
+    expect(custoAcabamento(calc, 'Vinil')).toBeNull()
+  })
+  test('aproveitamento: 4 peças 70×50 em bobina de 152 cm com 1 m = 92%; sem medida = null', () => {
+    const bob = { ...mat, tipo: 'bobina', larguraCm: 152, alturaCm: null }
+    const enc = { tipo: 'bobina', material: bob, resultado: { comprimentoCm: 100 } } as unknown as NonNullable<ItemCalculado['encaixe']>
+    const e = { quantidade: 4, larguraCm: 70, alturaCm: 50 } as ItemEntrada
+    expect(aproveitamentoPct(e, enc)).toBe(92)
+    expect(aproveitamentoPct({ ...e, larguraCm: null }, enc)).toBeNull()
+    const chapa = { tipo: 'chapa', material: mat, resultado: { chapasFracao: 2 / 3 } } as unknown as NonNullable<ItemCalculado['encaixe']>
+    expect(aproveitamentoPct({ ...e, larguraCm: 60, alturaCm: 40 }, chapa)).toBe(72)
+    const folha = { tipo: 'folha', material: { ...mat, larguraCm: 33, alturaCm: 48 }, resultado: { folhas: 9 } } as unknown as NonNullable<ItemCalculado['encaixe']>
+    expect(aproveitamentoPct({ ...e, quantidade: 100, larguraCm: 9, alturaCm: 5 }, folha)).toBe(32)
   })
 })
