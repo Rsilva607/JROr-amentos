@@ -63,12 +63,13 @@ afterEach(() => {
 
 async function montar(onAbrir = vi.fn()): Promise<void> {
   render(<AvisoProvider><Inicio onNovo={vi.fn()} onAbrir={onAbrir} /></AvisoProvider>)
-  await screen.findByText('Orçamentos parados')
-  await waitFor(() => expect(screen.queryByText('Nenhum orçamento parado 🎉')).toBeNull())
+  await screen.findByText('Para chamar hoje')
+  await waitFor(() => expect(screen.queryByText('Nenhum orçamento parado')).toBeNull())
 }
-const linha = (os: number): HTMLElement => screen.getByText(String(os), { selector: 'td' }).closest('tr') as HTMLElement
+const numeroOs = (el: Element): string | undefined => el.querySelector('.ini-num, .ini-os')?.textContent?.replace(/\D/g, '')
+const linha = (os: number): HTMLElement => screen.getAllByRole('listitem').find((li) => numeroOs(li) === String(os)) as HTMLElement
 const secao = (titulo: string): HTMLElement => screen.getByText(titulo, { selector: 'h3' }).closest('section') as HTMLElement
-const ordem = (s: HTMLElement): (string | null | undefined)[] => within(s).getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent)
+const ordem = (s: HTMLElement): (string | undefined)[] => within(s).getAllByRole('listitem').map(numeroOs)
 
 describe('Início', () => {
   test('saudação com atendente lembrado e os 4 números', async () => {
@@ -76,17 +77,27 @@ describe('Início', () => {
     instalar(lista)
     await montar()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Josevaldo$/)
-    const kpi = (r: string): HTMLElement => screen.getByText(r, { selector: '.lbl' }).closest('.kpi') as HTMLElement
+    const kpi = (r: string): HTMLElement => screen.getByText(r, { selector: '.lbl' }).closest('.cartao-num') as HTMLElement
     expect(within(kpi('Aguardando resposta')).getByText('4')).toBeTruthy()
     expect(within(kpi('Aguardando resposta')).getByText(/R\$ 2\.965,00/)).toBeTruthy()
     expect(within(kpi('Parados há mais de 3 dias')).getByText('3')).toBeTruthy()
     expect(within(kpi('Em produção')).getByText('2')).toBeTruthy()
+    expect(within(kpi('Em produção')).getByText('o mais antigo: 5 dias')).toBeTruthy()
+  })
+
+  test('parados: total em reais no cabeçalho; produção mostra há quantos dias foi aprovado', async () => {
+    instalar(lista)
+    await montar()
+    expect(secao('Para chamar hoje').querySelector('.ini-total')?.textContent).toBe('R$ 2.865,00 parados')
+    expect(within(linha(976)).getByText('há 2 dias')).toBeTruthy()
+    expect(within(linha(973)).getByText('há 5 dias')).toBeTruthy()
+    expect(within(linha(962)).getByText('Nº 962')).toBeTruthy()
   })
 
   test('parados: mais parados primeiro; pílula rosa passado o dobro, amarela antes', async () => {
     instalar(lista)
     await montar()
-    expect(ordem(secao('Orçamentos parados'))).toEqual(['962', '971', '975'])
+    expect(ordem(secao('Para chamar hoje'))).toEqual(['962', '971', '975'])
     expect(within(linha(962)).getByText('13 dias').className).toContain('forte')
     expect(within(linha(971)).getByText('8 dias').className).toContain('forte')
     expect(within(linha(975)).getByText('5 dias').className).not.toContain('forte')
@@ -121,8 +132,8 @@ describe('Início', () => {
     expect(mudarStatus).not.toHaveBeenCalled()
     fireEvent.click(within(dlg).getByRole('button', { name: 'Confirmar entrega' }))
     await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(5, 'entregue', 4))
-    await waitFor(() => expect(screen.queryByText('976', { selector: 'td' })).toBeNull())
-    expect(screen.getByText('973', { selector: 'td' })).toBeTruthy()
+    await waitFor(() => expect(linha(976)).toBeUndefined())
+    expect(linha(973)).toBeTruthy()
   })
 
   test('clicar na linha abre o orçamento; botões da linha não abrem', async () => {
@@ -160,14 +171,15 @@ describe('Início', () => {
     ;(window.api as unknown as { listarOrcamentos: unknown }).listarOrcamentos = vi.fn(async () => ({ ok: false, erro: 'falhou' }))
     render(<AvisoProvider><Inicio onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
     await screen.findByText('falhou')
-    expect(screen.queryByText('Nenhum orçamento parado 🎉')).toBeNull()
+    expect(screen.queryByText('Nenhum orçamento parado')).toBeNull()
     expect(screen.queryByText('Nada em produção')).toBeNull()
   })
 
   test('listas vazias', async () => {
     instalar([])
     render(<AvisoProvider><Inicio onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText('Nenhum orçamento parado 🎉')).toBeTruthy()
+    const vazio = await screen.findByText('Nenhum orçamento parado')
+    expect(vazio.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
     expect(screen.getByText('Nada em produção')).toBeTruthy()
   })
 })
