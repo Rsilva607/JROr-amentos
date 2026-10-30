@@ -55,11 +55,11 @@ export function BarraDivisao({ partes, legenda }: { partes: { rotulo: string; va
   return (
     <>
       <div className="divisao">
-        {partes.filter(p => p.valor > 0).map(p => <i key={p.rotulo} title={p.rotulo} style={{ width: `${(p.valor / total) * 100}%`, background: p.cor }} />)}
+        {partes.filter(p => p.valor > 0).map((p, i) => <i key={i} title={p.rotulo} style={{ width: `${(p.valor / total) * 100}%`, background: p.cor }} />)}
       </div>
       {legenda && (
         <div className="divisao-legenda">
-          {partes.map(p => <span key={p.rotulo}><i style={{ background: p.cor }} />{p.rotulo}</span>)}
+          {partes.map((p, i) => <span key={i}><i style={{ background: p.cor }} />{p.rotulo}</span>)}
         </div>
       )}
     </>

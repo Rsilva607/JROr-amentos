@@ -156,7 +156,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
     : []
   const dinheiro = rel
     ? [
-        { rotulo: 'Mão de obra (lucro)', valor: Math.max(0, rel.lucro), cor: 'var(--lucro)' },
+        { rotulo: 'Mão de obra (lucro)', valor: rel.lucro, cor: 'var(--lucro)' },
         { rotulo: 'Material', valor: Math.max(0, rel.material), cor: 'var(--c)' },
         { rotulo: 'Instalação e arte', valor: Math.max(0, rel.instalacaoArte), cor: 'var(--y)' },
       ]
@@ -208,7 +208,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                 : <small>orçado no período: {formatarReais(rel.orcadoValor)}</small>}
             />
             <CartaoNumero
-              cor="lucro" icone={TrendingUp} rotulo="Lucro (mão de obra)" valor={formatarReais(rel.lucro)} destaque="lucro"
+              cor="lucro" icone={TrendingUp} rotulo="Lucro (mão de obra)" valor={formatarReais(rel.lucro)} destaque={rel.lucro < 0 ? 'alerta' : 'lucro'}
               lado={historico && <MiniGrafico valores={historico.map((h) => h.lucro)} cor="var(--lucro)" />}
               rodape={<><small>{porcentagem(rel.lucro, rel.faturamento)} do faturamento</small>{anterior && <Variacao pct={variacaoPct(rel.lucro, anterior.lucro)} />}</>}
             />
@@ -246,11 +246,11 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                 {rel.faturamento > 0
                   ? (
                     <>
-                      <BarraDivisao partes={dinheiro} />
+                      <BarraDivisao partes={dinheiro.filter((d) => d.valor > 0)} />
                       <ul className="rel-itens">
                         {dinheiro.map((d) => <li key={d.rotulo}><i style={{ background: d.cor }} /><span>{d.rotulo}</span><span className="pc">{pct(d.valor, rel.faturamento)}%</span><span className="v">{formatarReais(d.valor)}</span></li>)}
                       </ul>
-                      <div className="rel-frase">De cada <b className="forte">R$ 100</b> que entraram {noPeriodo}, <b>R$ {pct(rel.lucro, rel.faturamento)}</b> ficaram de mão de obra.</div>
+                      <div className="rel-frase">{rel.lucro < 0 ? 'Neste período o desconto passou da mão de obra: o lucro ficou negativo.' : <>De cada <b className="forte">R$ 100</b> que entraram {noPeriodo}, <b>R$ {pct(rel.lucro, rel.faturamento)}</b> ficaram de mão de obra.</>}</div>
                     </>
                   )
                   : <p className="vazio">Sem faturamento neste período.</p>}
@@ -287,7 +287,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     <>
                       <BarraDivisao partes={fornecedores.map((f, i) => ({ rotulo: f.nome, valor: Math.max(0, f.valor), cor: COR_FORNECEDOR[i] }))} />
                       <ul className="rel-itens">
-                        {fornecedores.map((f, i) => <li key={f.nome}><i style={{ background: COR_FORNECEDOR[i] }} /><span><b>{f.nome}</b></span><span className="pc">{porcentagem(f.valor, rel.material)}</span><span className="v">{formatarReais(f.valor)}</span></li>)}
+                        {fornecedores.map((f, i) => <li key={i}><i style={{ background: COR_FORNECEDOR[i] }} /><span><b>{f.nome}</b></span><span className="pc">{porcentagem(f.valor, rel.material)}</span><span className="v">{formatarReais(f.valor)}</span></li>)}
                       </ul>
                     </>
                   )

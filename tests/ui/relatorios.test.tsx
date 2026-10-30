@@ -209,6 +209,33 @@ describe('Relatórios (tela)', () => {
     expect(texto(document.querySelector('.kpis') as HTMLElement)).not.toMatch(/NaN|Infinity/)
   })
 
+  test('lucro negativo: cartão em alerta, mão de obra real na lista e frase sem "R$ -"', async () => {
+    const neg = { ...dados, aprovados: dados.aprovados.map((a) => ({ ...a, orcamento: { ...a.orcamento, desconto: { tipo: 'pct' as const, valor: 90 } } })) }
+    const relNeg = montarRelatorio(neg)
+    expect(relNeg.lucro).toBeLessThan(0)
+    dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: neg }))
+    await montar()
+    const q = texto(quadro('Para onde foi o dinheiro'))
+    expect(q).toContain('Neste período o desconto passou da mão de obra: o lucro ficou negativo.')
+    expect(q).not.toContain('R$ -')
+    expect(q).toContain(formatarReais(relNeg.lucro))
+    expect(document.querySelectorAll('.cartao-num')[1].querySelector('.valor')?.className).toContain('alerta')
+  })
+
+  test('mês atual sem faturamento: "Sem faturamento neste período."', async () => {
+    const zerado = { ...dados, aprovados: [], orcados: [] }
+    dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: zerado }))
+    render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
+    expect(await screen.findByText('Sem faturamento neste período.')).toBeTruthy()
+  })
+
+  test('6 meses sem faturamento: "Sem faturamento nos últimos 6 meses."', async () => {
+    const zerado = { ...dados, aprovados: [], orcados: [] }
+    dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: zerado }))
+    render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
+    expect(await screen.findByText('Sem faturamento nos últimos 6 meses.')).toBeTruthy()
+  })
+
   test('personalizado não mostra Últimos 6 meses nem comparação', async () => {
     await montar()
     expect(screen.getByRole('region', { name: 'Últimos 6 meses' })).toBeTruthy()

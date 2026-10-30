@@ -17,7 +17,8 @@
 .cartao-num .valor small.rel-de { font-size: 14px; font-weight: 600; }
 
 .rel-linha { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: stretch; }
-.rel-linha.meio, .rel-linha.so { grid-template-columns: 1fr 1fr; }
+.rel-linha.meio { grid-template-columns: 1fr 1fr; }
+.rel-linha.so { grid-template-columns: 1fr; }
 .rel-cartao { border-radius: 12px; display: flex; flex-direction: column; min-width: 0; }
 .rel-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 6px; }
 .rel-cab h3 { margin: 0; font-size: 15px; }

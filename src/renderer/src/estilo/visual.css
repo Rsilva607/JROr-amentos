@@ -35,6 +35,6 @@
 
 .chave { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--texto2); cursor: pointer; white-space: nowrap; }
 .chave i { width: 30px; height: 17px; border-radius: 999px; background: var(--apagado); position: relative; }
-.chave i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
+.chave i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--botao-chave); }
 .chave.on i { background: var(--texto); }
 .chave.on i::after { left: 15px; }
