@@ -58,7 +58,11 @@ function quadroBobina(r: EncaixeBobina, larg: number): Quadro {
 }
 
 /** Desenho do aproveitamento do material, em escala. Peças em ciano claro, sobra em cinza. */
-export function EncaixeSvg({ encaixe, quantidade = null }: { encaixe: ItemCalculado['encaixe']; quantidade?: number | null }): React.JSX.Element | null {
+export function EncaixeSvg({ encaixe, quantidade = null, aproveitamento = null }: {
+  encaixe: ItemCalculado['encaixe']; quantidade?: number | null
+  /** % do material usado (selo "N% usado" no canto); null = sem selo. */
+  aproveitamento?: number | null
+}): React.JSX.Element | null {
   if (!encaixe) return null
   const { tipo, resultado, material } = encaixe
   const L = material.larguraCm ?? 0
@@ -77,7 +81,10 @@ export function EncaixeSvg({ encaixe, quantidade = null }: { encaixe: ItemCalcul
 
   return (
     <div className="encaixe" role="group" aria-label="Aproveitamento do material">
-      <div className="lbl">Aproveitamento · {q.titulo}</div>
+      <div className="encaixe-topo">
+        <span className="lbl">Aproveitamento · {q.titulo}</span>
+        {aproveitamento !== null && <span className="encaixe-usado">{aproveitamento}% usado</span>}
+      </div>
       {resultado.aviso && <div className="aviso encaixe-aviso" role="alert">{resultado.aviso}</div>}
       {desenhar && (
         <svg viewBox={`${-m} ${-m} ${q.largura + 2 * m} ${q.altura + 2 * m}`} width="100%" style={{ maxHeight: 150 }} role="img" aria-label={`Desenho: ${q.esq}`}>

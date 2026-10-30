@@ -1,6 +1,7 @@
 import { formatarNumero, formatarReais } from './dinheiro'
 import type { ItemOrcamento } from './orcamento'
-import type { EncaixeChapa, EncaixeFolha } from './motor/encaixe'
+import type { EncaixeBobina, EncaixeChapa, EncaixeFolha } from './motor/encaixe'
+import type { ItemCalculado, ItemEntrada } from './motor/item'
 
 const num = (n: number): string => formatarNumero(Math.round(n * 1000) / 1000, 3).replace(/,?0+$/, '')
 
@@ -39,6 +40,32 @@ export function textoMaoDeObra(item: ItemOrcamento): string {
     return c.material > 0 ? `preço digitado · equivale a ${Math.round((c.maoDeObra / c.material) * 100)}%` : 'preço digitado'
   }
   return typeof c.maoDeObraPct === 'number' ? `${num(c.maoDeObraPct)}% sobre o material` : ''
+}
+
+/** Custo (centavos) do acabamento pelo nome: soma das linhas sem material com esse rótulo; null se não houver. */
+export function custoAcabamento(item: ItemCalculado, nome: string): number | null {
+  const ls = item.linhas.filter((l) => l.materialId === null && l.rotulo === nome)
+  return ls.length > 0 ? ls.reduce((s, l) => s + l.custo, 0) : null
+}
+
+/** Preço (centavos) por m²: total ÷ (largura × altura × quantidade); null sem medida, quantidade ou preço. */
+export function precoPorM2(e: ItemEntrada, total: number | null): number | null {
+  const { larguraCm: l, alturaCm: a, quantidade: q } = e
+  if (total === null || !(l && l > 0 && a && a > 0 && q && q > 0)) return null
+  return Math.round(total / ((l * a / 10000) * q))
+}
+
+/** % do material usado pelas peças (área das peças ÷ área de material gasta), 0–100; null sem medida. */
+export function aproveitamentoPct(e: ItemEntrada, enc: NonNullable<ItemCalculado['encaixe']>): number | null {
+  const { larguraCm: l, alturaCm: a, quantidade: q } = e
+  const L = enc.material.larguraCm ?? 0
+  const A = enc.material.alturaCm ?? 0
+  if (!(l && a && q && L > 0)) return null
+  const usada = enc.tipo === 'bobina' ? L * (enc.resultado as EncaixeBobina).comprimentoCm
+    : enc.tipo === 'chapa' ? (enc.resultado as EncaixeChapa).chapasFracao * L * A
+      : (enc.resultado as EncaixeFolha).folhas * L * A
+  if (!(usada > 0)) return null
+  return Math.max(0, Math.min(100, Math.round((l * a * q / usada) * 100)))
 }
 
 /** Percentual com 0 casa: "59%". */

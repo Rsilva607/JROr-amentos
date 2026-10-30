@@ -35,14 +35,9 @@
 
 .adc-det { display: flex; flex-direction: column; padding: 14px 16px; gap: 10px; min-height: 0; background: var(--sup2); }
 .adc-form { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px; margin: -2px; }
-.adc-form .form-item { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: start; }
-.adc-form .form-item > * { grid-column: 1 / -1; }
-.adc-form .form-item > .fi-arte, .adc-form .form-item > .fi-mo { grid-column: auto; }
-.adc-form .form-item > .fi-arte:has(.campo + .campo) { grid-column: 1 / -1; }
-.adc-form .mo-linha { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 0; }
-.adc-form .mo-linha .campo { width: 100%; }
-.adc-form .seg { width: 100%; }
-.adc-form .seg button { flex: 1; padding: 5px 4px; font-size: 11px; white-space: nowrap; }
+.adc-form .fi-extras { grid-template-columns: 1fr 1fr; }
+.adc-form .fi-como { grid-column: 1 / -1; }
+.adc-form .seg button { padding: 5px 4px; font-size: 11px; }
 .adc-form .encaixe { flex: none; }
 .adc-det h3 { margin: 0; font-size: 15px; }
 .adc-det .form-item { gap: 10px; }
@@ -55,5 +50,3 @@
 .adc-add { width: 100%; justify-content: center; margin-top: 8px; padding: 10px 14px; }
 .kbd { font-size: 11px; font-weight: 600; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; padding: 0 5px; opacity: .85; }
 .adc-motivo { font-size: 12px; color: var(--erro-texto); margin-top: 4px; }
-.adc-form .form-item > .fi-arte:not(:has(.campo + .campo)) { grid-template-columns: 1fr; }
-.adc-form .mo-linha .entrada { width: 100%; }

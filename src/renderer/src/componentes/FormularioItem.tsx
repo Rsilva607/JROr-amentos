@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
+import { custoAcabamento } from '@shared/detalhe'
 import { sugestaoAcabamento } from '@shared/motor/item'
 import type { AcabamentoEscolhido, ItemCalculado, ItemEntrada } from '@shared/motor/item'
 import type { Acabamento, Material, Produto } from '@shared/motor/tipos'
@@ -58,77 +60,92 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
   const barra = valor.cobrarBarraInteira === true || produto.componentes.some((c) =>
     (c.regra.tipo === 'perimetro' || c.regra.tipo === 'estrutura') && materiais.find((m) => m.id === c.materialId)?.tipo === 'barra')
   const medidaOk = produto.pedeMedida && valor.larguraCm !== null && valor.alturaCm !== null && valor.larguraCm > 0 && valor.alturaCm > 0
-  const m2 = medidaOk && valor.quantidade !== null && valor.quantidade > 0
-    ? ((valor.larguraCm as number) * (valor.alturaCm as number) / 10000) * valor.quantidade : 0
-  const porM2 = m2 > 0 && resultado?.total != null ? Math.round(resultado.total / m2) : null
   const folhas = resultado?.encaixe?.tipo === 'folha' ? (resultado.encaixe.resultado as { folhas: number }).folhas : null
   const pctAuto = resultado && resultado.total !== null ? resultado.maoDeObraPct : produto.maoDeObraPct
+  const temAcabs = acabs.length > 0 || chapa || barra
+
+  /** Cartão clicável de um acabamento/opção: o checkbox real fica escondido e o nome acessível é só o nome. */
+  const cartao = (nome: string, marcado: boolean, alternar: () => void, custo: number | null = null, extra: React.ReactNode = null): React.JSX.Element => (
+    <div key={nome} className={`fi-acab${marcado ? ' on' : ''}`}>
+      <label>
+        <input type="checkbox" className="fi-cx-real" aria-label={nome} checked={marcado} onChange={alternar} />
+        <span className="fi-cx" aria-hidden>{marcado && <Check />}</span>
+        <span className="fi-acab-nome">{nome}</span>
+        {custo !== null && <small>+ {formatarReais(Math.round(custo))}</small>}
+      </label>
+      {extra}
+    </div>
+  )
 
   return (
     <div className="form-item">
-      {ehLote
-        ? (
-          <div className="campo">
-            <label htmlFor="fi-lote">Lote</label>
-            <select id="fi-lote" value={valor.loteQtd ?? ''} onChange={(e) => { const q = Number(e.target.value); set({ loteQtd: q, quantidade: q }) }}>
-              {lotes.map((l) => <option key={l.quantidade} value={l.quantidade}>{num(l.quantidade)} un. · {formatarReais(l.custo)}</option>)}
-            </select>
-          </div>
-        )
-        : (
-          <div className={produto.pedeMedida ? 'grade3' : 'grade2'}>
-            <CampoMedida rotulo="Quantidade" valor={valor.quantidade} onChange={(v) => set({ quantidade: v })} />
-            {produto.pedeMedida && <CampoMedida rotulo="Largura (cm)" valor={valor.larguraCm} onChange={(v) => set({ larguraCm: v })} />}
-            {produto.pedeMedida && <CampoMedida rotulo="Altura (cm)" valor={valor.alturaCm} onChange={(v) => set({ alturaCm: v })} />}
-          </div>
-        )}
+      <div className="fi-etapa">
+        <span className="lbl"><span className="nn">1</span>{ehLote || !produto.pedeMedida ? 'Quantidade' : 'Medidas'}</span>
+        {ehLote
+          ? (
+            <div className="campo">
+              <label htmlFor="fi-lote">Lote</label>
+              <select id="fi-lote" value={valor.loteQtd ?? ''} onChange={(e) => { const q = Number(e.target.value); set({ loteQtd: q, quantidade: q }) }}>
+                {lotes.map((l) => <option key={l.quantidade} value={l.quantidade}>{num(l.quantidade)} un. · {formatarReais(l.custo)}</option>)}
+              </select>
+            </div>
+          )
+          : (
+            <div className={produto.pedeMedida ? 'grade3' : 'grade2'}>
+              <div className="fi-un"><CampoMedida rotulo="Quantidade" sufixo="un" valor={valor.quantidade} onChange={(v) => set({ quantidade: v })} /></div>
+              {produto.pedeMedida && (
+                <div className="campo fi-un"><span className="rot" aria-hidden>Largura</span>
+                  <CampoMedida rotulo="Largura (cm)" semRotuloVisivel sufixo="cm" valor={valor.larguraCm} onChange={(v) => set({ larguraCm: v })} /></div>
+              )}
+              {produto.pedeMedida && (
+                <div className="campo fi-un"><span className="rot" aria-hidden>Altura</span>
+                  <CampoMedida rotulo="Altura (cm)" semRotuloVisivel sufixo="cm" valor={valor.alturaCm} onChange={(v) => set({ alturaCm: v })} /></div>
+              )}
+            </div>
+          )}
+      </div>
 
-      {(acabs.length > 0 || chapa || barra) && (
-        <div className="campo">
-          <span className="rot">Acabamentos</span>
-          <div className="lista-acabs">
+      {temAcabs && (
+        <div className="fi-etapa">
+          <span className="lbl"><span className="nn">2</span>Acabamentos</span>
+          <div className="fi-acabs">
             {acabs.map((a) => {
               const esc = escolhido(a.id)
               const sug = sugestaoAcabamento(a, medidaOk ? { l: valor.larguraCm as number, a: valor.alturaCm as number } : null)
-              return (
-                <div key={a.id} className="acab-linha">
-                  <label className="chk"><input type="checkbox" checked={!!esc} onChange={() => alternarAcab(a.id)} /> {a.nome}</label>
-                  {esc && sug !== null && (
-                    <div className="acab-qtd">
-                      <CampoMedida rotulo={`Quantidade de ${a.nome}`} semRotuloVisivel valor={esc.quantidade} onChange={(v) => qtdAcab(a.id, v)} dica={String(sug)} />
-                      <span className="sub">{a.cobranca === 'metro_largura' ? 'lados; vazio = sugerido' : 'vazio = sugerido'}</span>
-                    </div>
-                  )}
+              const custo = esc && resultado ? custoAcabamento(resultado, a.nome) : null
+              return cartao(a.nome, !!esc, () => alternarAcab(a.id), custo, esc && sug !== null && (
+                <div className="acab-qtd">
+                  <CampoMedida rotulo={`Quantidade de ${a.nome}`} semRotuloVisivel valor={esc.quantidade} onChange={(v) => qtdAcab(a.id, v)} dica={String(sug)} />
+                  <span className="sub">{a.cobranca === 'metro_largura' ? 'lados; vazio = sugerido' : 'vazio = sugerido'}</span>
                 </div>
-              )
+              ))
             })}
-            {chapa && (
-              <label className="chk"><input type="checkbox" checked={valor.cobrarChapaInteira} onChange={(e) => set({ cobrarChapaInteira: e.target.checked })} /> Cobrar chapa inteira</label>
-            )}
-            {barra && (
-              <label className="chk"><input type="checkbox" checked={valor.cobrarBarraInteira === true} onChange={(e) => set({ cobrarBarraInteira: e.target.checked })} /> Cobrar barra inteira</label>
-            )}
+            {chapa && cartao('Cobrar chapa inteira', valor.cobrarChapaInteira, () => set({ cobrarChapaInteira: !valor.cobrarChapaInteira }))}
+            {barra && cartao('Cobrar barra inteira', valor.cobrarBarraInteira === true, () => set({ cobrarBarraInteira: valor.cobrarBarraInteira !== true }))}
           </div>
         </div>
       )}
 
-      <div className="grade2 fi-arte">
-        <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: v ?? 0 })} />
-        {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: v ?? 0 })} />}
-      </div>
-
-      <div className="campo fi-mo">
-        <div className="mo-linha">
-          <div className="seg" role="group" aria-label="Como definir o preço">
-            <button type="button" aria-pressed={!modoAlvo} onClick={() => trocarModo(false)}>Mão de obra %</button>
-            <button type="button" aria-pressed={modoAlvo} onClick={() => trocarModo(true)}>Preço alvo (R$)</button>
+      <div className="fi-etapa">
+        <span className="lbl"><span className="nn">{temAcabs ? 3 : 2}</span>Extras e preço</span>
+        <div className={`fi-extras${produto.temInstalacao ? ' com-inst' : ''}`}>
+          <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: v ?? 0 })} />
+          {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: v ?? 0 })} />}
+          <div className="campo fi-como">
+            <span className="rot" aria-hidden>Como definir o preço</span>
+            <div className="seg" role="group" aria-label="Como definir o preço">
+              <button type="button" aria-pressed={!modoAlvo} onClick={() => trocarModo(false)}>Mão de obra %</button>
+              <button type="button" aria-pressed={modoAlvo} onClick={() => trocarModo(true)}>Preço alvo (R$)</button>
+            </div>
           </div>
+        </div>
+        <div className="campo fi-un fi-mo">
+          <span className="rot" aria-hidden>{modoAlvo ? 'Preço alvo (R$)' : 'Mão de obra'}</span>
           {modoAlvo
             ? <CampoReais key="alvo" rotulo="Preço alvo (R$)" semRotuloVisivel valor={valor.precoAlvo} onChange={(v) => set({ precoAlvo: v })} />
             : <CampoMedida key="mo" rotulo="Mão de obra (%)" semRotuloVisivel sufixo="%" valor={valor.maoDeObraPct} onChange={(v) => set({ maoDeObraPct: v })} dica={`automático: ${num(pctAuto)}`} />}
+          {modoAlvo && resultado?.total != null && <div className="sub">Equivale a {num(resultado.maoDeObraPct)}% de mão de obra.</div>}
         </div>
-        {modoAlvo && resultado?.total != null && <div className="sub">Equivale a {num(resultado.maoDeObraPct)}% de mão de obra.</div>}
-        {porM2 !== null && <div className="sub" data-testid="preco-m2">{formatarReais(porM2)} / m²</div>}
       </div>
 
       {resultado?.sugestaoQtd != null && folhas !== null && (

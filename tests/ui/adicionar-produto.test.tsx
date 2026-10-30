@@ -65,6 +65,18 @@ describe('janela adicionar produto', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Buscar produto'))
   })
 
+  test('produto com medida mostra o preço por m² na caixa de preço; sem medida, não mostra', async () => {
+    instalarApi()
+    montar()
+    fireEvent.change(await busca(), { target: { value: 'cavalete' } })
+    await waitFor(() => expect(nomesNaLista()).toEqual(['Cavalete']))
+    fireEvent.keyDown(screen.getByLabelText('Buscar produto'), { key: 'Enter' })
+    await waitFor(() => expect(preco()).toMatch(/R\$\s250,00/))
+    expect(screen.getByTestId('preco-m2').textContent).toMatch(/R\$\s357,14 \/ m²/)
+    fireEvent.change(campo('Largura (cm)'), { target: { value: '' } })
+    await waitFor(() => expect(screen.queryByTestId('preco-m2')).toBeNull())
+  })
+
   test('Enter dentro do formulário com preço válido adiciona', async () => {
     instalarApi()
     const { onAdicionar } = montar()

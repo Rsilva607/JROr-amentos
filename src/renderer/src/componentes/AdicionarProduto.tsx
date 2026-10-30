@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { formatarReais } from '@shared/dinheiro'
+import { precoPorM2 } from '@shared/detalhe'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
@@ -110,6 +111,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
   const entradaAtual = modo === 'avulso' ? entradaAv : valor
   const temItem = modo === 'avulso' || (produto !== null && valor !== null)
   const total = resultado?.total ?? null
+  const porM2 = modo === 'produto' && valor ? precoPorM2(valor, total) : null
   const semDescricao = modo === 'avulso' && avulso.descricao.trim() === ''
   const motivo = !temItem ? null
     : semDescricao ? 'Informe a descrição'
@@ -241,7 +243,12 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
         {temItem && (
           <div className="precobox">
             {modo === 'produto'
-              ? <CaixaPreco item={resultado} />
+              ? (
+                <>
+                  <CaixaPreco item={resultado} />
+                  {porM2 !== null && <div className="sub" data-testid="preco-m2">{formatarReais(porM2)} / m²</div>}
+                </>
+              )
               : (
                 <div className="linha-total">
                   <span className="grande" data-testid="preco-total">{total !== null ? formatarReais(total) : '—'}</span>

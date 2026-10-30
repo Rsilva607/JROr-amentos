@@ -13,7 +13,7 @@ function instalarApi(): void {
   const ok = (valor: unknown) => vi.fn(async () => ({ ok: true, valor }))
   ;(window as unknown as { api: unknown }).api = {
     listarProdutos: ok(seed.produtos), listarMateriais: ok(seed.materiais), listarAcabamentos: ok(seed.acabamentos),
-    lerConfig: ok(seed.config),
+    lerConfig: ok(seed.config), listarCategorias: ok(seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
   }
 }
 const montar = () => render(<AvisoProvider><Simulador /></AvisoProvider>)
@@ -127,5 +127,35 @@ describe('simulador de preço', () => {
     fireEvent.change(campo('Altura (cm)'), { target: { value: '100' } })
     fireEvent.click(await screen.findByLabelText('Ilhós'))
     await waitFor(() => expect(campo('Quantidade de Ilhós').placeholder).toBe('8'))
+    await waitFor(() => expect(screen.getByLabelText('Ilhós').closest('.fi-acab')?.textContent).toMatch(/\+ R\$\s\d+,\d\d/))
+  })
+
+  test('lista agrupada por categoria e filtro de categoria reduz a lista', async () => {
+    instalarApi()
+    montar()
+    await screen.findByText('Cavalete')
+    const grupos = (): string[] => Array.from(document.querySelectorAll('.sim-grupo')).map((g) => g.textContent ?? '')
+    expect(grupos()[0]).toBe('Adesivos')
+    expect(grupos()).toContain('Lonas')
+    fireEvent.click(screen.getByRole('button', { name: 'Lonas' }))
+    expect(grupos()).toEqual(['Lonas'])
+    expect(screen.queryByText('Cavalete')).toBeNull()
+    expect(screen.getByText('Lona fosca')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }))
+    expect(screen.getByText('Cavalete')).toBeTruthy()
+  })
+
+  test('coluna de preço: por m², mão de obra e selo de aproveitamento', async () => {
+    instalarApi()
+    montar()
+    await escolher('Placa PVC + adesivo impresso')
+    fireEvent.change(campo('Quantidade'), { target: { value: '4' } })
+    fireEvent.change(campo('Largura (cm)'), { target: { value: '60' } })
+    fireEvent.change(campo('Altura (cm)'), { target: { value: '40' } })
+    await waitFor(() => expect(preco()).toMatch(/R\$\s240,00/))
+    expect(screen.getByTestId('preco-m2').textContent).toMatch(/R\$\s250,00/)
+    expect(screen.getByTestId('preco-unitario').textContent).toMatch(/R\$\s60,00/)
+    expect(screen.getByText(/^\d+% usado$/)).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Detalhe do custo' })).toBeTruthy()
   })
 })
