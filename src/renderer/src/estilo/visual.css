@@ -4,7 +4,7 @@
 .cartao-num .lin1 { display: flex; align-items: center; gap: 8px; }
 .cartao-num .ico { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--cor-suave); color: var(--texto); }
 .cartao-num .ico svg { width: 16px; height: 16px; stroke-width: 2; }
-.cartao-num .valor { font-size: 26px; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cartao-num .valor { font-size: clamp(20px, 1.9vw, 26px); white-space: nowrap; flex: none; max-width: 100%; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .cartao-num .valor.lucro { color: var(--lucro); }
 .cartao-num .valor.alerta { color: var(--alerta); }
 .cartao-num .rod { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -14,7 +14,7 @@
 .variacao.sobe { background: var(--ok-bg); color: var(--ok); }
 .variacao.desce { background: var(--perigo-bg); color: var(--perigo); }
 .variacao.neutro { background: var(--sup); color: var(--texto2); }
-.mini-grafico { width: 84px; height: 26px; flex: none; }
+.mini-grafico { width: 84px; height: 26px; flex: 0 1 84px; min-width: 24px; }
 
 .progresso { height: 6px; border-radius: 3px; background: var(--sup); overflow: hidden; }
 .progresso i { display: block; height: 100%; border-radius: 3px; }

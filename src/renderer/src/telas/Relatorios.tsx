@@ -60,7 +60,7 @@ function Colunas({ meses, rels }: { meses: Periodo[]; rels: Relatorio[] }): Reac
   const melhor = rels.reduce((m, r, i) => (r.faturamento > rels[m].faturamento ? i : m), 0)
   const resumo = `Faturamento e lucro de ${MES_LONGO[mesDe(meses[0])]} a ${MES_LONGO[mesDe(meses[n - 1])]}; o melhor mês foi ${MES_LONGO[mesDe(meses[melhor])]}, com ${emMil(rels[melhor].faturamento)} faturados`
   return (
-    <svg className="rel-colunas" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={resumo}>
+    <svg className="rel-colunas" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={resumo}>
       {linhas.map((v) => (
         <g key={v}>
           <line x1={ml} x2={W - mr} y1={y(v)} y2={y(v)} style={{ stroke: 'var(--borda)' }} strokeDasharray={v ? '3 4' : undefined} />

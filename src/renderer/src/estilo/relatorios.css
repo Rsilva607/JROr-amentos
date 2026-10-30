@@ -25,7 +25,8 @@
 .rel-cab .dica { display: block; margin-top: 2px; }
 .rel-corpo { padding: 8px 16px 16px; flex: 1; }
 .rel-corpo .vazio { padding: 20px 0; margin: 0; }
-.rel-colunas { width: 100%; height: 210px; display: block; }
+.rel-colunas { width: 100%; height: auto; display: block; }
+.rel-colunas text, .rel-colunas rect { stroke: none; }
 
 .rel-itens { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .rel-itens li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; font-size: 13px; }
