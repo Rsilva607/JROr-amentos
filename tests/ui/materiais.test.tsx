@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
 import Materiais from '../../src/renderer/src/telas/Materiais'
@@ -32,6 +32,40 @@ describe('tela Materiais', () => {
     expect(screen.getByText('Lona fosca')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText('Buscar material…'), { target: { value: 'cartao' } })
     expect(screen.getByText('Cartão 300g')).toBeTruthy()
+  })
+
+  test('chips filtram por categoria e por estimado; chave mostra inativos', async () => {
+    instalarApi({
+      listarMateriais: vi.fn(async () => ({ ok: true, valor: [
+        mat(1, 'Lona brilho', 'Lonas'), { ...mat(2, 'Cartão 300g', 'Papéis'), estimado: true },
+        { ...mat(3, 'Lona fosca', 'Lonas'), ativo: false },
+      ] })),
+    })
+    montar()
+    expect(await screen.findByText('Lona brilho')).toBeTruthy()
+    expect(screen.queryByText('Lona fosca')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Papéis' }))
+    expect(screen.queryByText('Lona brilho')).toBeNull()
+    expect(screen.getByText('Cartão 300g')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }))
+    fireEvent.click(screen.getByRole('button', { name: /1 para conferir/ }))
+    expect(screen.queryByText('Lona brilho')).toBeNull()
+    expect(screen.getByText('Cartão 300g')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /1 para conferir/ }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Mostrar inativos' }))
+    expect(screen.getByText('Lona fosca')).toBeTruthy()
+  })
+
+  test('coluna Fornecedor mostra o fornecedor do preço padrão, ou —', async () => {
+    instalarApi({
+      listarMateriais: vi.fn(async () => ({ ok: true, valor: [{ ...mat(1, 'Lona brilho', 'Lonas'), fornecedorId: 5 }, mat(2, 'Cartão 300g', 'Papéis')] })),
+      listarFornecedores: vi.fn(async () => ({ ok: true, valor: [{ id: 5, nome: 'Sinal Vinil', ativo: true }] })),
+    })
+    montar()
+    const linha = (nome: string) => screen.getByText(nome).closest('tr') as HTMLElement
+    expect(await screen.findByText('Sinal Vinil')).toBeTruthy()
+    expect(within(linha('Lona brilho')).getByText('Sinal Vinil')).toBeTruthy()
+    expect(within(linha('Cartão 300g')).getByText('—')).toBeTruthy()
   })
 
   test('erro ao gravar aparece no aviso', async () => {

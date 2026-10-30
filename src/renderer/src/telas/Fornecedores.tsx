@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { normalizarBusca } from '@shared/dinheiro'
+import type { Material } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
-import { Dialogo, Topo } from '../ui'
+import { BuscaCadastro, ChaveInativos, TopoCadastro, plural } from '../componentes/Cadastros'
+import { Avatar } from '../componentes/Visual'
+import { Dialogo } from '../ui'
 import { useLista } from '../useLista'
 
 interface Forn { id: number; nome: string; ativo: boolean }
@@ -10,9 +14,13 @@ export default function Fornecedores(): React.JSX.Element {
   const { chamar, tentar } = useAviso()
   const { lista, recarregar } = useLista<Forn>(() => window.api.listarFornecedores())
   const [edit, setEdit] = useState<Forn | null>(null)
+  const { lista: materiais } = useLista<Material>(() => window.api.listarMateriais())
   const [mostrarInativos, setMostrarInativos] = useState(false)
+  const [busca, setBusca] = useState('')
 
-  const visiveis = lista.filter((f) => mostrarInativos || f.ativo)
+  const q = normalizarBusca(busca)
+  const visiveis = lista.filter((f) => (mostrarInativos || f.ativo) && normalizarBusca(f.nome).includes(q))
+  const novo = (): void => setEdit({ id: 0, nome: '', ativo: true })
 
   async function salvar(): Promise<void> {
     if (!edit || !edit.nome.trim()) return
@@ -26,23 +34,29 @@ export default function Fornecedores(): React.JSX.Element {
 
   return (
     <>
-      <Topo titulo="Fornecedores">
-        <button type="button" className="btn prim" onClick={() => setEdit({ id: 0, nome: '', ativo: true })}><Plus /> Novo fornecedor</button>
-      </Topo>
+      <TopoCadastro titulo="Fornecedores" contagem={plural(lista.filter((f) => f.ativo).length, 'ativo', 'ativos')}>
+        <button type="button" className="btn prim" onClick={novo}><Plus /> Novo fornecedor</button>
+      </TopoCadastro>
       <section className="cartao">
-        <div className="barra">
-          <label className="chk"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} /> Mostrar inativos</label>
+        <div className="barra cad-barra">
+          <BuscaCadastro placeholder="Buscar fornecedor…" rotulo="Buscar fornecedor" valor={busca} onChange={setBusca} />
+          <div className="cad-dir"><ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} /></div>
         </div>
-        <table>
-          <thead><tr><th>Nome</th><th>Situação</th></tr></thead>
-          <tbody>
-            {visiveis.map((f) => (
-              <tr key={f.id} className={`clic${f.ativo ? '' : ' inativo'}`} onClick={() => setEdit(f)}>
-                <td>{f.nome}</td><td>{f.ativo ? 'Ativo' : 'Inativo'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="cad-cards">
+          {visiveis.map((f) => {
+            const n = materiais.filter((m) => m.ativo && m.fornecedorId === f.id).length
+            return (
+              <button key={f.id} type="button" className={`cad-card${f.ativo ? '' : ' inativo'}`} onClick={() => setEdit(f)}>
+                <span className="l1">
+                  <Avatar nome={f.nome} indice={f.id} tamanho={40} />
+                  <span className="cad-card-txt"><b>{f.nome}</b><span className="sub">{f.ativo ? 'Ativo' : 'Inativo'}</span></span>
+                </span>
+                <span className="cad-meta"><b>{n}</b> {n === 1 ? 'material' : 'materiais'}</span>
+              </button>
+            )
+          })}
+          <button type="button" className="cad-card cad-novo" onClick={novo}><Plus aria-hidden="true" />Novo fornecedor</button>
+        </div>
         {visiveis.length === 0 && <div className="vazio">Nenhum fornecedor cadastrado</div>}
       </section>
 
