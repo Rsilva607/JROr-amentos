@@ -114,7 +114,7 @@ export default function Materiais(): React.JSX.Element {
       <section className="cartao">
         <div className="barra cad-barra">
           <BuscaCadastro placeholder="Buscar material…" rotulo="Buscar material" valor={busca} onChange={setBusca} />
-          <FiltroChips opcoes={[{ id: '', rotulo: 'Todos' }, ...categorias.map((c) => ({ id: c, rotulo: c }))]} valor={categoria} onChange={setCategoria} />
+          <FiltroChips opcoes={[{ id: '', rotulo: 'Todos' }, ...categorias.map((c) => ({ id: c, rotulo: c }))]} valor={categoria} onChange={setCategoria} rotulo="Filtrar por categoria" />
           <div className="cad-dir">
             {(estimados > 0 || soEstimados) && (
               <button type="button" className={`chip cad-est${soEstimados ? ' on' : ''}`} aria-pressed={soEstimados} onClick={() => setSoEstimados(!soEstimados)}>

@@ -82,7 +82,7 @@ describe('Início', () => {
     expect(within(kpi('Aguardando resposta')).getByText(/R\$ 2\.965,00/)).toBeTruthy()
     expect(within(kpi('Parados há mais de 3 dias')).getByText('3')).toBeTruthy()
     expect(within(kpi('Em produção')).getByText('2')).toBeTruthy()
-    expect(within(kpi('Em produção')).getByText('o mais antigo: 5 dias')).toBeTruthy()
+    expect(within(kpi('Em produção')).getByText('o mais antigo: há 5 dias')).toBeTruthy()
   })
 
   test('parados: total em reais no cabeçalho; produção mostra há quantos dias foi aprovado', async () => {

@@ -158,4 +158,30 @@ describe('simulador de preço', () => {
     expect(screen.getByText(/^\d+% usado$/)).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Detalhe do custo' })).toBeTruthy()
   })
+
+  test('mão de obra: % rotulada "do preço"; preço alvo abaixo do material mostra alerta', async () => {
+    instalarApi()
+    montar()
+    await escolher('Cavalete')
+    await waitFor(() => expect(preco()).toMatch(/R\$\s250,00/))
+    const caixa = (): HTMLElement => document.querySelector('.sim-mo') as HTMLElement
+    expect(caixa().textContent).toMatch(/· \d+% do preço/)
+    expect(caixa().querySelector('.alerta')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Preço alvo (R$)' }))
+    fireEvent.change(screen.getByLabelText('Preço alvo (R$)'), { target: { value: '10' } })
+    await waitFor(() => expect(caixa().querySelector('.alerta')).not.toBeNull())
+    expect(caixa().textContent).toContain('abaixo do custo')
+  })
+
+  test('trocar o filtro volta o destaque ao primeiro item e Enter escolhe', async () => {
+    instalarApi()
+    montar()
+    const busca = await screen.findByLabelText('Buscar produto')
+    await screen.findByText('Cavalete')
+    for (let i = 0; i < 10; i++) fireEvent.keyDown(busca, { key: 'ArrowDown' })
+    fireEvent.click(screen.getByRole('button', { name: 'Lonas' }))
+    expect(document.querySelectorAll('.sim-lista tr.dest').length).toBe(1)
+    fireEvent.keyDown(busca, { key: 'Enter' })
+    await waitFor(() => expect(document.querySelectorAll('.sim-lista tr.sel').length).toBe(1))
+  })
 })

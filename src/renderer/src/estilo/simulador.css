@@ -101,3 +101,5 @@
 .detalhe-custo td { padding: 6px 14px; font-size: 12.5px; border-bottom: 0; border-top: 1px solid var(--borda); }
 .detalhe-custo tr.sep td { font-weight: 600; }
 .detalhe-custo .sub, .detalhe-custo .aviso { margin: 6px 14px 0; }
+.sim-mo .l1 b.alerta { color: var(--alerta); }
+.sim-mo small.alerta { display: block; color: var(--alerta); font-size: 12px; margin-top: 2px; }

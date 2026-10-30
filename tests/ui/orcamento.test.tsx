@@ -167,9 +167,21 @@ describe('tela de orçamento', () => {
     await montar(1)
     await waitFor(() => expect(linhasItens().length).toBe(1))
     const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
-    expect(caixa.textContent).toMatch(/· \d+%/)
+    expect(caixa.textContent).toMatch(/· \d+% do preço/)
     expect(within(caixa).getByText('Mão de obra')).toBeTruthy()
     expect(within(caixa).getByText('Material')).toBeTruthy()
+  })
+
+  test('desconto maior que a mão de obra: lucro negativo em alerta com o aviso', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
+    expect(caixa.querySelector('.alerta')).toBeNull()
+    fireEvent.change(campo('Desconto'), { target: { value: '240' } })
+    await waitFor(() => expect(txt('lucro')).toMatch(/-/))
+    expect(screen.getByTestId('lucro').closest('b')?.classList.contains('alerta')).toBe(true)
+    expect(caixa.textContent).toContain('abaixo do custo: o desconto passou da mão de obra')
   })
 
   test('ocultar unitário mostra ••••• na linha', async () => {

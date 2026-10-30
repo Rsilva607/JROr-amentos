@@ -22,11 +22,11 @@ export function BuscaCadastro({ placeholder, rotulo, valor, onChange }: {
   )
 }
 
-export function FiltroChips({ opcoes, valor, onChange }: {
-  opcoes: { id: string; rotulo: string }[]; valor: string; onChange: (id: string) => void
+export function FiltroChips({ opcoes, valor, onChange, rotulo }: {
+  opcoes: { id: string; rotulo: string }[]; valor: string; onChange: (id: string) => void; rotulo: string
 }): React.JSX.Element {
   return (
-    <div className="filtros">
+    <div className="filtros" role="group" aria-label={rotulo}>
       {opcoes.map((o) => (
         <button key={o.id} type="button" className={`chip${valor === o.id ? ' on' : ''}`} aria-pressed={valor === o.id} onClick={() => onChange(o.id)}>{o.rotulo}</button>
       ))}

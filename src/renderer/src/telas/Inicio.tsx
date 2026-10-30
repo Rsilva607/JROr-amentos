@@ -91,7 +91,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             lado={<span className="variacao desce">{formatarReais(numeros.valorParados)}</span>}
             rodape={<small>para recuperar com uma mensagem</small>} />
           <CartaoNumero cor="y" icone={Truck} rotulo="Em produção" valor={numeros.producao}
-            lado={maisAntigo !== null && <span className="variacao neutro">o mais antigo: {maisAntigo === 1 ? '1 dia' : `${maisAntigo} dias`}</span>}
+            lado={maisAntigo !== null && <span className="variacao neutro">o mais antigo: {haQuanto(maisAntigo)}</span>}
             rodape={<small>aguardando entrega</small>} />
           <CartaoNumero cor="lucro" icone={SquareCheck} rotulo="Aprovados no mês" valor={numeros.aprovadosMes}
             lado={<span className="variacao sobe">{numeros.taxaFechamentoMes}%</span>} progresso={numeros.taxaFechamentoMes}

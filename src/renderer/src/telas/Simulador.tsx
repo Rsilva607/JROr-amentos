@@ -50,7 +50,8 @@ function ColunaPreco({ valor, resultado }: { valor: ItemEntrada; resultado: Item
       </div>
       {resultado && mo !== null && total !== null && total > 0 && (
         <div className="sim-mo">
-          <div className="l1"><span>Mão de obra</span><b>{formatarReais(mo)} · {Math.round((mo / total) * 100)}%</b></div>
+          <div className="l1"><span>Mão de obra</span><b className={mo < 0 ? 'alerta' : undefined}>{formatarReais(mo)} · {Math.round((mo / total) * 100)}% do preço</b></div>
+          {mo < 0 && <small className="alerta">abaixo do custo</small>}
           <BarraDivisao legenda partes={[
             { rotulo: `Mão de obra ${reais(mo)}`, valor: Math.max(0, mo), cor: 'var(--lucro)' },
             { rotulo: `Material ${reais(resultado.material)}`, valor: resultado.material, cor: 'var(--c)' },
@@ -115,10 +116,10 @@ export default function Simulador(): React.JSX.Element {
                 onChange={(e) => setBusca(e.target.value)} onKeyDown={tecla} />
             </div>
             <div className="filtros sim-filtros">
-              <button type="button" className={`chip${filtro === null ? ' on' : ''}`} aria-pressed={filtro === null} onClick={() => setFiltro(null)}>Todos</button>
-              <button type="button" className={`chip${filtro === 'fav' ? ' on' : ''}`} aria-pressed={filtro === 'fav'} onClick={() => setFiltro('fav')}>★ Favoritos</button>
+              <button type="button" className={`chip${filtro === null ? ' on' : ''}`} aria-pressed={filtro === null} onClick={() => { setFiltro(null); setDestaque(0) }}>Todos</button>
+              <button type="button" className={`chip${filtro === 'fav' ? ' on' : ''}`} aria-pressed={filtro === 'fav'} onClick={() => { setFiltro('fav'); setDestaque(0) }}>★ Favoritos</button>
               {comProduto.map((c) => (
-                <button key={c.nome} type="button" className={`chip${filtro === c.nome ? ' on' : ''}`} aria-pressed={filtro === c.nome} onClick={() => setFiltro(c.nome)}>{c.nome}</button>
+                <button key={c.nome} type="button" className={`chip${filtro === c.nome ? ' on' : ''}`} aria-pressed={filtro === c.nome} onClick={() => { setFiltro(c.nome); setDestaque(0) }}>{c.nome}</button>
               ))}
             </div>
           </div>

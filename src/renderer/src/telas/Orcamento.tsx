@@ -650,8 +650,9 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
             <div className="orc-lucro">
               <div className="l1">
                 <span>Lucro estimado</span>
-                <b><span data-testid="lucro">{formatarReais(resumo.lucro)}</span>{lucroPct !== null && ` · ${lucroPct}%`}</b>
+                <b className={resumo.lucro < 0 ? 'alerta' : undefined}><span data-testid="lucro">{formatarReais(resumo.lucro)}</span>{lucroPct !== null && ` · ${lucroPct}% do preço`}</b>
               </div>
+              {resumo.lucro < 0 && <small className="alerta">abaixo do custo: o desconto passou da mão de obra</small>}
               <BarraDivisao legenda partes={[
                 { rotulo: 'Mão de obra', valor: divisao.maoDeObra, cor: 'var(--lucro)' },
                 { rotulo: 'Material', valor: divisao.material, cor: 'var(--c)' },

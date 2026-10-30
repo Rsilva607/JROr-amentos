@@ -186,3 +186,5 @@ table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius
 }
 .resumo .desc-ctl .pre { display: none; }
 .chk input[type=checkbox] { margin: 0; }
+.orc-lucro .l1 b.alerta { color: var(--alerta); }
+.orc-lucro small.alerta { display: block; color: var(--alerta); font-size: 12px; margin-top: 2px; }
