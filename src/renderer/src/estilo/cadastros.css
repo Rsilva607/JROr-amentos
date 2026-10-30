@@ -28,3 +28,25 @@
 .cad-tipo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border: 1px solid var(--borda); border-radius: 999px; padding: 2px 9px 2px 7px; white-space: nowrap; color: var(--texto2); }
 .cad-tipo::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--tc); }
 .cad-rod { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 12.5px; color: var(--texto3); }
+
+/* cartões (Acabamentos, Fornecedores, Categorias) */
+.cad-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; padding: 16px; }
+.cad-card { font: inherit; color: var(--texto); text-align: left; background: var(--bg); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; min-width: 0; }
+.cad-card:hover { border-color: var(--texto3); }
+.cad-card.inativo { opacity: .55; }
+.cad-card .l1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cad-card .ic-cel { width: 40px; height: 40px; border-radius: 11px; flex: none; }
+.cad-card .ic-cel svg { width: 20px; height: 20px; }
+.cad-card-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cad-card-txt b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cad-card-txt .sub { margin-top: 2px; }
+.cad-preco { display: flex; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--borda); padding-top: 10px; }
+.cad-preco b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.cad-preco small { color: var(--texto3); font-size: 12px; }
+.cad-meta { font-size: 12px; color: var(--texto3); }
+.cad-meta b { color: var(--texto); font-variant-numeric: tabular-nums; }
+.cad-novo { border-style: dashed; align-items: center; justify-content: center; color: var(--texto2); font-weight: 600; background: none; min-height: 120px; }
+.cad-novo svg { width: 22px; height: 22px; stroke-width: 2; }
+.cad-novo-baixo { min-height: 70px; }
+.cad-ordem { font-size: 11px; font-weight: 800; color: var(--texto3); background: var(--sup); border-radius: 6px; padding: 2px 7px; flex: none; }
+.cad-dica { font-size: 12.5px; color: var(--texto3); }

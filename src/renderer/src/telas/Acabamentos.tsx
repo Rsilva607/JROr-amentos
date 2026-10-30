@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { CircleDollarSign, CircleDot, File, Plus, Ruler, Scan } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
 import type { Acabamento, CobrancaAcabamento } from '@shared/motor/tipos'
 import { CampoMedida } from '../CampoMedida'
 import { CampoReais } from '../CampoReais'
 import { useAviso } from '../aviso'
-import { Dialogo, Selo, Topo } from '../ui'
+import { BuscaCadastro, ChaveInativos, FiltroChips, TopoCadastro, plural } from '../componentes/Cadastros'
+import { Dialogo, Selo } from '../ui'
 import { useLista } from '../useLista'
 
 const COBRANCA: Record<CobrancaAcabamento, string> = {
@@ -15,6 +17,20 @@ const COBRANCA: Record<CobrancaAcabamento, string> = {
   fixo: 'Valor fixo',
   folha: 'Por folha',
 }
+
+const VISUAL: Record<CobrancaAcabamento, { Icone: LucideIcon; cor: string; sufixo: string }> = {
+  unidade: { Icone: CircleDot, cor: 'var(--c-suave)', sufixo: '/un' },
+  metro_largura: { Icone: Ruler, cor: 'var(--m-suave)', sufixo: '/m' },
+  metro_contorno: { Icone: Scan, cor: 'var(--y-suave)', sufixo: '/m' },
+  fixo: { Icone: CircleDollarSign, cor: 'var(--lucro-suave)', sufixo: '' },
+  folha: { Icone: File, cor: 'var(--sup)', sufixo: '/folha' },
+}
+
+// "metro" junta metro de largura e de contorno (filtro por prefixo da cobrança)
+const FILTROS = [
+  { id: '', rotulo: 'Todos' }, { id: 'unidade', rotulo: 'Por unidade' }, { id: 'metro', rotulo: 'Por metro' },
+  { id: 'fixo', rotulo: 'Valor fixo' }, { id: 'folha', rotulo: 'Por folha' },
+]
 
 const VAZIO: Acabamento = { id: 0, nome: '', cobranca: 'unidade', custo: 0, sugestaoCadaCm: null, ativo: true, estimado: false }
 
@@ -26,8 +42,10 @@ export default function Acabamentos(): React.JSX.Element {
   const [busca, setBusca] = useState('')
   const [mostrarInativos, setMostrarInativos] = useState(false)
 
+  const [filtro, setFiltro] = useState('')
+
   const q = normalizarBusca(busca)
-  const visiveis = lista.filter((a) => (mostrarInativos || a.ativo) && normalizarBusca(a.nome).includes(q))
+  const visiveis = lista.filter((a) => (mostrarInativos || a.ativo) && (filtro === '' || a.cobranca.startsWith(filtro)) && normalizarBusca(a.nome).includes(q))
 
   function abrir(a: Acabamento): void { setEdit(a); setCusto(a.custo) }
 
@@ -43,26 +61,33 @@ export default function Acabamentos(): React.JSX.Element {
 
   return (
     <>
-      <Topo titulo="Acabamentos">
+      <TopoCadastro titulo="Acabamentos" contagem={plural(lista.filter((a) => a.ativo).length, 'ativo', 'ativos')}>
         <button type="button" className="btn prim" onClick={() => abrir(VAZIO)}><Plus /> Novo acabamento</button>
-      </Topo>
+      </TopoCadastro>
       <section className="cartao">
-        <div className="barra">
-          <input type="search" className="busca" placeholder="Buscar acabamento…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <label className="chk"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} /> Mostrar inativos</label>
+        <div className="barra cad-barra">
+          <BuscaCadastro placeholder="Buscar acabamento…" rotulo="Buscar acabamento" valor={busca} onChange={setBusca} />
+          <FiltroChips opcoes={FILTROS} valor={filtro} onChange={setFiltro} />
+          <div className="cad-dir"><ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} /></div>
         </div>
-        <table>
-          <thead><tr><th>Nome</th><th>Cobrança</th><th className="n">Custo</th></tr></thead>
-          <tbody>
-            {visiveis.map((a) => (
-              <tr key={a.id} className={`clic${a.ativo ? '' : ' inativo'}`} onClick={() => abrir(a)}>
-                <td>{a.nome}{a.estimado && <Selo />}{!a.ativo && <span className="tag">inativo</span>}</td>
-                <td>{COBRANCA[a.cobranca]}</td>
-                <td className="n">{formatarReais(a.custo)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="cad-cards">
+          {visiveis.map((a) => {
+            const { Icone, cor, sufixo } = VISUAL[a.cobranca]
+            return (
+              <button key={a.id} type="button" className={`cad-card${a.ativo ? '' : ' inativo'}`} onClick={() => abrir(a)}>
+                <span className="l1">
+                  <span className="ic-cel" style={{ background: cor }}><Icone aria-hidden="true" /></span>
+                  <span className="cad-card-txt">
+                    <b>{a.nome}</b>
+                    <span className="sub">{COBRANCA[a.cobranca]}{a.estimado && <Selo>estimado</Selo>}{!a.ativo && <span className="tag">inativo</span>}</span>
+                  </span>
+                </span>
+                <span className="cad-preco"><small>custo</small><span><b>{formatarReais(a.custo)}</b>{sufixo && <small> {sufixo}</small>}</span></span>
+              </button>
+            )
+          })}
+          <button type="button" className="cad-card cad-novo" onClick={() => abrir(VAZIO)}><Plus aria-hidden="true" />Novo acabamento</button>
+        </div>
         {visiveis.length === 0 && <div className="vazio">Nenhum acabamento encontrado</div>}
       </section>
 
