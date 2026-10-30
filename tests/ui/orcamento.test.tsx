@@ -116,7 +116,7 @@ describe('tela de orçamento', () => {
     expect(txt('total')).toMatch(/R\$\s2\.485,00/)
     expect(txt('entrada-valor')).toMatch(/R\$\s1\.739,50/)
     expect(txt('restante-valor')).toMatch(/R\$\s745,50/)
-    expect(screen.getByText('Entrada 70%')).toBeTruthy()
+    expect(campo('Entrada (%)').value).toBe('70')
   })
 
   test('um adesivo de R$ 20 → total R$ 50,00 com aviso; desligar a chave → R$ 20,00', async () => {
@@ -136,18 +136,40 @@ describe('tela de orçamento', () => {
     instalarApi([salvo([avulso('Serviço', 5500)], { status: 'producao' })])
     await montar(1)
     expect(await screen.findByRole('heading', { name: 'Ordem de Serviço' })).toBeTruthy()
-    expect(screen.getByText('nº 981')).toBeTruthy()
+    expect(screen.getByText('Nº 981')).toBeTruthy()
   })
 
   test('desconto 10% aplica antes do mínimo', async () => {
     instalarApi([salvo([avulso('Serviço', 5500)])])
     await montar(1)
     await waitFor(() => expect(txt('total')).toMatch(/R\$\s55,00/))
-    fireEvent.change(screen.getByLabelText('Tipo de desconto'), { target: { value: 'pct' } })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Tipo de desconto' })).getByRole('button', { name: '%' }))
     fireEvent.change(campo('Desconto'), { target: { value: '10' } })
     // 55,00 - 10% = 49,50, abaixo do mínimo de 50,00 → 50,00 (se o mínimo viesse antes, seria 49,50)
     await waitFor(() => expect(txt('total')).toMatch(/R\$\s50,00/))
     expect(screen.getByTestId('aviso-minimo')).toBeTruthy()
+  })
+
+  test('forma de pagamento por chip: PIX marcado vai no salvar', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    const pix = within(screen.getByRole('group', { name: 'Forma de pagamento' })).getByRole('button', { name: 'PIX' })
+    expect(pix.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(pix)
+    expect(pix.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(botao(/Salvar/))
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+    expect((salvar.mock.calls[0][0] as Orcamento).pagamento).toEqual(['PIX'])
+  })
+
+  test('caixa de lucro mostra % do total e a divisão do valor', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
+    expect(caixa.textContent).toMatch(/· \d+%/)
+    expect(within(caixa).getByText('Mão de obra')).toBeTruthy()
+    expect(within(caixa).getByText('Material')).toBeTruthy()
   })
 
   test('ocultar unitário mostra ••••• na linha', async () => {
@@ -171,14 +193,13 @@ describe('tela de orçamento', () => {
     fireEvent.click(botao(/Salvar/))
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
     expect((salvar.mock.calls[0][0] as Orcamento).cliente.nome).toBe('Erika Vilhalva')
-    expect(await screen.findByText('nº 981')).toBeTruthy()
+    expect(await screen.findByText('Nº 981')).toBeTruthy()
     await waitFor(() => expect(onSujo).toHaveBeenLastCalledWith(false))
   })
 
   test('avisa o main sobre alterações: true ao editar, false ao salvar e ao fechar a tela; status é só leitura', async () => {
     instalarApi()
     const { unmount } = await montar(null)
-    expect(screen.getByText('Aguardando')).toBeTruthy()
     expect(screen.queryByLabelText('Status')).toBeNull()
     fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
     await waitFor(() => expect(definirAlteracoes).toHaveBeenLastCalledWith(true))
