@@ -61,6 +61,8 @@ const tabela = (): HTMLElement => screen.getByRole('table', { name: 'Clientes' }
 const clicar = (nome: string): boolean => fireEvent.click(within(tabela()).getByText(nome))
 const nomesLista = (): string[] => within(tabela()).getAllByRole('row').slice(1).map((r) => r.querySelector('td .nome')?.textContent ?? '').filter(Boolean)
 const ficha = (): HTMLElement => screen.getByTestId('ficha')
+const linhaHist = (os: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`Nº ${os}`) }).closest('li') as HTMLElement
+const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 describe('Clientes', () => {
   test('busca sem acento por nome, por dígitos do telefone e do documento', async () => {
@@ -92,21 +94,50 @@ describe('Clientes', () => {
     expect(within(ficha()).getByText('1 de 2')).toBeTruthy()
   })
 
+  test('lista agrupada pela primeira letra sem acento', async () => {
+    instalar()
+    await montar()
+    const letras = within(tabela()).getAllByRole('rowheader').map((c) => c.textContent)
+    expect(letras).toEqual(['A', 'E', 'I'])
+  })
+
+  test('perfil: cliente desde, % aprovado e cancelado riscado', async () => {
+    instalar()
+    await montar()
+    clicar('Érika Vilhalva')
+    const [a, m] = diasAtras(60).split('-').map(Number)
+    expect(await within(ficha()).findByText(`cliente desde ${MES[m - 1]} de ${a} · 3 orçamentos`)).toBeTruthy()
+    expect(within(ficha()).getByText('63% do valor orçado')).toBeTruthy() // 220 de 350
+    expect(within(ficha()).getByText('em 2 orçamentos')).toBeTruthy()
+    expect(within(ficha()).getByText('há 58 dias')).toBeTruthy()
+    expect(within(linhaHist('887')).getByText('R$ 460,00').classList.contains('cli-riscado')).toBe(true)
+    expect(within(linhaHist('971')).getByText('R$ 130,00').classList.contains('cli-riscado')).toBe(false)
+  })
+
+  test('cliente sem orçamentos: sem "cliente desde" nem % do valor orçado', async () => {
+    instalar()
+    await montar()
+    clicar('Igreja Nova Vida')
+    expect(await screen.findByText('Este cliente ainda não tem orçamentos.')).toBeTruthy()
+    expect(within(ficha()).queryByText(/cliente desde/)).toBeNull()
+    expect(within(ficha()).queryByText(/do valor orçado/)).toBeNull()
+  })
+
   test('histórico: clicar abre, Duplicar abre a cópia (vencida avisa)', async () => {
     instalar()
     const onAbrir = vi.fn()
     await montar(onAbrir)
     clicar('Érika Vilhalva')
-    const l971 = (await screen.findByText('971', { selector: 'td' })).closest('tr') as HTMLElement
-    fireEvent.click(l971)
+    fireEvent.click(await screen.findByRole('button', { name: /Nº 971/ }))
     expect(onAbrir).toHaveBeenLastCalledWith(10)
+    const l971 = linhaHist('971')
     expect(within(l971).getByText('Aguardando')).toBeTruthy()
     fireEvent.click(within(l971).getByRole('button', { name: 'Duplicar' }))
     await waitFor(() => expect(onAbrir).toHaveBeenLastCalledWith(99))
     expect(duplicar).toHaveBeenCalledWith(10)
     expect(onAbrir).toHaveBeenCalledTimes(2)
     // 958 é de 60 dias atrás (validade 30)
-    const l958 = screen.getByText('958', { selector: 'td' }).closest('tr') as HTMLElement
+    const l958 = linhaHist('958')
     fireEvent.click(within(l958).getByRole('button', { name: 'Duplicar' }))
     await waitFor(() => expect(onAbrir).toHaveBeenLastCalledWith(99, { copiaVencida: true }))
     expect(duplicar).toHaveBeenCalledWith(11)

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { MessageCircle, Plus, Search } from 'lucide-react'
-import { formatarNumero, formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData, formatarOs, linkWhatsapp, numerosCliente, ROTULO_STATUS } from '@shared/orcamento'
+import { Copy, IdCard, MapPin, MessageCircle, Pencil, Phone, Plus, Search } from 'lucide-react'
+import { formatarReais, normalizarBusca } from '@shared/dinheiro'
+import { formatarData, formatarOs, hojeLocal, linkWhatsapp, numerosCliente, ROTULO_STATUS } from '@shared/orcamento'
 import type { Cliente, ItemListaOrcamento } from '@shared/orcamento'
+import { diasEntre, haQuanto } from '@shared/visual'
 import { useAviso } from '../aviso'
 import { duplicarEAbrir } from '../duplicar'
-import { Dialogo, Topo } from '../ui'
+import { Dialogo } from '../ui'
 import { CLASSE_ST } from '../comum'
 import type { OpcoesAbrir } from '../comum'
+import { Avatar, Progresso } from '../componentes/Visual'
 
 type ClienteLista = Cliente & { orcamentos: number }
 
@@ -21,6 +23,34 @@ const digitos = (s: string): string => s.replace(/\D/g, '')
 function enderecoDe(c: Cliente): string {
   const rua = [c.rua, c.numero].filter((x) => x.trim() !== '').join(', ')
   return [rua, c.bairro, c.cidade].filter((x) => x.trim() !== '').join(' · ')
+}
+
+const MES_LONGO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const plural = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`
+/** Primeira letra do nome, sem acento ("Érika" → "E"). */
+const letraDe = (nome: string): string => (nome.trim()[0] ?? '').normalize('NFD')[0]?.toUpperCase() ?? ''
+
+/** "cliente desde março de 2026 · 3 orçamentos", a partir do orçamento mais antigo. */
+function desdeDe(itens: ItemListaOrcamento[]): string {
+  const [a, m] = itens.map((o) => o.data).sort()[0].split('-').map(Number)
+  return `cliente desde ${MES_LONGO[m - 1]} de ${a} · ${plural(itens.length, 'orçamento', 'orçamentos')}`
+}
+
+function rotuloDocumento(doc: string): string {
+  const n = digitos(doc).length
+  return n === 14 ? 'CNPJ' : n === 11 ? 'CPF' : 'CPF/CNPJ'
+}
+
+/** Clientes seguidos com a mesma primeira letra ficam no mesmo grupo. */
+function porLetra(lista: ClienteLista[]): { letra: string; clientes: ClienteLista[] }[] {
+  const grupos: { letra: string; clientes: ClienteLista[] }[] = []
+  for (const c of lista) {
+    const letra = letraDe(c.nome)
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo && ultimo.letra === letra) ultimo.clientes.push(c)
+    else grupos.push({ letra, clientes: [c] })
+  }
+  return grupos
 }
 
 function Campo({ rotulo, valor, onChange, dica, autoFocus }: {
@@ -117,28 +147,35 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
 
   return (
     <>
-      <Topo titulo="Clientes">
-        <button type="button" className="btn prim" onClick={() => { setExistente(null); setEdit({ ...VAZIO }) }}><Plus /> Novo cliente</button>
-      </Topo>
+      {/* Topo próprio: o título leva a contagem, e o Topo de ui.tsx só aceita texto */}
+      <div className="topo">
+        <h1>Clientes {carregado && <span className="cli-cont">· {plural(lista.length, 'cadastrado', 'cadastrados')}</span>}</h1>
+        <div className="acoes">
+          <button type="button" className="btn prim" onClick={() => { setExistente(null); setEdit({ ...VAZIO }) }}><Plus /> Novo cliente</button>
+        </div>
+      </div>
       <div className="cli-grade">
         <section className="cartao cli-lista">
           <div className="cli-busca">
-            <div className="busca-icone">
+            <div className="busca-grande">
               <Search aria-hidden />
               <input type="search" autoFocus placeholder="Nome, telefone ou CPF/CNPJ" aria-label="Buscar cliente"
                 value={busca} onChange={(e) => { setBusca(e.target.value); setSelecionado(null) }} />
             </div>
           </div>
           <table aria-label="Clientes">
-            <thead><tr><th>Cliente</th><th className="n">Orçamentos</th></tr></thead>
-            <tbody>
-              {visiveis.map((c) => (
-                <tr key={c.id} className={`clic${atual?.id === c.id ? ' sel' : ''}`} aria-selected={atual?.id === c.id} onClick={() => setSelecionado(c.id)}>
-                  <td><span className="nome">{c.nome}</span>{c.telefone && <div className="sub">{c.telefone}</div>}</td>
-                  <td className="n">{c.orcamentos}</td>
-                </tr>
-              ))}
-            </tbody>
+            {porLetra(visiveis).map((g, gi) => (
+              <tbody key={`${gi}-${g.letra}`}>
+                <tr className="cli-letra"><th scope="rowgroup" colSpan={3}>{g.letra}</th></tr>
+                {g.clientes.map((c) => (
+                  <tr key={c.id} className={`clic${atual?.id === c.id ? ' sel' : ''}`} aria-selected={atual?.id === c.id} onClick={() => setSelecionado(c.id)}>
+                    <td className="cli-av"><Avatar nome={c.nome} indice={c.id ?? 0} /></td>
+                    <td className="cli-nome"><span className="nome">{c.nome}</span>{c.telefone && <div className="sub">{c.telefone}</div>}</td>
+                    <td className="n"><span className="cli-qtd" title={plural(c.orcamentos, 'orçamento', 'orçamentos')}>{c.orcamentos}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
           </table>
           {carregado && visiveis.length === 0 && (
             <div className="vazio">{lista.length === 0 ? 'Nenhum cliente ainda. Eles entram aqui ao salvar um orçamento.' : 'Nenhum cliente encontrado.'}</div>
@@ -147,47 +184,70 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
 
         {atual && (
           <div className="cli-direita">
-            <section className="cartao" data-testid="ficha">
-              <div className="cab2">
-                <h3>{atual.nome}</h3>
+            <section className="cartao cli-perfil" data-testid="ficha">
+              <div className="cli-l1">
+                <Avatar nome={atual.nome} indice={atual.id ?? 0} tamanho={56} />
+                <div className="cli-titulo">
+                  <h2>{atual.nome}</h2>
+                  {itens && itens.length > 0 && <div className="cli-desde">{desdeDe(itens)}</div>}
+                </div>
                 <div className="cli-acoes">
-                  <button type="button" className="btn mini zap" onClick={() => void whatsapp(atual)}><MessageCircle /> WhatsApp</button>
-                  <button type="button" className="btn mini" onClick={() => { setExistente(null); setEdit(limpo(atual)) }}>Editar</button>
-                  <button type="button" className="btn mini prim" onClick={() => onNovoOrcamento(limpo(atual))}><Plus /> Novo orçamento</button>
+                  <button type="button" className="btn cli-zap" onClick={() => void whatsapp(atual)}><MessageCircle aria-hidden /> WhatsApp</button>
+                  <button type="button" className="btn" onClick={() => { setExistente(null); setEdit(limpo(atual)) }}><Pencil aria-hidden /> Editar</button>
+                  <button type="button" className="btn prim" onClick={() => onNovoOrcamento(limpo(atual))}><Plus aria-hidden /> Novo orçamento</button>
                 </div>
               </div>
-              <div className="ficha">
-                <div><div className="l">WhatsApp</div><div className="v">{atual.telefone || '—'}</div></div>
-                <div><div className="l">CPF/CNPJ</div><div className="v">{atual.documento || '—'}</div></div>
-                <div><div className="l">Endereço</div><div className="v">{enderecoDe(atual) || '—'}</div></div>
-              </div>
+              {(atual.telefone || atual.documento || enderecoDe(atual)) && (
+                <div className="cli-contatos">
+                  {atual.telefone && <span className="cli-contato"><Phone aria-hidden /><span>WhatsApp</span>{atual.telefone}</span>}
+                  {atual.documento && <span className="cli-contato"><IdCard aria-hidden /><span>{rotuloDocumento(atual.documento)}</span>{atual.documento}</span>}
+                  {enderecoDe(atual) && <span className="cli-contato"><MapPin aria-hidden />{enderecoDe(atual)}</span>}
+                </div>
+              )}
               {numeros && (
-                <div className="resumo-cli">
-                  <span>Orçado <b>{formatarReais(numeros.orcado)}</b></span>
-                  <span>Aprovado <b>{formatarReais(numeros.aprovado)}</b></span>
-                  <span>Fechamento <b>{numeros.fechados} de {numeros.total}</b></span>
-                  <span>Último pedido <b>{numeros.ultimoPedido ? formatarData(numeros.ultimoPedido) : '—'}</b></span>
+                <div className="cli-kpis">
+                  <div className="cli-kpi">
+                    <span className="cli-lbl">Orçado</span><b>{formatarReais(numeros.orcado)}</b>
+                    <small>em {plural(numeros.total, 'orçamento', 'orçamentos')}</small>
+                  </div>
+                  <div className="cli-kpi">
+                    <span className="cli-lbl">Aprovado</span><b className="cli-verde">{formatarReais(numeros.aprovado)}</b>
+                    {numeros.orcado > 0 && <small>{Math.round(numeros.aprovado / numeros.orcado * 100)}% do valor orçado</small>}
+                  </div>
+                  <div className="cli-kpi">
+                    <span className="cli-lbl">Fechamento</span><b>{numeros.fechados} de {numeros.total}</b>
+                    <Progresso pct={numeros.total > 0 ? numeros.fechados / numeros.total * 100 : 0} cor="var(--ok-ponto)" />
+                  </div>
+                  <div className="cli-kpi">
+                    <span className="cli-lbl">Último pedido</span>
+                    <b>{numeros.ultimoPedido ? haQuanto(diasEntre(numeros.ultimoPedido, hojeLocal())) : '—'}</b>
+                    {numeros.ultimoPedido && <small>{formatarData(numeros.ultimoPedido)}</small>}
+                  </div>
                 </div>
               )}
             </section>
             <section className="cartao">
-              <div className="cab2"><h3>Histórico de orçamentos</h3><span className="dica">clique para abrir · Duplicar repete o pedido</span></div>
+              <div className="cab2 cli-cab"><div><h3>Histórico</h3><span className="dica">do mais novo para o mais antigo · clique para abrir</span></div></div>
               {itens && itens.length > 0 && (
-                <table>
-                  <thead><tr><th>Nº</th><th>Data</th><th>Itens</th><th className="n">Total</th><th>Status</th><th /></tr></thead>
-                  <tbody>
-                    {itens.map((o) => (
-                      <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>
-                        <td>{formatarOs(o.os)}</td>
-                        <td>{formatarData(o.data)}</td>
-                        <td>{o.resumoItens}</td>
-                        <td className="n">{formatarNumero(o.total / 100, 2)}</td>
-                        <td><span className={`st${CLASSE_ST[o.status]}`}>{ROTULO_STATUS[o.status]}</span></td>
-                        <td className="n"><button type="button" className="btn mini" onClick={(e) => { e.stopPropagation(); void duplicar(o) }}>Duplicar</button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ul className="cli-hist">
+                  {itens.map((o) => {
+                    const canc = o.status === 'cancelado'
+                    const data = formatarData(o.data)
+                    return (
+                      <li key={o.id} className={canc ? 'cli-canc' : undefined}>
+                        <span className={`cli-ponto${CLASSE_ST[o.status]}`} aria-hidden />
+                        <span className="cli-data"><b>{data.slice(0, 5)}</b>{data.slice(6)}</span>
+                        <button type="button" className="cli-cartao" onClick={() => onAbrir(o.id)}>
+                          <span className="cli-nn">Nº {formatarOs(o.os)}</span>
+                          <span className="cli-itens">{o.resumoItens}</span>
+                        </button>
+                        <span className={`cli-tot${canc ? ' cli-riscado' : ''}`}>{formatarReais(o.total)}</span>
+                        <span><span className={`st${CLASSE_ST[o.status]}`}>{ROTULO_STATUS[o.status]}</span></span>
+                        <button type="button" className="btn mini" onClick={() => void duplicar(o)}><Copy aria-hidden /> Duplicar</button>
+                      </li>
+                    )
+                  })}
+                </ul>
               )}
               {itens && itens.length === 0 && <div className="vazio">Este cliente ainda não tem orçamentos.</div>}
             </section>
