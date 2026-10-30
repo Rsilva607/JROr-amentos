@@ -69,6 +69,14 @@ export function resumir(o: Orcamento, config: Config): Resumo {
   return { ...totais, lucro: maoDeObra - totais.desconto + totais.ajusteMinimo, itensValidos: validos.length }
 }
 
+/** Para onde vai o total: material, instalação + arte e o resto (mão de obra, com mínimo, arredondamento e desconto). */
+export function divisaoValor(o: Orcamento, r: Resumo): { maoDeObra: Centavos; material: Centavos; extras: Centavos } {
+  const validos = o.itens.filter((i) => i.calculado.total !== null)
+  const material = Math.round(validos.reduce((s, i) => s + i.calculado.material, 0))
+  const extras = validos.reduce((s, i) => s + i.calculado.instalacao + i.calculado.arte, 0)
+  return { maoDeObra: Math.max(0, r.total - material - extras), material, extras }
+}
+
 const dois = (n: number) => String(n).padStart(2, '0')
 
 /** Data de hoje no relógio local, AAAA-MM-DD. */
