@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { formatarReais } from '../../src/shared/dinheiro'
 import { hojeLocal } from '../../src/shared/orcamento'
-import { montarRelatorio, periodoDoMes } from '../../src/shared/relatorios'
+import { mesesAte, montarRelatorio, periodoDoMes } from '../../src/shared/relatorios'
+import { variacaoPct } from '../../src/shared/visual'
 import type { Periodo } from '../../src/shared/relatorios'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
 import PdfMes from '../../src/renderer/src/pdf/PdfMes'
@@ -28,7 +29,7 @@ function instalar(falha = false): void {
   salvarPdfRelatorio = vi.fn(async () => ({ ok: true, valor: 'C:\\y.pdf' }))
   salvarCsv = vi.fn(async () => ({ ok: true, valor: 'C:\\z.csv' }))
   ;(window as unknown as { api: unknown }).api = {
-    dadosRelatorio, lerEmpresa: vi.fn(async () => ({ ok: true, valor: seed.empresa })), lerLogo: vi.fn(async () => ({ ok: true, valor: null })),
+    dadosRelatorio, listarCategorias: vi.fn(async () => ({ ok: true, valor: [] })), lerEmpresa: vi.fn(async () => ({ ok: true, valor: seed.empresa })), lerLogo: vi.fn(async () => ({ ok: true, valor: null })),
   }
   ;(window as unknown as { sistema: unknown }).sistema = { salvarPdfMes, salvarPdfRelatorio, salvarCsv }
 }
@@ -58,20 +59,20 @@ describe('Relatórios (tela)', () => {
     await montar()
     expect(dadosRelatorio).toHaveBeenCalledWith(mesAtual())
     const kpis = texto(document.querySelector('.kpis') as HTMLElement)
-    expect(kpis).toContain(`de ${rel.orcados} orçados · fechamento ${rel.taxaFechamento}%`)
+    expect(kpis).toContain(`de ${rel.orcados}`)
+    expect(kpis).toContain(`${rel.taxaFechamento}% de fechamento`)
     expect(kpis).toContain(formatarReais(rel.faturamento))
-    expect(kpis).toContain(`orçado no período: ${formatarReais(rel.orcadoValor)}`)
     expect(kpis).toContain(formatarReais(rel.lucro))
     expect(kpis).toContain(formatarReais(rel.material))
     expect(kpis).toContain(`+ ${formatarReais(rel.instalacaoArte)} instalação e arte`)
-    expect(texto(document.querySelector('.kpi') as HTMLElement)).toContain(String(rel.aprovados))
+    expect(texto(document.querySelectorAll('.cartao-num')[2])).toContain(`Pedidos aprovados${rel.aprovados} de ${rel.orcados}`)
   })
 
   test('mostra os quadros: fornecedor com total, serviços, clientes e atendentes', async () => {
     await montar()
     const forn = quadro('Gasto com material por fornecedor')
     for (const f of rel.porFornecedor) expect(texto(forn)).toContain(f.nome)
-    expect(texto(within(forn).getAllByRole('row').at(-1)!)).toContain(`Total${fmt(rel.material)}100%`)
+    expect(texto(forn)).toContain(`total ${formatarReais(rel.material)}`)
     const serv = texto(quadro('Serviços mais vendidos'))
     for (const s of rel.servicos) expect(serv).toContain(s.categoria)
     const cli = texto(quadro('Clientes que mais compram'))
@@ -88,9 +89,10 @@ describe('Relatórios (tela)', () => {
     const seletor = screen.getByLabelText('Período') as HTMLSelectElement
     const anterior = seletor.options[1].value
     fireEvent.change(seletor, { target: { value: anterior } })
-    await waitFor(() => expect(dadosRelatorio).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(dadosRelatorio).toHaveBeenCalledTimes(6))
     const [a, m] = anterior.split('-').map(Number)
-    expect(dadosRelatorio).toHaveBeenLastCalledWith(periodoDoMes(a, m))
+    // os 6 meses até o escolhido, para o gráfico e a comparação
+    expect(dadosRelatorio.mock.calls.map(([p]) => p)).toEqual(mesesAte(periodoDoMes(a, m), 6))
     fireEvent.change(seletor, { target: { value: 'personalizado' } })
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-10-05' } })
     fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-10-20' } })
@@ -179,13 +181,49 @@ describe('Relatórios (tela)', () => {
 
   test('trocar o período depois de uma falha recarrega e mostra os quadros', async () => {
     instalar()
-    dadosRelatorio.mockResolvedValueOnce({ ok: false, erro: 'Banco ocupado' })
+    dadosRelatorio.mockImplementation(async (p: Periodo) => (p.de === mesAtual().de ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: dados }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
     await screen.findByText(/Não foi possível carregar o relatório/)
     const seletor = screen.getByLabelText('Período') as HTMLSelectElement
     fireEvent.change(seletor, { target: { value: seletor.options[1].value } })
     expect(await screen.findByText('Pedidos aprovados no período')).toBeTruthy()
     expect(screen.queryByText(/Não foi possível carregar o relatório/)).toBeNull()
+  })
+
+  test('compara com o mês anterior: ▲ e a % certa no faturamento', async () => {
+    const menor = { ...dados, aprovados: dados.aprovados.slice(0, 1) }
+    dadosRelatorio.mockImplementation(async (p: Periodo) => ({ ok: true, valor: p.de === mesAtual().de ? dados : menor }))
+    await montar()
+    const anterior = montarRelatorio(menor)
+    const cartao = texto(document.querySelector('.cartao-num') as HTMLElement)
+    expect(cartao).toContain(`vs ${formatarReais(anterior.faturamento)}`)
+    expect(cartao).toContain(`▲ ${variacaoPct(rel.faturamento, anterior.faturamento)}%`)
+    expect(screen.getByRole('img', { name: /Faturamento e lucro de/ })).toBeTruthy()
+  })
+
+  test('mês anterior sem faturamento: variação vira —, nada de NaN ou Infinity', async () => {
+    const zerado = { ...dados, aprovados: [], orcados: [] }
+    dadosRelatorio.mockImplementation(async (p: Periodo) => ({ ok: true, valor: p.de === mesAtual().de ? dados : zerado }))
+    await montar()
+    expect(texto(document.querySelector('.cartao-num') as HTMLElement)).toContain('—')
+    expect(texto(document.querySelector('.kpis') as HTMLElement)).not.toMatch(/NaN|Infinity/)
+  })
+
+  test('personalizado não mostra Últimos 6 meses nem comparação', async () => {
+    await montar()
+    expect(screen.getByRole('region', { name: 'Últimos 6 meses' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Período'), { target: { value: 'personalizado' } })
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Últimos 6 meses' })).toBeNull())
+    expect(texto(document.querySelector('.kpis') as HTMLElement)).not.toContain('vs ')
+  })
+
+  test('setas trocam o mês; a seta para frente fica desligada no mês atual', async () => {
+    await montar()
+    expect((screen.getByRole('button', { name: 'Próximo mês' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }))
+    const seletor = screen.getByLabelText('Período') as HTMLSelectElement
+    expect(seletor.value).toBe(seletor.options[1].value)
+    expect((screen.getByRole('button', { name: 'Próximo mês' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })
 

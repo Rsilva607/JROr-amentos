@@ -14,6 +14,15 @@ export function periodoDoMes(ano: number, mes: number): Periodo {
   return { de: `${ano}-${dois(mes)}-01`, ate: `${ano}-${dois(mes)}-${dois(ultimo)}` }
 }
 
+/** Os `n` meses de calendário terminando no mês de `p.de`, do mais antigo ao mais novo. */
+export function mesesAte(p: Periodo, n: number): Periodo[] {
+  const [a, m] = p.de.split('-').map(Number)
+  return Array.from({ length: n }, (_, k) => {
+    const d = new Date(a, m - n + k, 1)
+    return periodoDoMes(d.getFullYear(), d.getMonth() + 1)
+  })
+}
+
 export function rotuloPeriodo(p: Periodo): string {
   const [a, m] = p.de.split('-').map(Number)
   const mes = periodoDoMes(a, m)

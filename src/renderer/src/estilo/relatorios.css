@@ -1,15 +1,74 @@
 .rel-periodo { display: flex; align-items: center; gap: 8px; }
-.rel-periodo select { width: auto; min-height: 0; padding: 6px 10px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; }
 .rel-periodo input[type=date] { font: inherit; font-size: 13px; width: auto; min-height: 0; padding: 6px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--bg); color: var(--texto); }
-.rel-datas { font-size: 12px; color: var(--texto3); }
+.rel-mes { display: inline-flex; align-items: center; border: 1px solid var(--borda); border-radius: 10px; background: var(--bg); overflow: hidden; }
+.rel-mes > button { border: 0; background: none; color: var(--texto2); width: 34px; height: 38px; display: grid; place-items: center; cursor: pointer; }
+.rel-mes > button:hover:not(:disabled) { background: var(--sup); }
+.rel-mes > button:disabled { opacity: .35; cursor: default; }
+.rel-mes > button svg { width: 16px; height: 16px; stroke-width: 2; }
+/* a lista suspensa fica por cima do rótulo, invisível: clicar no mês abre a lista */
+.rel-mes .atual { position: relative; padding: 0 14px; border-left: 1px solid var(--borda); border-right: 1px solid var(--borda); height: 38px; min-width: 150px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; cursor: pointer; }
+.rel-mes .atual b { font-size: 13.5px; }
+.rel-mes .atual small { font-size: 11px; color: var(--texto3); }
+.rel-mes .atual select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+.rel-mes .atual:focus-within { outline: 2px solid var(--c); outline-offset: -2px; }
+
 .rel-aviso { padding: 28px 16px; text-align: center; color: var(--texto3); }
 .rel-erro { padding: 14px 16px; border: 1px solid var(--perigo-borda); border-radius: 10px; background: var(--perigo-bg); color: var(--perigo); font-weight: 600; }
-.kpi b.dest { color: var(--lucro); }
-.rel-barra { height: 6px; border-radius: 3px; background: var(--sup); margin-top: 5px; overflow: hidden; }
-.rel-barra i { display: block; height: 100%; background: var(--texto); }
-td .rel-barra { max-width: 220px; }
-td.rel-meio { width: 40%; }
-td.rel-meio .rel-barra { margin-top: 0; }
-tr.rel-tot td { font-weight: 700; border-top: 2px solid var(--texto); }
+.cartao-num .valor small.rel-de { font-size: 14px; font-weight: 600; }
+
+.rel-linha { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: stretch; }
+.rel-linha.meio, .rel-linha.so { grid-template-columns: 1fr 1fr; }
+.rel-cartao { border-radius: 12px; display: flex; flex-direction: column; min-width: 0; }
+.rel-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 6px; }
+.rel-cab h3 { margin: 0; font-size: 15px; }
+.rel-cab .dica { display: block; margin-top: 2px; }
+.rel-corpo { padding: 8px 16px 16px; flex: 1; }
+.rel-corpo .vazio { padding: 20px 0; margin: 0; }
+.rel-colunas { width: 100%; height: 210px; display: block; }
+
+.rel-itens { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rel-itens li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; font-size: 13px; }
+.rel-itens li > i { width: 12px; height: 12px; border-radius: 4px; }
+.rel-itens li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-itens li b { font-weight: 600; }
+.rel-itens .pc { color: var(--texto3); font-size: 12px; min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+.rel-itens .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rel-frase { font-size: 13px; color: var(--texto2); background: var(--sup2); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; line-height: 1.45; }
+.rel-frase b { color: var(--lucro); }
+.rel-frase b.forte { color: var(--texto); }
+
+.rel-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.rel-barras li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; }
+.rel-barras .topo2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; margin-bottom: 5px; }
+.rel-barras .topo2 b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-barras .topo2 span { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.rel-barras .topo2 small { color: var(--texto3); font-weight: 500; margin-left: 6px; }
+.rel-barras .trilho { height: 8px; border-radius: 4px; background: var(--sup); overflow: hidden; }
+.rel-barras .trilho i { display: block; height: 100%; border-radius: 4px; }
+
+.rel-rank { list-style: none; margin: 0; padding: 0; }
+.rel-rank li { display: grid; grid-template-columns: 22px 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--borda); }
+.rel-rank li:last-child { border-bottom: 0; }
+.rel-rank .pos { font-size: 12px; font-weight: 700; color: var(--texto3); text-align: center; }
+.rel-rank li:first-child .pos { color: var(--estrela); }
+.rel-rank .nome b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-rank .nome small { color: var(--texto3); font-size: 12px; }
+.rel-rank .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.rel-equipe { display: flex; flex-direction: column; gap: 10px; }
+.rel-pessoa { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--sup2); }
+.rel-pessoa .meio2 b { font-size: 13.5px; }
+.rel-pessoa .meio2 small { display: block; color: var(--texto3); font-size: 12px; margin: 2px 0 6px; }
+.rel-pessoa .dir { text-align: right; }
+.rel-pessoa .dir b { display: block; font-variant-numeric: tabular-nums; }
+.rel-pessoa .dir small { color: var(--texto3); font-size: 12px; }
+
+.rel-tab td.n.total { font-weight: 600; }
+.rel-tab td.n.mat { color: var(--texto3); }
+.rel-tab td.rel-os { font-weight: 700; color: var(--texto2); font-variant-numeric: tabular-nums; }
 td.rel-lucro { color: var(--lucro); font-weight: 600; }
 tbody tr.clic:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+
+@media (max-width: 1100px) {
+  .rel-linha, .rel-linha.meio, .rel-linha.so { grid-template-columns: 1fr; }
+}
