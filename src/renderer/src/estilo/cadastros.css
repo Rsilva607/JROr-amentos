@@ -1,0 +1,30 @@
+/* Telas de cadastro (Produtos, Materiais, Acabamentos, Fornecedores, Categorias). */
+.cad-cont { font-size: 13px; color: var(--texto3); font-weight: 500; letter-spacing: 0; }
+.cad-barra .busca-grande { min-width: 240px; max-width: 320px; }
+.cad-dir { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.cad-chave { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; }
+.chip.cad-est { background: var(--estimado); border-color: transparent; color: var(--estimado-texto); display: inline-flex; align-items: center; gap: 5px; }
+.chip.cad-est.on { border-color: var(--estimado-texto); }
+.chip.cad-est svg { width: 14px; height: 14px; stroke-width: 2; }
+.cad-est-texto { color: var(--estimado-texto); }
+
+.cad-tab td { padding-top: 9px; padding-bottom: 9px; }
+.cad-nome { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cad-nome b, .cad-forte { font-weight: 600; }
+.cad-tab .ic-cel { width: 32px; height: 32px; border-radius: 9px; flex: none; }
+.cad-tab tr.inativo .ic-cel { opacity: .5; }
+.cad-fraco { color: var(--texto2); }
+.cad-acoes { text-align: right; white-space: nowrap; width: 1%; }
+.cad-acoes .icone { opacity: 0; }
+.cad-tab tr:hover .cad-acoes .icone, .cad-acoes .icone:focus-visible { opacity: 1; }
+.cad-custo { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cad-custo small { color: var(--texto3); font-weight: 500; }
+.cad-origem { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 8px; white-space: nowrap; color: var(--texto); }
+.cad-origem.propria { background: var(--c-suave); }
+.cad-origem.terceirizado { background: var(--m-suave); }
+.cad-mo { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.cad-mo .tr { width: 60px; height: 6px; border-radius: 3px; background: var(--sup); overflow: hidden; }
+.cad-mo .tr i { display: block; height: 100%; background: var(--lucro); border-radius: 3px; }
+.cad-tipo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border: 1px solid var(--borda); border-radius: 999px; padding: 2px 9px 2px 7px; white-space: nowrap; color: var(--texto2); }
+.cad-tipo::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--tc); }
+.cad-rod { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 12.5px; color: var(--texto3); }

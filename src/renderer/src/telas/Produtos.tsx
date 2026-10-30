@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Copy, Plus } from 'lucide-react'
+import { Copy, Pencil, Plus, Tag, TriangleAlert } from 'lucide-react'
 import { formatarNumero, normalizarBusca } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
-import { Selo, Topo } from '../ui'
+import { BuscaCadastro, ChaveInativos, FiltroChips, TopoCadastro, plural } from '../componentes/Cadastros'
+import { ICONES, Selo } from '../ui'
 import { useLista } from '../useLista'
 import { PRODUTO_VAZIO, ProdutoEditor } from './ProdutoEditor'
 
-interface Cat { id: number; nome: string; ativo: boolean }
+interface Cat { id: number; nome: string; icone: string; ativo: boolean }
 
 export default function Produtos(): React.JSX.Element {
   const { chamar, tentar } = useAviso()
@@ -18,15 +19,19 @@ export default function Produtos(): React.JSX.Element {
   const [config, setConfig] = useState<Config>({ valorMinimo: 0, passoArredondamento: 1 })
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
+  const [soEstimados, setSoEstimados] = useState(false)
   const [mostrarInativos, setMostrarInativos] = useState(false)
   const [editId, setEditId] = useState<number | null>(null)
 
   useEffect(() => { void chamar(window.api.lerConfig()).then((c) => { if (c) setConfig(c) }) }, [chamar])
 
   const categorias = useMemo(() => cats.filter((c) => c.ativo).map((c) => c.nome), [cats])
+  const iconeDe = (categoria: string) => ICONES[cats.find((c) => c.nome === categoria)?.icone ?? ''] ?? Tag
   const q = normalizarBusca(busca)
-  const visiveis = lista.filter((p) =>
-    (mostrarInativos || p.ativo) && (categoria === '' || p.categoria === categoria) && normalizarBusca(p.nome).includes(q))
+  const noEscopo = lista.filter((p) => mostrarInativos || p.ativo)
+  const estimados = noEscopo.filter((p) => p.estimado).length
+  const visiveis = noEscopo.filter((p) =>
+    (categoria === '' || p.categoria === categoria) && (!soEstimados || p.estimado) && normalizarBusca(p.nome).includes(q))
   const editando = editId === null ? null : editId === 0 ? PRODUTO_VAZIO : lista.find((p) => p.id === editId) ?? null
 
   async function favoritar(id: number): Promise<void> {
@@ -45,40 +50,60 @@ export default function Produtos(): React.JSX.Element {
 
   return (
     <>
-      <Topo titulo="Produtos">
+      <TopoCadastro titulo="Produtos" contagem={plural(lista.filter((p) => p.ativo).length, 'ativo', 'ativos')}>
         <button type="button" className="btn prim" onClick={() => setEditId(0)}><Plus /> Novo produto</button>
-      </Topo>
+      </TopoCadastro>
       <section className="cartao">
-        <div className="barra">
-          <input type="search" className="busca" placeholder="Buscar produto…" aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <select aria-label="Filtrar por categoria" style={{ width: 220 }} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-            <option value="">Todas as categorias</option>
-            {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <label className="chk"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} /> Mostrar inativos</label>
+        <div className="barra cad-barra">
+          <BuscaCadastro placeholder="Buscar produto…" rotulo="Buscar produto" valor={busca} onChange={setBusca} />
+          <FiltroChips opcoes={[{ id: '', rotulo: 'Todos' }, ...categorias.map((c) => ({ id: c, rotulo: c }))]} valor={categoria} onChange={setCategoria} />
+          <div className="cad-dir">
+            {(estimados > 0 || soEstimados) && (
+              <button type="button" className={`chip cad-est${soEstimados ? ' on' : ''}`} aria-pressed={soEstimados} onClick={() => setSoEstimados(!soEstimados)}>
+                <TriangleAlert aria-hidden="true" />{plural(estimados, 'estimado', 'estimados')}
+              </button>
+            )}
+            <ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} />
+          </div>
         </div>
-        <table>
-          <thead><tr><th style={{ width: 40 }} /><th>Produto</th><th>Categoria</th><th>Origem</th><th className="n">Mão de obra</th><th /></tr></thead>
+        <table className="cad-tab">
+          <thead><tr><th style={{ width: 36 }} /><th>Produto</th><th>Categoria</th><th>Origem</th><th>Mão de obra</th><th /></tr></thead>
           <tbody>
-            {visiveis.map((p) => (
-              <tr key={p.id} className={`clic${p.ativo ? '' : ' inativo'}`} onClick={() => setEditId(p.id)}>
-                <td className="estrela">
-                  <button type="button" aria-pressed={p.favorito} aria-label={p.favorito ? `Tirar ${p.nome} dos favoritos` : `Favoritar ${p.nome}`}
-                    onClick={(e) => { e.stopPropagation(); void favoritar(p.id) }}>{p.favorito ? '★' : '☆'}</button>
-                </td>
-                <td>{p.nome}{p.estimado && <Selo />}{!p.ativo && <span className="tag">inativo</span>}</td>
-                <td>{p.categoria}</td>
-                <td>{p.origem === 'propria' ? 'Própria' : 'Terceirizado'}</td>
-                <td className="n">{formatarNumero(p.maoDeObraPct, 1).replace(/,0$/, '')}%</td>
-                <td className="acoes-linha">
-                  <button type="button" className="btn peq" aria-label="Duplicar" title={`Duplicar ${p.nome}`}
-                    onClick={(e) => { e.stopPropagation(); void duplicar(p.id) }}><Copy /> Duplicar</button>
-                </td>
-              </tr>
-            ))}
+            {visiveis.map((p) => {
+              const Ic = iconeDe(p.categoria)
+              return (
+                <tr key={p.id} className={`clic${p.ativo ? '' : ' inativo'}`} onClick={() => setEditId(p.id)}>
+                  <td className="estrela">
+                    <button type="button" aria-pressed={p.favorito} aria-label={p.favorito ? `Tirar ${p.nome} dos favoritos` : `Favoritar ${p.nome}`}
+                      onClick={(e) => { e.stopPropagation(); void favoritar(p.id) }}>{p.favorito ? '★' : '☆'}</button>
+                  </td>
+                  <td>
+                    <span className="cad-nome">
+                      <span className="ic-cel"><Ic aria-hidden="true" /></span>
+                      <b>{p.nome}</b>{p.estimado && <Selo />}{!p.ativo && <span className="tag">inativo</span>}
+                    </span>
+                  </td>
+                  <td className="cad-fraco">{p.categoria}</td>
+                  <td><span className={`cad-origem ${p.origem}`}>{p.origem === 'propria' ? 'Própria' : 'Terceirizado'}</span></td>
+                  <td>
+                    <span className="cad-mo">
+                      <span className="tr"><i style={{ width: `${(Math.min(p.maoDeObraPct, 150) / 150) * 100}%` }} /></span>
+                      {formatarNumero(p.maoDeObraPct, 1).replace(/,0$/, '')}%
+                    </span>
+                  </td>
+                  <td className="cad-acoes">
+                    <button type="button" className="icone" aria-label="Duplicar" title={`Duplicar ${p.nome}`}
+                      onClick={(e) => { e.stopPropagation(); void duplicar(p.id) }}><Copy /></button>
+                    <button type="button" className="icone" aria-label="Editar" title={`Editar ${p.nome}`}
+                      onClick={(e) => { e.stopPropagation(); setEditId(p.id) }}><Pencil /></button>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         {!carregando && visiveis.length === 0 && <div className="vazio">Nenhum produto encontrado</div>}
+        <div className="cad-rod"><span>★ favoritos aparecem primeiro ao montar o orçamento</span><span>clique na linha para editar</span></div>
       </section>
 
       {editando && (

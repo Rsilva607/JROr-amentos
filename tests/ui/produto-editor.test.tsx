@@ -91,6 +91,24 @@ describe('editor de produto', () => {
     await waitFor(() => expect(api.duplicarProduto).toHaveBeenCalledWith(12))
     expect(await screen.findByDisplayValue('Placa PVC + adesivo impresso (cópia)')).toBeTruthy()
   })
+
+  test('lista: chip de categoria e chip de estimados filtram', async () => {
+    instalarApi({
+      listarProdutos: vi.fn(async () => ({ ok: true, valor: [PLACA, { ...CAVALETE, categoria: 'Estruturas', estimado: true }] })),
+      listarCategorias: vi.fn(async () => ({ ok: true, valor: [
+        { id: 1, nome: 'Placas/Chapas', icone: 'square', ordem: 1, ativo: true },
+        { id: 2, nome: 'Estruturas', icone: 'square', ordem: 2, ativo: true },
+      ] })),
+    })
+    montar()
+    await screen.findByText('Cavalete')
+    fireEvent.click(screen.getByRole('button', { name: 'Placas/Chapas' }))
+    expect(screen.queryByText('Cavalete')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }))
+    fireEvent.click(screen.getByRole('button', { name: /1 estimado/ }))
+    expect(screen.queryByText('Placa PVC + adesivo impresso')).toBeNull()
+    expect(screen.getByText('Cavalete')).toBeTruthy()
+  })
 })
 
 describe('montarProduto', () => {

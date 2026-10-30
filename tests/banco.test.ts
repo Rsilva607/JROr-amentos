@@ -198,6 +198,16 @@ describe('banco', () => {
     expect(mat(repo.carregarCadastro(), 'Lona brilho').custoCompra).toBe(2900)
   })
 
+  test('listarMateriais traz o fornecedor do preço padrão', () => {
+    const lona = mat(repo.carregarCadastro(), 'Lona brilho')
+    const padrao = repo.listarPrecos(lona.id).find((p) => p.padrao)!
+    repo.salvarPreco({ ...padrao, fornecedorId: null })
+    expect(repo.listarMateriais().find((m) => m.id === lona.id)!.fornecedorId).toBeNull()
+    const fid = repo.salvarFornecedor({ id: 0, nome: 'Sinal Vinil', ativo: true })
+    repo.salvarPreco({ ...padrao, fornecedorId: fid })
+    expect(repo.listarMateriais().find((m) => m.id === lona.id)!.fornecedorId).toBe(fid)
+  })
+
   test('salvarPreco no preço padrão grava histórico', () => {
     const lona = mat(repo.carregarCadastro(), 'Lona brilho')
     const padrao = repo.listarPrecos(lona.id).find((p) => p.padrao)!
