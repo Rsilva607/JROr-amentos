@@ -40,6 +40,13 @@ class ImagemFalsa {
   set src(_: string) { setTimeout(() => (imagemValida ? this.onload : this.onerror)?.(), 0) }
 }
 vi.stubGlobal('Image', ImagemFalsa)
+/** jsdom não tem ResizeObserver: este avisa uma vez, logo ao observar. */
+class ObservadorFalso {
+  constructor(private cb: () => void) {}
+  observe(): void { this.cb() }
+  disconnect(): void {}
+}
+vi.stubGlobal('ResizeObserver', ObservadorFalso)
 afterEach(() => {
   imagemValida = true
   cleanup()
@@ -59,14 +66,42 @@ describe('Configurações', () => {
     const sujo = vi.fn()
     await montar(sujo)
     expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('JR Comunicação Visual')
-    expect((screen.getByLabelText('Condições do orçamento') as HTMLTextAreaElement).value).toBe('Condição A\nCondição B')
+    expect((screen.getByLabelText('Condição 1') as HTMLInputElement).value).toBe('Condição A')
+    expect((screen.getByLabelText('Condição 2') as HTMLInputElement).value).toBe('Condição B')
     digitar('Nome', 'JR Novo')
-    digitar('Condições do orçamento', 'Uma\n\n  \nDuas  \n')
+    expect(screen.getByText('Alterações não salvas')).toBeTruthy()
+    digitar('Condição 1', '  Uma ')
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar condição' }))
+    const nova = screen.getByLabelText('Condição 3') as HTMLInputElement
+    expect(nova.value).toBe('')
+    expect(document.activeElement).toBe(nova)
+    fireEvent.click(screen.getByRole('button', { name: 'Remover condição 2' }))
+    expect(screen.queryByLabelText('Condição 3')).toBeNull()
     await waitFor(() => expect(sujo).toHaveBeenLastCalledWith(true))
     fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }))
     await waitFor(() => expect(api.salvarEmpresa).toHaveBeenCalledWith({ ...empresa, nome: 'JR Novo' }))
-    expect(api.salvarCondicoes).toHaveBeenCalledWith(['Uma', 'Duas'])
+    expect(api.salvarCondicoes).toHaveBeenCalledWith(['Uma'])
     await waitFor(() => expect(sujo).toHaveBeenLastCalledWith(false))
+    expect(screen.queryByText('Alterações não salvas')).toBeNull()
+  })
+
+  test('prévia do PDF: página A4 real, escala igual nos dois eixos, acompanha o formulário', async () => {
+    instalar()
+    const largura = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    const pagina = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(750)
+    try {
+      await montar()
+      const previa = screen.getByLabelText('Prévia do PDF do cliente')
+      expect(previa.style.aspectRatio).toBe('210 / 297')
+      const pag = previa.querySelector('.pdf-pagina') as HTMLElement
+      expect(pag.style.transform).toBe('scale(0.4)')
+      expect(pag.querySelector('.pdf-emp b')?.textContent).toBe('JR Comunicação Visual')
+      digitar('Nome', 'Gráfica Nova')
+      expect(pag.querySelector('.pdf-emp b')?.textContent).toBe('Gráfica Nova')
+      digitar('Condição 2', 'Frete por conta do cliente')
+      expect(pag.querySelector('.pdf-cond')?.textContent).toContain('Frete por conta do cliente')
+      expect(pag.textContent).toContain('R$ 5.840,00')
+    } finally { largura.mockRestore(); pagina.mockRestore() }
   })
 
   test('Descartar volta ao gravado', async () => {
@@ -135,22 +170,42 @@ describe('Configurações', () => {
     aba('Orçamento')
     digitar('Valor mínimo do pedido', 'R$ 50,00')
     digitar('Próxima OS', '20')
-    digitar('Formas de pagamento', 'PIX\n\nBoleto')
+    fireEvent.click(screen.getByRole('button', { name: 'Remover Cartão' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Adicionar' }))
+    const nova = screen.getByLabelText('Nova forma de pagamento')
+    expect(document.activeElement).toBe(nova)
+    fireEvent.change(nova, { target: { value: ' Boleto ' } })
+    fireEvent.keyDown(nova, { key: 'Enter' })
+    expect(screen.getByRole('button', { name: 'Remover Boleto' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }))
     await waitFor(() => expect(api.salvarConfig).toHaveBeenCalledWith({ valorMinimo: 5000, passoArredondamento: 50 }))
     expect(api.salvarConfigOrcamento).toHaveBeenCalledWith({ ...cfgOrc, proximaOs: 20, formasPagamento: ['PIX', 'Boleto'] })
   })
 
-  test('Mensagens lista os marcadores e salva', async () => {
+  test('Orçamento: ajuda por campo com o exemplo do arredondamento e do prazo', async () => {
+    instalar()
+    await montar()
+    aba('Orçamento')
+    expect(screen.getByText('ex.: R$ 217,26 vira R$ 217,50')).toBeTruthy()
+    expect(screen.getByText('só pode aumentar · atual: 12')).toBeTruthy()
+    expect(screen.getByText(/"15 dias úteis"/)).toBeTruthy()
+  })
+
+  test('Mensagens: insere o marcador no cursor, mostra a prévia do WhatsApp e salva', async () => {
     instalar()
     await montar()
     aba('Mensagens')
-    expect(screen.getByText('{cliente}')).toBeTruthy()
-    expect(screen.getByText('{os}')).toBeTruthy()
-    expect(screen.getByText('{total}')).toBeTruthy()
-    digitar('Mensagem do WhatsApp', 'Oi {cliente}')
+    const zap = screen.getByLabelText('Mensagem do WhatsApp') as HTMLTextAreaElement
+    digitar('Mensagem do WhatsApp', 'Oi , tudo bem?')
+    zap.setSelectionRange(3, 3)
+    fireEvent.click(screen.getAllByRole('button', { name: /Inserir \{cliente\}/ })[0])
+    expect(zap.value).toBe('Oi {cliente}, tudo bem?')
+    const previa = screen.getByLabelText('Como o cliente recebe')
+    expect(previa.textContent).toContain('Oi Mariana, tudo bem?')
+    expect(previa.textContent).toContain('Oi Mariana, sobre a OS 118')
+    expect([...previa.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Mariana', 'Mariana', '118'])
     fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }))
-    await waitFor(() => expect(api.salvarConfigOrcamento).toHaveBeenCalledWith({ ...cfgOrc, mensagemWhatsapp: 'Oi {cliente}' }))
+    await waitFor(() => expect(api.salvarConfigOrcamento).toHaveBeenCalledWith({ ...cfgOrc, mensagemWhatsapp: 'Oi {cliente}, tudo bem?' }))
   })
 
   test('aba Banco mostra caminho e último backup; Fazer backup agora mostra o arquivo', async () => {
@@ -160,7 +215,8 @@ describe('Configurações', () => {
     aba('Banco de dados e backup')
     expect(await screen.findByDisplayValue('\\\\PC\\JR\\jr-orcamentos.db')).toBeTruthy()
     expect(screen.getByText('Conectado')).toBeTruthy()
-    expect(screen.getByText(/último backup: 05\/01\/2020, 08:02/)).toBeTruthy()
+    expect(screen.getByText('05/01/2020 às 08:02')).toBeTruthy()
+    expect(screen.getByText('30 cópias')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Fazer backup agora' }))
     expect(await screen.findByText(/jr-orcamentos 2026-10-28 0802\.db/)).toBeTruthy()
   })
