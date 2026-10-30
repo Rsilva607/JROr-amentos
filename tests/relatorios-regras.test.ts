@@ -8,7 +8,7 @@ import type { SeedJson } from '@shared/seed'
 import { itemDoCalculo, orcamentoVazio, resumir } from '@shared/orcamento'
 import type { ItemOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import {
-  csvRelatorio, dataAprovacao, montarRelatorio, noPeriodo, periodoDoMes, rotuloPeriodo,
+  csvRelatorio, dataAprovacao, mesesAte, montarRelatorio, noPeriodo, periodoDoMes, rotuloPeriodo,
 } from '@shared/relatorios'
 import type { DadosRelatorio, OrcadoRelatorio, PedidoRelatorio } from '@shared/relatorios'
 
@@ -192,5 +192,14 @@ describe('relatórios: regras', () => {
     expect(periodoDoMes(2026, 12)).toEqual({ de: '2026-12-01', ate: '2026-12-31' })
     expect(rotuloPeriodo(periodoDoMes(2026, 10))).toBe('Outubro de 2026')
     expect(rotuloPeriodo({ de: '2026-10-01', ate: '2026-10-15' })).toBe('01/10/2026 a 15/10/2026')
+  })
+
+  test('mesesAte: os n meses terminando no mês do período, do mais antigo ao mais novo', () => {
+    const seis = mesesAte(periodoDoMes(2026, 10), 6)
+    expect(seis).toHaveLength(6)
+    expect(seis[0]).toEqual({ de: '2026-05-01', ate: '2026-05-31' })
+    expect(seis[5]).toEqual({ de: '2026-10-01', ate: '2026-10-31' })
+    expect(seis.map((p) => p.de)).toEqual(['2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'])
+    expect(mesesAte(periodoDoMes(2026, 2), 3).map((p) => p.de)).toEqual(['2025-12-01', '2026-01-01', '2026-02-01'])
   })
 })

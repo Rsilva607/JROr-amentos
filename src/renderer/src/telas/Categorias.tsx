@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { CampoMedida } from '../CampoMedida'
+import type { Produto } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
-import { Dialogo, ICONES, Icone, Topo } from '../ui'
+import { ChaveInativos, TopoCadastro, plural } from '../componentes/Cadastros'
+import { Dialogo, ICONES, Icone } from '../ui'
 import { useLista } from '../useLista'
 
 interface Cat { id: number; nome: string; icone: string; ordem: number; ativo: boolean }
 
+const CORES = ['var(--c-suave)', 'var(--m-suave)', 'var(--y-suave)', 'var(--lucro-suave)']
+
 export default function Categorias(): React.JSX.Element {
   const { chamar, tentar } = useAviso()
   const { lista, recarregar } = useLista<Cat>(() => window.api.listarCategorias())
+  const { lista: produtos } = useLista<Produto>(() => window.api.listarProdutos())
   const [edit, setEdit] = useState<Cat | null>(null)
   const [mostrarInativos, setMostrarInativos] = useState(false)
 
@@ -31,24 +36,32 @@ export default function Categorias(): React.JSX.Element {
 
   return (
     <>
-      <Topo titulo="Categorias">
+      <TopoCadastro titulo="Categorias" contagem={plural(lista.filter((c) => c.ativo).length, 'ativa', 'ativas')}>
         <button type="button" className="btn prim" onClick={novo}><Plus /> Nova categoria</button>
-      </Topo>
+      </TopoCadastro>
       <section className="cartao">
-        <div className="barra">
-          <label className="chk"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} /> Mostrar inativas</label>
+        <div className="barra cad-barra">
+          <span className="cad-dica">A ordem aqui é a ordem em que as categorias aparecem ao adicionar um produto no orçamento.</span>
+          <div className="cad-dir"><ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} rotulo="Mostrar inativas" /></div>
         </div>
-        <table>
-          <thead><tr><th style={{ width: 56 }}>Ícone</th><th>Nome</th><th className="n">Ordem</th><th>Situação</th></tr></thead>
-          <tbody>
-            {visiveis.map((c) => (
-              <tr key={c.id} className={`clic${c.ativo ? '' : ' inativo'}`} onClick={() => setEdit(c)}>
-                <td><span className="ic-cel"><Icone nome={c.icone} /></span></td>
-                <td>{c.nome}</td><td className="n">{c.ordem}</td><td>{c.ativo ? 'Ativa' : 'Inativa'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="cad-cards">
+          {visiveis.map((c, i) => {
+            const n = produtos.filter((p) => p.ativo && p.categoria === c.nome).length
+            return (
+              <button key={c.id} type="button" className={`cad-card${c.ativo ? '' : ' inativo'}`} onClick={() => setEdit(c)}>
+                <span className="l1">
+                  <span className="ic-cel" style={{ background: CORES[i % CORES.length] }}><Icone nome={c.icone} /></span>
+                  <span className="cad-card-txt">
+                    <b>{c.nome}</b>
+                    <span className="sub">{n === 0 ? 'nenhum produto ainda' : plural(n, 'produto', 'produtos')}{!c.ativo && <span className="tag">inativa</span>}</span>
+                  </span>
+                  <span className="cad-ordem">{c.ordem}º</span>
+                </span>
+              </button>
+            )
+          })}
+          <button type="button" className="cad-card cad-novo cad-novo-baixo" onClick={novo}><Plus aria-hidden="true" />Nova categoria</button>
+        </div>
         {visiveis.length === 0 && <div className="vazio">Nenhuma categoria cadastrada</div>}
       </section>
 

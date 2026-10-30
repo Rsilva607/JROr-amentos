@@ -77,13 +77,13 @@ export class Repositorio {
       custoCompra: r.custo_compra ?? 0, qtdCompra: r.qtd_compra ?? 1,
       larguraCm: r.largura_cm, alturaCm: r.altura_cm, perdaPct: r.perda_pct,
       lotes: JSON.parse(r.lotes_json) as Lote[], ativo: !!r.ativo, estimado: !!r.estimado,
-      compraCadaCm: r.compra_cada_cm ?? null,
+      compraCadaCm: r.compra_cada_cm ?? null, fornecedorId: r.fornecedor_id ?? null,
     }
   }
 
   listarMateriais(): Material[] {
     const rows = this.db.prepare(
-      `SELECT m.*, p.custo_compra, p.qtd_compra FROM material m
+      `SELECT m.*, p.custo_compra, p.qtd_compra, p.fornecedor_id FROM material m
        LEFT JOIN material_preco p ON p.material_id = m.id AND p.padrao = 1 ORDER BY m.id`).all() as Linha[]
     return rows.map((r) => this.materialDe(r))
   }

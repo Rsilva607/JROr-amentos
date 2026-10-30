@@ -9,6 +9,8 @@ export interface Material {
   perdaPct: number; lotes: Lote[]; ativo: boolean; estimado: boolean
   /** Bobina comprada de X em X cm (ex.: 100 = de metro em metro): o comprimento arredonda para cima e a perda não soma. */
   compraCadaCm?: number | null
+  /** Fornecedor do preço padrão (só para exibir na lista). */
+  fornecedorId?: number | null
 }
 export type RegraQtd =
   | { tipo: 'fixa'; qtd: number }                              // unidades por peça

@@ -1,16 +1,30 @@
 import { useMemo, useState } from 'react'
-import { Plus, TrendingUp } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { Pencil, Plus, TrendingUp, TriangleAlert } from 'lucide-react'
 import { normalizarBusca } from '@shared/dinheiro'
-import type { Material } from '@shared/motor/tipos'
+import type { Material, TipoMaterial } from '@shared/motor/tipos'
 import { CampoMedida } from '../CampoMedida'
 import { useAviso } from '../aviso'
+import { BuscaCadastro, ChaveInativos, FiltroChips, TopoCadastro, plural } from '../componentes/Cadastros'
 import { NOMES_TIPO, descreverCusto } from '../custo'
-import { Dialogo, Selo, Topo } from '../ui'
+import { Dialogo, Selo } from '../ui'
 import { useLista } from '../useLista'
 import { EditorMaterial, MATERIAL_VAZIO } from './EditorMaterial'
 
 interface Forn { id: number; nome: string; ativo: boolean }
 interface Cat { id: number; nome: string; ativo: boolean }
+
+const COR_TIPO: Record<TipoMaterial, string> = {
+  bobina: 'var(--c)', chapa: 'var(--m)', area: 'var(--y)', unidade: 'var(--texto2)',
+  barra: 'var(--lucro)', lote: 'var(--apagado)', folha: 'var(--peca-borda)',
+}
+
+/** "R$ 38,00 por metro linear" → valor "R$ 38,00" e sufixo "por metro linear" (em cinza). */
+function separarCusto(texto: string | null): { valor: string; sufixo: string } {
+  if (texto === null) return { valor: '—', sufixo: '' }
+  const m = /^(R\$\s*[\d.,]+)\s*(.*)$/.exec(texto)
+  return m ? { valor: m[1], sufixo: m[2] } : { valor: texto, sufixo: '' }
+}
 
 function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
   categorias: string[]; materiais: Material[]; aoFechar: () => void; aoConcluir: () => Promise<void>
@@ -66,6 +80,7 @@ export default function Materiais(): React.JSX.Element {
   const { lista: cats } = useLista<Cat>(() => window.api.listarCategorias())
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
+  const [soEstimados, setSoEstimados] = useState(false)
   const [mostrarInativos, setMostrarInativos] = useState(false)
   const [editId, setEditId] = useState<number | null>(null)
   const [reajustando, setReajustando] = useState(false)
@@ -77,8 +92,11 @@ export default function Materiais(): React.JSX.Element {
   const categoriasAtivas = useMemo(() => [...new Set(lista.filter((m) => m.ativo).map((m) => m.categoria))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [lista])
 
   const q = normalizarBusca(busca)
-  const visiveis = lista.filter((m) =>
-    (mostrarInativos || m.ativo) && (categoria === '' || m.categoria === categoria) && normalizarBusca(m.nome).includes(q))
+  const noEscopo = lista.filter((m) => mostrarInativos || m.ativo)
+  const estimados = noEscopo.filter((m) => m.estimado).length
+  const visiveis = noEscopo.filter((m) =>
+    (categoria === '' || m.categoria === categoria) && (!soEstimados || m.estimado) && normalizarBusca(m.nome).includes(q))
+  const nomeFornecedor = (id: number | null | undefined) => fornecedores.find((f) => f.id === id)?.nome ?? '—'
 
   const editando = editId === null ? null : editId === 0 ? MATERIAL_VAZIO : lista.find((m) => m.id === editId) ?? null
 
@@ -89,33 +107,48 @@ export default function Materiais(): React.JSX.Element {
 
   return (
     <>
-      <Topo titulo="Materiais">
+      <TopoCadastro titulo="Materiais" contagem={plural(lista.filter((m) => m.ativo).length, 'ativo', 'ativos')}>
         <button type="button" className="btn" onClick={() => setReajustando(true)} disabled={categoriasAtivas.length === 0}><TrendingUp /> Reajustar categoria…</button>
         <button type="button" className="btn prim" onClick={() => setEditId(0)}><Plus /> Novo material</button>
-      </Topo>
+      </TopoCadastro>
       <section className="cartao">
-        <div className="barra">
-          <input type="search" className="busca" placeholder="Buscar material…" aria-label="Buscar material" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <select aria-label="Filtrar por categoria" style={{ width: 220 }} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-            <option value="">Todas as categorias</option>
-            {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <label className="chk"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} /> Mostrar inativos</label>
+        <div className="barra cad-barra">
+          <BuscaCadastro placeholder="Buscar material…" rotulo="Buscar material" valor={busca} onChange={setBusca} />
+          <FiltroChips opcoes={[{ id: '', rotulo: 'Todos' }, ...categorias.map((c) => ({ id: c, rotulo: c }))]} valor={categoria} onChange={setCategoria} rotulo="Filtrar por categoria" />
+          <div className="cad-dir">
+            {(estimados > 0 || soEstimados) && (
+              <button type="button" className={`chip cad-est${soEstimados ? ' on' : ''}`} aria-pressed={soEstimados} onClick={() => setSoEstimados(!soEstimados)}>
+                <TriangleAlert aria-hidden="true" />{estimados} para conferir
+              </button>
+            )}
+            <ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} />
+          </div>
         </div>
-        <table>
-          <thead><tr><th>Material</th><th>Categoria</th><th>Tipo</th><th className="n">Custo</th></tr></thead>
+        <table className="cad-tab">
+          <thead><tr><th>Material</th><th>Tipo</th><th>Fornecedor</th><th className="n">Custo</th><th /></tr></thead>
           <tbody>
-            {visiveis.map((m) => (
-              <tr key={m.id} className={`clic${m.ativo ? '' : ' inativo'}`} onClick={() => setEditId(m.id)}>
-                <td>{m.nome}{m.estimado && <Selo />}{!m.ativo && <span className="tag">inativo</span>}</td>
-                <td>{m.categoria}</td>
-                <td>{NOMES_TIPO[m.tipo]}</td>
-                <td className="n">{descreverCusto(m) ?? '—'}</td>
-              </tr>
-            ))}
+            {visiveis.map((m) => {
+              const custo = separarCusto(descreverCusto(m))
+              return (
+                <tr key={m.id} className={`clic${m.ativo ? '' : ' inativo'}`} onClick={() => setEditId(m.id)}>
+                  <td>
+                    <b className="cad-forte">{m.nome}</b>{m.estimado && <Selo />}{!m.ativo && <span className="tag">inativo</span>}
+                    <div className="sub">{m.categoria}</div>
+                  </td>
+                  <td><span className="cad-tipo" style={{ '--tc': COR_TIPO[m.tipo] } as CSSProperties}>{NOMES_TIPO[m.tipo]}</span></td>
+                  <td className="cad-fraco">{nomeFornecedor(m.fornecedorId)}</td>
+                  <td className="n"><span className="cad-custo">{custo.valor} <small>{custo.sufixo}</small></span></td>
+                  <td className="cad-acoes">
+                    <button type="button" className="icone" aria-label="Editar" title={`Editar ${m.nome}`}
+                      onClick={(e) => { e.stopPropagation(); setEditId(m.id) }}><Pencil /></button>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         {!carregando && visiveis.length === 0 && <div className="vazio">Nenhum material encontrado</div>}
+        <div className="cad-rod"><span><b className="cad-est-texto">estimado</b> = valor ainda não confirmado com o fornecedor</span><span>clique na linha para editar e ver o histórico de preço</span></div>
       </section>
 
       {editando && (

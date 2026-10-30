@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MessageCircle, Plus } from 'lucide-react'
-import { formatarNumero, formatarReais } from '@shared/dinheiro'
+import { Check, Clock, MessageCircle, Plus, SquareCheck, TriangleAlert, Truck } from 'lucide-react'
+import { formatarReais } from '@shared/dinheiro'
 import {
   dataLocal, diasParado, estaParado, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemRetorno, numerosInicio,
 } from '@shared/orcamento'
 import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
+import { diasEntre, haQuanto } from '@shared/visual'
 import { atendenteLembrado } from '../atendente'
 import { useAviso } from '../aviso'
+import { Avatar, CartaoNumero } from '../componentes/Visual'
 import { Dialogo } from '../ui'
-
-const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
 function saudacao(): string {
   const h = new Date().getHours()
@@ -69,68 +69,83 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   }
 
   const atendente = atendenteLembrado()
-  const data = `${DIAS_SEMANA[new Date().getDay()]}, ${formatarData(hoje)}`
+  const agora = new Date()
+  const data = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const mes = agora.toLocaleDateString('pt-BR', { month: 'long' })
+  const maisAntigo = producao[0]?.aprovadoEm ? diasEntre(producao[0].aprovadoEm, hoje) : null
 
   return (
     <>
       <div className="topo">
         <h1>{atendente ? `${saudacao()}, ${atendente}` : saudacao()}</h1>
-        <span className="inicio-data">{data}</span>
+        <span className="ini-data">{data.charAt(0).toUpperCase() + data.slice(1)}</span>
         <div className="acoes"><button type="button" className="btn prim" onClick={onNovo}><Plus /> Novo orçamento <span className="kbd">Ctrl+N</span></button></div>
       </div>
       {numeros && cfg && (
         <div className="kpis">
-          <div className="kpi"><span className="lbl">Aguardando resposta</span><b>{numeros.aguardando}</b><small>{formatarReais(numeros.valorAguardando)} orçados</small></div>
-          <div className="kpi"><span className="lbl">Parados há mais de {cfg.diasParado} dias</span><b className={numeros.parados > 0 ? 'alerta' : ''}>{numeros.parados}</b><small>{formatarReais(numeros.valorParados)} para recuperar</small></div>
-          <div className="kpi"><span className="lbl">Em produção</span><b>{numeros.producao}</b><small>aguardando entrega</small></div>
-          <div className="kpi"><span className="lbl">Aprovados no mês</span><b>{numeros.aprovadosMes}</b><small>taxa de fechamento {numeros.taxaFechamentoMes}%</small></div>
+          <CartaoNumero cor="c" icone={Clock} rotulo="Aguardando resposta" valor={numeros.aguardando}
+            lado={<span className="variacao neutro">{formatarReais(numeros.valorAguardando)}</span>}
+            rodape={<small>orçamentos enviados ao cliente</small>} />
+          <CartaoNumero cor="m" icone={TriangleAlert} rotulo={`Parados há mais de ${cfg.diasParado} dias`} valor={numeros.parados}
+            destaque={numeros.parados > 0 ? 'alerta' : undefined}
+            lado={<span className="variacao desce">{formatarReais(numeros.valorParados)}</span>}
+            rodape={<small>para recuperar com uma mensagem</small>} />
+          <CartaoNumero cor="y" icone={Truck} rotulo="Em produção" valor={numeros.producao}
+            lado={maisAntigo !== null && <span className="variacao neutro">o mais antigo: {haQuanto(maisAntigo)}</span>}
+            rodape={<small>aguardando entrega</small>} />
+          <CartaoNumero cor="lucro" icone={SquareCheck} rotulo="Aprovados no mês" valor={numeros.aprovadosMes}
+            lado={<span className="variacao sobe">{numeros.taxaFechamentoMes}%</span>} progresso={numeros.taxaFechamentoMes}
+            rodape={<small>taxa de fechamento de {mes}</small>} />
         </div>
       )}
-      <div className="duas">
-        <section className="cartao">
-          <div className="cab2"><h3>Orçamentos parados</h3><span className="dica">{cfg ? `sem resposta há mais de ${cfg.diasParado} dias` : ''}</span></div>
+      <div className="ini-linha">
+        <section className="cartao ini-cartao">
+          <div className="ini-cab">
+            <div><h3>Para chamar hoje</h3><span className="dica">{cfg ? `orçamentos sem resposta há mais de ${cfg.diasParado} dias · os mais antigos primeiro` : ''}</span></div>
+            {numeros && numeros.valorParados > 0 && <span className="ini-total"><b>{formatarReais(numeros.valorParados)}</b> parados</span>}
+          </div>
           {carregado && parados.length === 0
-            ? <div className="vazio">Nenhum orçamento parado 🎉</div>
+            ? <div className="vazio">Nenhum orçamento parado</div>
             : (
-              <table>
-                <thead><tr><th>Nº</th><th>Cliente</th><th className="n">Total</th><th>Parado</th><th /></tr></thead>
-                <tbody>
-                  {parados.map((o) => {
-                    const dias = diasParado(o, hoje) ?? 0
-                    return (
-                      <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>
-                        <td>{formatarOs(o.os)}</td>
-                        <td><b>{o.clienteNome || 'sem nome'}</b><div className="sub">{o.resumoItens} · {o.ultimoEnvio ? `enviado ${dm(o.ultimoEnvio)}` : `criado ${dm(o.data)}`}</div></td>
-                        <td className="n">{formatarNumero(o.total / 100, 2)}</td>
-                        <td><span className={`dias${cfg && dias > cfg.diasParado * 2 ? ' forte' : ''}`}>{dias} {dias === 1 ? 'dia' : 'dias'}</span></td>
-                        <td className="n">
-                          <button type="button" className="btn mini zap" onClick={(e) => { e.stopPropagation(); void chamarCliente(o) }}><MessageCircle /> Chamar</button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+              <ul className="ini-lista">
+                {parados.map((o, i) => {
+                  const dias = diasParado(o, hoje) ?? 0
+                  return (
+                    <li key={o.id} onClick={() => onAbrir(o.id)}>
+                      <Avatar nome={o.clienteNome} indice={i} />
+                      <span className="quem">
+                        <b>{o.clienteNome || 'sem nome'}</b>
+                        <small><span className="ini-num">Nº {formatarOs(o.os)}</span>{o.resumoItens} · {o.ultimoEnvio ? `enviado ${dm(o.ultimoEnvio)}` : `criado ${dm(o.data)}`}</small>
+                      </span>
+                      <span className={`ini-dias${cfg && dias > cfg.diasParado * 2 ? ' forte' : ''}`}><Clock aria-hidden="true" />{dias} {dias === 1 ? 'dia' : 'dias'}</span>
+                      <span className="v">{formatarReais(o.total)}</span>
+                      <button type="button" className="btn mini ini-zap" onClick={(e) => { e.stopPropagation(); void chamarCliente(o) }}><MessageCircle /> Chamar</button>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
         </section>
-        <section className="cartao">
-          <div className="cab2"><h3>Em produção</h3><span className="dica">aprovados aguardando entrega</span></div>
+        <section className="cartao ini-cartao">
+          <div className="ini-cab"><div><h3>Em produção</h3><span className="dica">do mais antigo para o mais novo</span></div></div>
           {carregado && producao.length === 0
             ? <div className="vazio">Nada em produção</div>
             : (
-              <table>
-                <thead><tr><th>OS</th><th>Cliente</th><th>Aprovado</th><th /></tr></thead>
-                <tbody>
-                  {producao.map((o) => (
-                    <tr key={o.id} className="clic" onClick={() => onAbrir(o.id)}>
-                      <td>{formatarOs(o.os)}</td>
-                      <td><b>{o.clienteNome || 'sem nome'}</b><div className="sub">{o.resumoItens}</div></td>
-                      <td>{o.aprovadoEm ? dm(o.aprovadoEm) : ''}</td>
-                      <td className="n"><button type="button" className="btn mini" onClick={(e) => { e.stopPropagation(); setEntregando(o) }}>Entregue</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ul className="ini-lista prod">
+                {producao.map((o) => {
+                  const dias = o.aprovadoEm ? diasEntre(o.aprovadoEm, hoje) : null
+                  return (
+                    <li key={o.id} onClick={() => onAbrir(o.id)}>
+                      <span className="ini-os">{formatarOs(o.os)}</span>
+                      <span className="quem"><b>{o.clienteNome || 'sem nome'}</b><small>{o.resumoItens}</small></span>
+                      {dias !== null
+                        ? <span className={`ini-dias${cfg && dias >= cfg.diasParado ? '' : ' leve'}`}><Clock aria-hidden="true" />{haQuanto(dias)}</span>
+                        : <span />}
+                      <button type="button" className="btn mini ini-ent" onClick={(e) => { e.stopPropagation(); setEntregando(o) }}><Check /> Entregue</button>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
         </section>
       </div>

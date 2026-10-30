@@ -6,7 +6,7 @@ import type { ItemEntrada } from '@shared/motor/item'
 import { seedParaCadastro } from '@shared/seed'
 import type { SeedJson } from '@shared/seed'
 import {
-  ehOs, formatarData, itemDoCalculo, linkWhatsapp, mensagemWhatsapp, nomeArquivoPdf, orcamentoVazio, prazoPadrao,
+  divisaoValor, ehOs, formatarData, itemDoCalculo, linkWhatsapp, mensagemWhatsapp, nomeArquivoPdf, orcamentoVazio, prazoPadrao,
   formatarOs, recalcular, resumir, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
 import type { Cliente, ItemOrcamento, Orcamento } from '@shared/orcamento'
@@ -47,6 +47,19 @@ describe('orçamento: regras', () => {
     const r = resumir(orcCamisetas, cad.config)
     expect(r).toMatchObject({ total: 248500, entrada: 173950, restante: 74550, itensValidos: 2 })
     expect(r.lucro).toBe(orcCamisetas.itens.reduce((s, i) => s + i.calculado.maoDeObra, 0))
+  })
+  test('divisaoValor: material, instalação/arte e o resto é mão de obra', () => {
+    const o: Orcamento = { ...base(), itens: [orcCamisetas.itens[0], item('Cavalete', { larguraCm: 70, alturaCm: 100, instalacao: 5000, arte: 3000 })] }
+    const r = resumir(o, cad.config)
+    const d = divisaoValor(o, r)
+    expect(d.material).toBe(o.itens[0].calculado.material + o.itens[1].calculado.material)
+    expect(d.extras).toBe(8000)
+    expect(d.maoDeObra).toBe(r.total - d.material - d.extras)
+    expect(d.maoDeObra).toBeGreaterThan(0)
+  })
+  test('divisaoValor: desconto grande zera a mão de obra (nunca negativa)', () => {
+    const o: Orcamento = { ...orcCamisetas, desconto: { tipo: 'pct', valor: 90 } }
+    expect(divisaoValor(o, resumir(o, cad.config)).maoDeObra).toBe(0)
   })
   test('resumir ignora item sem total', () => {
     const ruim: ItemOrcamento = { ...orcCamisetas.itens[0], calculado: { ...orcCamisetas.itens[0].calculado, total: null } }

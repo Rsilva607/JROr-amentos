@@ -241,9 +241,9 @@ describe('filtros da lista de orçamentos', () => {
     { ...base, id: 1, os: 981, data: '2026-10-20', clienteNome: 'Mercado Sol', status: 'entregue' },
   ]
   test('filtro Em produção na lista mostra só os de produção', async () => {
-    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })), duplicarOrcamento: vi.fn() }
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })), duplicarOrcamento: vi.fn(), lerOrcamento: vi.fn(async () => ({ ok: true, valor: { itens: [] } })) }
     render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
-    await screen.findByText('Erika Vilhalva')
+    await within(screen.getByRole('table', { name: 'Orçamentos' })).findByText('Erika Vilhalva')
     const linhas = (): string[] => Array.from(document.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '')
     expect(linhas()).toHaveLength(3)
     fireEvent.click(botao('Em produção'))
@@ -259,10 +259,10 @@ describe('filtros da lista de orçamentos', () => {
   test('duplicar um orçamento antigo já entregue também avisa', async () => {
     const velho = { ...lista[2], data: '2026-01-01' }
     const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))
-    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: [velho] })), duplicarOrcamento: duplicar }
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: [velho] })), duplicarOrcamento: duplicar, lerOrcamento: vi.fn(async () => ({ ok: true, valor: { itens: [] } })) }
     const onAbrir = vi.fn()
     render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={onAbrir} /></AvisoProvider>)
-    await screen.findByText('Mercado Sol')
+    await within(screen.getByRole('table', { name: 'Orçamentos' })).findByText('Mercado Sol')
     fireEvent.click(botao('Duplicar'))
     await waitFor(() => expect(onAbrir).toHaveBeenCalledWith(9, { copiaVencida: true }))
   })
@@ -270,10 +270,10 @@ describe('filtros da lista de orçamentos', () => {
   test('duplicar um orçamento vencido abre a cópia avisando que era vencido', async () => {
     const velho = { ...lista[0], data: '2026-01-01' }
     const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))
-    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: [velho] })), duplicarOrcamento: duplicar }
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: [velho] })), duplicarOrcamento: duplicar, lerOrcamento: vi.fn(async () => ({ ok: true, valor: { itens: [] } })) }
     const onAbrir = vi.fn()
     render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={onAbrir} /></AvisoProvider>)
-    await screen.findByText('Erika Vilhalva')
+    await within(screen.getByRole('table', { name: 'Orçamentos' })).findByText('Erika Vilhalva')
     fireEvent.click(botao('Duplicar'))
     await waitFor(() => expect(onAbrir).toHaveBeenCalledWith(9, { copiaVencida: true }))
   })
