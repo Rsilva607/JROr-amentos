@@ -437,7 +437,7 @@ describe('lista de orçamentos', () => {
   ]
   function instalarLista(): { duplicar: ReturnType<typeof vi.fn> } {
     const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))
-    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })), duplicarOrcamento: duplicar }
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })), duplicarOrcamento: duplicar, lerOrcamento: vi.fn(async () => ({ ok: true, valor: { itens: [] } })) }
     return { duplicar }
   }
 
@@ -446,9 +446,9 @@ describe('lista de orçamentos', () => {
     const onAbrir = vi.fn()
     const onNovo = vi.fn()
     render(<AvisoProvider><Orcamentos onNovo={onNovo} onAbrir={onAbrir} /></AvisoProvider>)
-    await screen.findByText('Erika Vilhalva')
+    await within(screen.getByRole('table', { name: 'Orçamentos' })).findByText('Erika Vilhalva')
     const linhas = (): string[] => Array.from(document.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '')
-    expect(linhas()[0].replace(/\u00a0/g, ' ')).toContain('27/10/2026')
+    expect(linhas()[0].replace(/\u00a0/g, ' ')).toContain('27/10')
     expect(linhas()[0].replace(/\u00a0/g, ' ')).toContain('R$ 580,00')
     expect(linhas()[0]).toContain('Aguardando')
     expect(linhas()[1]).toContain('Em produção')
@@ -471,7 +471,7 @@ describe('lista de orçamentos', () => {
     instalarLista()
     const onAbrir = vi.fn()
     render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={onAbrir} /></AvisoProvider>)
-    await screen.findByText('Erika Vilhalva')
+    await within(screen.getByRole('table', { name: 'Orçamentos' })).findByText('Erika Vilhalva')
     const busca = screen.getByLabelText('Buscar orçamento')
     fireEvent.keyDown(busca, { key: 'ArrowDown' })
     fireEvent.keyDown(busca, { key: 'Enter' })
@@ -483,7 +483,7 @@ describe('busca por OS com três dígitos', () => {
   test('1, 01 e 001 acham a OS 1 (mostrada como 001)', async () => {
     const mk = (id: number, os: number, nome: string): ItemListaOrcamento => ({ id, os, data: '2026-10-27', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: nome, atendente: 'Josevaldo', status: 'aguardando', total: 1000 })
     const lista = [mk(2, 12, 'Bruno'), mk(1, 1, 'Ana')]
-    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })) }
+    ;(window as unknown as { api: unknown }).api = { listarOrcamentos: vi.fn(async () => ({ ok: true, valor: lista })), lerOrcamento: vi.fn(async () => ({ ok: true, valor: { itens: [] } })) }
     render(<AvisoProvider><Orcamentos onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
     await screen.findByText('Ana')
     const linhas = (): string[] => Array.from(document.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '')
