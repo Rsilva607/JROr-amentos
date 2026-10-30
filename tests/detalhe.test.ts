@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { aproveitamentoPct, custoAcabamento, linhasDetalhe, porcentagem, textoEncaixe, textoMaoDeObra } from '../src/shared/detalhe'
+import { aproveitamentoPct, custoAcabamento, linhasDetalhe, precoPorM2, porcentagem, textoEncaixe, textoMaoDeObra } from '../src/shared/detalhe'
 import type { ItemCalculado, ItemEntrada } from '../src/shared/motor/item'
 import type { ItemOrcamento } from '../src/shared/orcamento'
 
@@ -49,6 +49,14 @@ describe('detalhe', () => {
     expect(custoAcabamento(calc, 'Laminação brilho')).toBe(2736)
     expect(custoAcabamento(calc, 'Aplicação')).toBeNull()
     expect(custoAcabamento(calc, 'Vinil')).toBeNull()
+  })
+  test('preço por m²: total ÷ área total; sem medida, sem quantidade ou sem preço = null', () => {
+    const e = { quantidade: 1, larguraCm: 70, alturaCm: 100 } as ItemEntrada
+    expect(precoPorM2(e, 25000)).toBe(35714)
+    expect(precoPorM2({ ...e, quantidade: 4, larguraCm: 60, alturaCm: 40 }, 24000)).toBe(25000)
+    expect(precoPorM2({ ...e, larguraCm: null }, 25000)).toBeNull()
+    expect(precoPorM2({ ...e, quantidade: 0 }, 25000)).toBeNull()
+    expect(precoPorM2(e, null)).toBeNull()
   })
   test('aproveitamento: 4 peças 70×50 em bobina de 152 cm com 1 m = 92%; sem medida = null', () => {
     const bob = { ...mat, tipo: 'bobina', larguraCm: 152, alturaCm: null }

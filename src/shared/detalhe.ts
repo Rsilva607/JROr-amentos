@@ -48,6 +48,13 @@ export function custoAcabamento(item: ItemCalculado, nome: string): number | nul
   return ls.length > 0 ? ls.reduce((s, l) => s + l.custo, 0) : null
 }
 
+/** Preço (centavos) por m²: total ÷ (largura × altura × quantidade); null sem medida, quantidade ou preço. */
+export function precoPorM2(e: ItemEntrada, total: number | null): number | null {
+  const { larguraCm: l, alturaCm: a, quantidade: q } = e
+  if (total === null || !(l && l > 0 && a && a > 0 && q && q > 0)) return null
+  return Math.round(total / ((l * a / 10000) * q))
+}
+
 /** % do material usado pelas peças (área das peças ÷ área de material gasta), 0–100; null sem medida. */
 export function aproveitamentoPct(e: ItemEntrada, enc: NonNullable<ItemCalculado['encaixe']>): number | null {
   const { larguraCm: l, alturaCm: a, quantidade: q } = e

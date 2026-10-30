@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Tag } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import { aproveitamentoPct } from '@shared/detalhe'
+import { aproveitamentoPct, precoPorM2 } from '@shared/detalhe'
 import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
@@ -33,10 +33,7 @@ function tagMaterial(enc: ItemCalculado['encaixe']): string | null {
 /** Coluna da direita: preço, por unidade / m², mão de obra, encaixe e detalhe. */
 function ColunaPreco({ valor, resultado }: { valor: ItemEntrada; resultado: ItemCalculado | null }): React.JSX.Element {
   const total = resultado?.total ?? null
-  const medidaOk = valor.larguraCm !== null && valor.alturaCm !== null && valor.larguraCm > 0 && valor.alturaCm > 0
-  const m2 = medidaOk && valor.quantidade !== null && valor.quantidade > 0
-    ? ((valor.larguraCm as number) * (valor.alturaCm as number) / 10000) * valor.quantidade : 0
-  const porM2 = m2 > 0 && total !== null ? Math.round(total / m2) : null
+  const porM2 = precoPorM2(valor, total)
   const mo = resultado && total !== null ? total - resultado.material - resultado.arte - resultado.instalacao : null
   const enc = resultado?.encaixe ?? null
   const aprov = enc ? aproveitamentoPct(valor, enc) : null
