@@ -118,7 +118,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
                   onClick={() => setSelecionado(i.id)} onDoubleClick={() => onAbrir(i.id)}>
                   <td className="orcs-num">{formatarOs(i.os)}</td>
                   <td className="orcs-data">{formatarData(i.data).slice(0, 5)}<small>{rotuloDia(i.data, hoje)}</small></td>
-                  <td>
+                  <td className="orcs-cli-td">
                     <span className="orcs-cli">
                       <Avatar nome={i.clienteNome} indice={k} tamanho={30} />
                       {i.clienteNome ? <b>{i.clienteNome}</b> : <span className="fraco">sem nome</span>}
