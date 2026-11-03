@@ -23,6 +23,8 @@ export interface Orcamento {
   versao: number
   /** Valor mínimo do pedido congelado ao salvar; ausente em orçamentos antigos (usa o da config). */
   valorMinimo?: Centavos
+  /** Marca d'água "CONFIDENCIAL" no PDF do cliente (projetos nossos); ausente = sem marca. */
+  marcaDagua?: boolean
   /** Datas gravadas pelo sistema (só leitura; salvarOrcamento não as grava). */
   aprovadoEm?: string | null; entregueEm?: string | null; canceladoEm?: string | null; ultimoEnvio?: string | null
 }

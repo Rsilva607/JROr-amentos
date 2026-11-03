@@ -598,6 +598,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
                     </>
                   )}
               </div>
+              <label className="chk largo">
+                {/* desmarcado vira undefined (como no banco), para não acusar alteração à toa */}
+                <input type="checkbox" checked={o.marcaDagua === true} onChange={(e) => atualizar((p) => ({ ...p, marcaDagua: e.target.checked || undefined }))} />
+                Marca d’água “Confidencial” no PDF do cliente
+              </label>
             </div>
           </section>
         </div>

@@ -182,6 +182,13 @@ describe('OS nunca volta para trás', () => {
     expect(l).toEqual({ ...o, aprovadoEm: null, entregueEm: null, canceladoEm: null, ultimoEnvio: null, valorMinimo: repo.lerConfig().valorMinimo, id, os: l.os, versao: 1, cliente: { ...o.cliente, id: l.cliente.id } })
   })
 
+  test('marca d’água: grava, desliga e vai junto na cópia', () => {
+    const { id, versao } = repo.salvarOrcamento({ ...novo(repo), marcaDagua: true })
+    expect(repo.lerOrcamento(repo.duplicarOrcamento(id)).marcaDagua).toBe(true)
+    repo.salvarOrcamento({ ...repo.lerOrcamento(id), marcaDagua: undefined, versao })
+    expect(repo.lerOrcamento(id).marcaDagua).toBeUndefined()
+  })
+
   test('valor mínimo congelado: mudar a config depois não altera total salvo nem resumo', () => {
     repo.salvarConfig({ valorMinimo: 5000, passoArredondamento: repo.lerConfig().passoArredondamento })
     const o = novo(repo)

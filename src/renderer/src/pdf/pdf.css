@@ -46,3 +46,11 @@
 .pdf-faixa .k { background: #0b0f19 }
 .pdf-erro { padding: 12px 0; color: #0b0f19; font-family: Inter, "Segoe UI", Arial, sans-serif; font-weight: 600 }
 .pdf-carregando { padding: 24px; color: #7a8190 }
+/* marca d'água: fixed repete em todas as folhas na impressão do Chromium; fica por cima para sair em qualquer recorte */
+.pdf-marca { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10 }
+.pdf-marca-grade { position: absolute; left: -40%; top: -40%; width: 180%; height: 180%; transform: rotate(-30deg);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-content: space-around; row-gap: 45px; opacity: .12 }
+.pdf-marca-bloco { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #0b0f19; text-align: center; white-space: nowrap }
+.pdf-marca-bloco img { width: 100px; filter: grayscale(1) }
+.pdf-marca-bloco b { font-size: 18px; letter-spacing: 4px; color: #d90000 }
+.pdf-marca-bloco span { font-size: 10px; letter-spacing: 1px }

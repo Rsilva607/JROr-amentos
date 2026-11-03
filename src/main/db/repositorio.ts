@@ -595,6 +595,7 @@ export class Repositorio {
       const dados = JSON.stringify({
         valorMinimo, itens: o.itens, desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct,
         prazo: o.prazo, validadeDias: o.validadeDias, pagamento: o.pagamento, observacoes: o.observacoes, anexo: o.anexo,
+        marcaDagua: o.marcaDagua,
       })
       const total = resumir({ ...o, valorMinimo }, config).total
       const clienteJson = JSON.stringify(cliente)
@@ -657,6 +658,7 @@ export class Repositorio {
       aprovadoEm: r.aprovado_em ?? null, entregueEm: r.entregue_em ?? null,
       canceladoEm: r.cancelado_em ?? null, ultimoEnvio: r.ultimo_envio_em ?? null,
       ...(d.valorMinimo === undefined ? {} : { valorMinimo: d.valorMinimo }),
+      ...(d.marcaDagua ? { marcaDagua: true } : {}),
       itens: d.itens, desconto: d.desconto, aplicarMinimo: d.aplicarMinimo, entradaPct: d.entradaPct,
       prazo: d.prazo, validadeDias: d.validadeDias, pagamento: d.pagamento, observacoes: d.observacoes, anexo: d.anexo,
     }

@@ -25,7 +25,18 @@ export function PaginaCliente({ o, empresa: e, condicoes, resumo: r, logoSrc, er
 
   return (
     <div className="pdf-pagina">
-      {erro && <div className="pdf-erro" role="alert">{erro}</div>}
+      {o.marcaDagua && (
+        <div className="pdf-marca" aria-hidden="true">
+          <div className="pdf-marca-grade">
+            {Array.from({ length: 60 }, (_, k) => (
+              <div key={k} className="pdf-marca-bloco">
+                <img src={logoSrc} alt="" /><b>CONFIDENCIAL</b><span>{c.nome} · OS {formatarOs(o.os as number)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {erro &&<div className="pdf-erro" role="alert">{erro}</div>}
       <header className="pdf-hd">
         <img src={logoSrc} alt="JR Comunicação Visual" onLoad={onLogo} onError={onLogoErro} />
         <div className="pdf-emp">
