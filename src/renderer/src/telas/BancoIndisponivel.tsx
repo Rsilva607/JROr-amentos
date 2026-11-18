@@ -28,7 +28,7 @@ export default function BancoIndisponivel({ caminho, mensagem }: { caminho: stri
         </div>
         <div className="banco-acoes">
           <button type="button" className="btn prim" disabled={ocupado} onClick={() => void executar(() => window.sistema.tentarDeNovo())}>Tentar de novo</button>
-          <button type="button" className="btn" disabled={ocupado} onClick={() => void executar(() => window.sistema.escolherBanco())}>Escolher outro arquivo…</button>
+          <button type="button" className="btn" disabled={ocupado} onClick={() => void executar(() => window.sistema.escolherBanco())}>Escolher outro arquivo</button>
         </div>
       </section>
     </main>

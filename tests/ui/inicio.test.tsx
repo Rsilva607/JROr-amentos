@@ -72,11 +72,11 @@ const secao = (titulo: string): HTMLElement => screen.getByText(titulo, { select
 const ordem = (s: HTMLElement): (string | undefined)[] => within(s).getAllByRole('listitem').map(numeroOs)
 
 describe('Início', () => {
-  test('saudação com atendente lembrado e os 4 números', async () => {
+  test('título Início (sem saudação) e os 4 números', async () => {
     localStorage.setItem('jr.atendente', 'Josevaldo')
     instalar(lista)
     await montar()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Josevaldo$/)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Início')
     const kpi = (r: string): HTMLElement => screen.getByText(r, { selector: '.lbl' }).closest('.cartao-num') as HTMLElement
     expect(within(kpi('Aguardando resposta')).getByText('4')).toBeTruthy()
     expect(within(kpi('Aguardando resposta')).getByText(/R\$ 2\.965,00/)).toBeTruthy()
@@ -91,7 +91,7 @@ describe('Início', () => {
     expect(secao('Para chamar hoje').querySelector('.ini-total')?.textContent).toBe('R$ 2.865,00 parados')
     expect(within(linha(976)).getByText('há 2 dias')).toBeTruthy()
     expect(within(linha(973)).getByText('há 5 dias')).toBeTruthy()
-    expect(within(linha(962)).getByText('Nº 962')).toBeTruthy()
+    expect(within(linha(962)).getByText('962')).toBeTruthy()
   })
 
   test('parados: mais parados primeiro; pílula rosa passado o dobro, amarela antes', async () => {

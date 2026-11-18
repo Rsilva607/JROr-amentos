@@ -6,15 +6,9 @@ import {
 } from '@shared/orcamento'
 import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
 import { diasEntre, haQuanto } from '@shared/visual'
-import { atendenteLembrado } from '../atendente'
 import { useAviso } from '../aviso'
-import { Avatar, CartaoNumero } from '../componentes/Visual'
+import { CartaoNumero } from '../componentes/Visual'
 import { Dialogo } from '../ui'
-
-function saudacao(): string {
-  const h = new Date().getHours()
-  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
-}
 
 const dm = (iso: string): string => formatarData(dataLocal(iso)).slice(0, 5)
 
@@ -68,7 +62,6 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
     } finally { ocupado.current = false }
   }
 
-  const atendente = atendenteLembrado()
   const agora = new Date()
   const data = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const mes = agora.toLocaleDateString('pt-BR', { month: 'long' })
@@ -77,7 +70,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   return (
     <>
       <div className="topo">
-        <h1>{atendente ? `${saudacao()}, ${atendente}` : saudacao()}</h1>
+        <h1>Início</h1>
         <span className="ini-data">{data.charAt(0).toUpperCase() + data.slice(1)}</span>
         <div className="acoes"><button type="button" className="btn prim" onClick={onNovo}><Plus /> Novo orçamento <span className="kbd">Ctrl+N</span></button></div>
       </div>
@@ -101,21 +94,21 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
       <div className="ini-linha">
         <section className="cartao ini-cartao">
           <div className="ini-cab">
-            <div><h3>Para chamar hoje</h3><span className="dica">{cfg ? `orçamentos sem resposta há mais de ${cfg.diasParado} dias · os mais antigos primeiro` : ''}</span></div>
+            <div><h3>Para chamar hoje</h3></div>
             {numeros && numeros.valorParados > 0 && <span className="ini-total"><b>{formatarReais(numeros.valorParados)}</b> parados</span>}
           </div>
           {carregado && parados.length === 0
             ? <div className="vazio">Nenhum orçamento parado</div>
             : (
               <ul className="ini-lista">
-                {parados.map((o, i) => {
+                {parados.map((o) => {
                   const dias = diasParado(o, hoje) ?? 0
                   return (
                     <li key={o.id} onClick={() => onAbrir(o.id)}>
-                      <Avatar nome={o.clienteNome} indice={i} />
+                      <span className="ini-os">{formatarOs(o.os)}</span>
                       <span className="quem">
                         <b>{o.clienteNome || 'sem nome'}</b>
-                        <small><span className="ini-num">Nº {formatarOs(o.os)}</span>{o.resumoItens} · {o.ultimoEnvio ? `enviado ${dm(o.ultimoEnvio)}` : `criado ${dm(o.data)}`}</small>
+                        <small>{o.resumoItens} · {o.ultimoEnvio ? `enviado ${dm(o.ultimoEnvio)}` : `criado ${dm(o.data)}`}</small>
                       </span>
                       <span className={`ini-dias${cfg && dias > cfg.diasParado * 2 ? ' forte' : ''}`}><Clock aria-hidden="true" />{dias} {dias === 1 ? 'dia' : 'dias'}</span>
                       <span className="v">{formatarReais(o.total)}</span>
@@ -127,7 +120,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             )}
         </section>
         <section className="cartao ini-cartao">
-          <div className="ini-cab"><div><h3>Em produção</h3><span className="dica">do mais antigo para o mais novo</span></div></div>
+          <div className="ini-cab"><div><h3>Em produção</h3></div></div>
           {carregado && producao.length === 0
             ? <div className="vazio">Nada em produção</div>
             : (

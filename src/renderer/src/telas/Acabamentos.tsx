@@ -66,7 +66,7 @@ export default function Acabamentos(): React.JSX.Element {
       </TopoCadastro>
       <section className="cartao">
         <div className="barra cad-barra">
-          <BuscaCadastro placeholder="Buscar acabamento…" rotulo="Buscar acabamento" valor={busca} onChange={setBusca} />
+          <BuscaCadastro placeholder="Buscar acabamento" rotulo="Buscar acabamento" valor={busca} onChange={setBusca} />
           <FiltroChips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar por cobrança" />
           <div className="cad-dir"><ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} /></div>
         </div>

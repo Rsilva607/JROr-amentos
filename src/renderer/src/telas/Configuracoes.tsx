@@ -370,7 +370,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
                     <img src={logo ?? logoPadrao} alt="Logo da empresa" />
                     <div>
                       <div className="logo-acoes">
-                        <button type="button" className="btn mini" onClick={() => arquivo.current?.click()}>Trocar logo…</button>
+                        <button type="button" className="btn mini" onClick={() => arquivo.current?.click()}>Trocar logo</button>
                         {logo !== null && <button type="button" className="btn mini" onClick={() => void voltarLogoPadrao()}>Usar o logo padrão</button>}
                       </div>
                       <div className="sub">PNG ou JPG · fica guardado no banco</div>
@@ -506,8 +506,8 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
                 </div>
                 <input type="text" className="conf-caminho" readOnly aria-label="Arquivo usado por este computador" value={info.caminho} />
                 <div className="linha-acoes conf-acoes">
-                  <button type="button" className="btn" onClick={() => setConfirmar('trocar')}><FolderOpen aria-hidden /> Escolher arquivo existente…</button>
-                  <button type="button" className="btn" onClick={() => setConfirmar('criar')}><Plus aria-hidden /> Criar banco novo numa pasta…</button>
+                  <button type="button" className="btn" onClick={() => setConfirmar('trocar')}><FolderOpen aria-hidden /> Escolher arquivo existente</button>
+                  <button type="button" className="btn" onClick={() => setConfirmar('criar')}><Plus aria-hidden /> Criar banco novo numa pasta</button>
                 </div>
               </section>
               <section className="cartao">
@@ -531,12 +531,12 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
                 <div className="linha-acoes">
                   <button type="button" className="btn prim" onClick={() => void backupAgora()}>Fazer backup agora</button>
                   <button type="button" className="btn" onClick={() => void abrirPasta()}>Abrir pasta de backup</button>
-                  <button type="button" className="btn" onClick={() => void escolherPasta()}>Escolher pasta…</button>
+                  <button type="button" className="btn" onClick={() => void escolherPasta()}>Escolher pasta</button>
                 </div>
                 <div className="conf-perigo">
                   <RotateCcw aria-hidden />
                   <div><b>Restaurar um backup</b><small>substitui os dados atuais · feche o sistema nos outros computadores antes</small></div>
-                  <button type="button" className="btn perigo" aria-label="Restaurar um backup…" onClick={() => setConfirmar('restaurar')}>Restaurar…</button>
+                  <button type="button" className="btn perigo" aria-label="Restaurar um backup" onClick={() => setConfirmar('restaurar')}>Restaurar</button>
                 </div>
               </section>
             </>
