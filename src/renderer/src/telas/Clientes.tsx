@@ -227,7 +227,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
               )}
             </section>
             <section className="cartao">
-              <div className="cab2 cli-cab"><div><h3>Histórico</h3><span className="dica">do mais novo para o mais antigo · clique para abrir</span></div></div>
+              <div className="cab2 cli-cab"><div><h3>Histórico</h3></div></div>
               {itens && itens.length > 0 && (
                 <ul className="cli-hist">
                   {itens.map((o) => {
@@ -238,7 +238,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
                         <span className={`cli-ponto${CLASSE_ST[o.status]}`} aria-hidden />
                         <span className="cli-data"><b>{data.slice(0, 5)}</b>{data.slice(6)}</span>
                         <button type="button" className="cli-cartao" onClick={() => onAbrir(o.id)}>
-                          <span className="cli-nn">Nº {formatarOs(o.os)}</span>
+                          <span className="cli-nn os-tag">{formatarOs(o.os)}</span>
                           <span className="cli-itens">{o.resumoItens}</span>
                         </button>
                         <span className={`cli-tot${canc ? ' cli-riscado' : ''}`}>{formatarReais(o.total)}</span>

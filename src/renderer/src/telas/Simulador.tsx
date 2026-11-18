@@ -112,7 +112,7 @@ export default function Simulador(): React.JSX.Element {
           <div className="barra sim-barra">
             <div className="busca-grande">
               <Search aria-hidden />
-              <input type="search" placeholder="Buscar produto…" aria-label="Buscar produto" autoFocus value={busca}
+              <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" autoFocus value={busca}
                 onChange={(e) => setBusca(e.target.value)} onKeyDown={tecla} />
             </div>
             <div className="filtros sim-filtros">
@@ -151,7 +151,7 @@ export default function Simulador(): React.JSX.Element {
         </section>
 
         {!produto || !valor
-          ? <div className="cartao vazio sim-vazio">Escolha um produto na lista para simular o preço.</div>
+          ? <div className="cartao vazio sim-vazio">Escolha um produto na lista para simular o preço</div>
           : (
             <>
               <section className="cartao sim-form" aria-label="Item">

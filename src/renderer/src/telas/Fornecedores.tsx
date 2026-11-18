@@ -39,7 +39,7 @@ export default function Fornecedores(): React.JSX.Element {
       </TopoCadastro>
       <section className="cartao">
         <div className="barra cad-barra">
-          <BuscaCadastro placeholder="Buscar fornecedor…" rotulo="Buscar fornecedor" valor={busca} onChange={setBusca} />
+          <BuscaCadastro placeholder="Buscar fornecedor" rotulo="Buscar fornecedor" valor={busca} onChange={setBusca} />
           <div className="cad-dir"><ChaveInativos ligado={mostrarInativos} onChange={setMostrarInativos} /></div>
         </div>
         <div className="cad-cards">

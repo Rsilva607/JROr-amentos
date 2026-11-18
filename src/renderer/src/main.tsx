@@ -30,6 +30,8 @@ async function iniciar(): Promise<void> {
     import('./estilo/tokens.css'), import('./estilo/base.css'), import('./estilo/banco.css'), import('./estilo/simulador.css'),
     import('./estilo/adicionar.css'), import('./estilo/orcamento.css'), import('./estilo/inicio.css'), import('./estilo/clientes.css'), import('./estilo/config.css'), import('./estilo/relatorios.css'), import('./estilo/visual.css'), import('./estilo/cadastros.css'),
   ])
+  // Por último, depois de todos os outros: o visual "suave" vem por cima. (Se carregar antes, os estilos das telas o cobrem.)
+  await import('./estilo/suave.css')
   if (indisponivel || !estado.ok) {
     const [{ default: BancoIndisponivel }, { AvisoProvider }] = await Promise.all([import('./telas/BancoIndisponivel'), import('./aviso')])
     const caminho = indisponivel?.caminho ?? ''

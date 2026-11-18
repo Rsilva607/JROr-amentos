@@ -55,7 +55,7 @@ export default function Produtos(): React.JSX.Element {
       </TopoCadastro>
       <section className="cartao">
         <div className="barra cad-barra">
-          <BuscaCadastro placeholder="Buscar produto…" rotulo="Buscar produto" valor={busca} onChange={setBusca} />
+          <BuscaCadastro placeholder="Buscar produto" rotulo="Buscar produto" valor={busca} onChange={setBusca} />
           <FiltroChips opcoes={[{ id: '', rotulo: 'Todos' }, ...categorias.map((c) => ({ id: c, rotulo: c }))]} valor={categoria} onChange={setCategoria} rotulo="Filtrar por categoria" />
           <div className="cad-dir">
             {(estimados > 0 || soEstimados) && (

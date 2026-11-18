@@ -1,0 +1,188 @@
+/* Visual "suave" aprovado pelo dono em 18/11/2026 (protótipos v3 + v4 em .superpowers/prototipo/macio).
+   Carregado por último, por cima dos outros estilos. A prévia do PDF do cliente (.conf-a4) fica de fora: o PDF não muda. */
+
+/* ----- cantos, sombras, espaço e campos macios ----- */
+:root {
+  --sombra-repouso: 0 1px 3px rgba(11, 15, 25, .06), 0 10px 28px -8px rgba(11, 15, 25, .14);
+  --bandeja-macia: #f1f3f6;
+  --sombra-botao: 0 1px 2px rgba(11, 15, 25, .06);
+  --sombra-erguida: 0 2px 6px rgba(11, 15, 25, .08), 0 16px 36px -10px rgba(11, 15, 25, .20);
+  --fio-macio: rgba(11, 15, 25, .05);
+}
+body { background: var(--bandeja-macia, var(--sup2)); }
+.lateral { border-right-color: var(--fio-macio); }
+:root[data-tema="escuro"] {
+  --sombra-repouso: 0 1px 2px rgba(0, 0, 0, .30), 0 6px 18px -4px rgba(0, 0, 0, .35);
+  --sombra-botao: 0 1px 2px rgba(0, 0, 0, .35);
+  --sombra-erguida: 0 2px 4px rgba(0, 0, 0, .35), 0 12px 28px -6px rgba(0, 0, 0, .45);
+  --fio-macio: rgba(255, 255, 255, .06);
+  --bandeja-macia: #0f1218;
+}
+
+/* superfícies principais: cantos maiores, fio mais leve, sombra de repouso */
+.cartao, .cad-card, .cli-cartao, .sim-form, .sim-lista, .detalhe-custo, .caixa-preco, .encaixe, .fi-acab {
+  border-radius: 18px; border-color: var(--fio-macio); box-shadow: var(--sombra-repouso);
+}
+.cartao-num { border-radius: 18px; border-color: var(--fio-macio); box-shadow: var(--sombra-repouso); }
+.cartao-num::before { height: 3px; left: 16px; right: 16px; border-radius: 0 0 3px 3px; }
+.cartao-num .ico { border-radius: 10px; }
+.cad-card:hover, .cli-cartao:hover { box-shadow: var(--sombra-erguida); }
+.cad-card, .cli-cartao { transition: box-shadow .18s cubic-bezier(.2, .8, .2, 1); }
+
+/* caixas internas: só cantos mais macios, sem sombra (nada de cartão sobre cartão) */
+.secao, .previa, .previa .precobox, .adc-det .precobox, .cli-kpi, .cli-contato, .conf-linhas, .conf-backup > div, .conf-alt,
+.anexo:has(.nome-anexo), .resumo .pag > div, .orc-lucro, .orcs-itens, .orcs-totalbox, .rel-mes, .rel-frase, .rel-pessoa,
+.sim-unidades > div, .sim-mo, .sugestao, .comps > li, .grafico, .conf-perigo, .rel-erro, .vencido { border-radius: 12px; }
+.resumo .total, .sim-total { border-radius: 14px; }
+.ic-cel { border-radius: 10px; }
+
+/* botões */
+.btn { border-radius: 10px; border-color: var(--fio-macio); box-shadow: var(--sombra-botao); transition: background-color .15s, box-shadow .15s, transform .15s; }
+.btn:not(:disabled):hover { box-shadow: var(--sombra-erguida); }
+.btn:not(:disabled):active { transform: translateY(1px); box-shadow: none; }
+.btn.prim:not(:disabled):hover { background: color-mix(in srgb, var(--texto) 88%, var(--bg)); }
+.btn.peq { border-radius: 8px; }
+.seg { border-radius: 10px; }
+.icones button { border-radius: 10px; }
+
+/* campos: cantos maiores e foco com halo ciano suave */
+input[type=text], input[type=search], select, textarea { border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none; border-color: var(--c); box-shadow: 0 0 0 3px var(--c-suave);
+}
+.busca-grande input { border-radius: 12px !important; }
+
+/* navegação */
+.nav button { border-radius: 10px; transition: background-color .15s; }
+.nav button.ativo { box-shadow: var(--sombra-botao); }
+
+/* etiquetas e janelas */
+.tag { border-radius: 6px; }
+.modal { border-radius: 20px; box-shadow: 0 2px 6px rgba(0, 0, 0, .08), 0 30px 80px -10px rgba(0, 0, 0, .30); }
+.sugestoes { border-radius: 12px; box-shadow: var(--sombra-erguida); }
+.faixa-aviso { border-radius: 12px; }
+
+/* ----- respiro, listas sem divisórias, campos preenchidos ----- */
+/* A prévia do PDF do cliente (.conf-a4) fica de fora de todas as regras abaixo. */
+
+/* 1. mais espaço para respirar */
+.conteudo { padding: 28px 36px 36px; gap: 22px; }
+.kpis { gap: 16px; }
+.duas, .ini-linha { gap: 20px; }
+.cartao-num { padding: 18px 20px 16px; gap: 8px; }
+.cab2, .ini-cab { padding: 18px 20px 10px; }
+.cartao > .cab { padding: 18px 20px 0; }
+.barra, .orcs-barra { padding: 14px 20px; border-bottom-color: var(--fio-macio); }
+.ini-lista { padding: 0 10px 10px; }
+.ini-lista li { padding: 12px 10px; }
+table:not(.conf-a4 table) td { padding: 13px 14px; }
+table:not(.conf-a4 table) th { padding: 12px 14px; border-bottom-color: var(--fio-macio); }
+
+/* 2. listas sem linhas divisórias: a linha ganha fundo arredondado */
+table:not(.conf-a4 table) { border-collapse: separate; border-spacing: 0; }
+table:not(.conf-a4 table) td { border-bottom: 0; }
+.ini-lista li + li { border-top: 0; }
+.rel-rank li, .conf-linhas li { border-bottom: 0; border-radius: 10px; }
+table:not(.conf-a4 table) tbody tr td:first-child { border-radius: 12px 0 0 12px; }
+table:not(.conf-a4 table) tbody tr td:last-child { border-radius: 0 12px 12px 0; }
+tbody tr.clic td, .ini-lista li { transition: background-color .15s ease-out; }
+tbody tr.clic:hover td, .ini-lista li:hover, .rel-rank li:hover { background: var(--sup); }
+
+/* 3. campos preenchidos: cinza claro sem borda, branco ao clicar */
+input[type=text], input[type=search], select, textarea {
+  background: var(--sup); border-color: transparent;
+}
+input[type=text]:focus, input[type=search]:focus, select:focus, textarea:focus { background: var(--bg); }
+input[aria-invalid=true] { border-color: var(--m); background: var(--erro-bg); }
+.busca-grande input { background: var(--sup) !important; border-color: transparent !important; }
+.busca-grande input:focus { background: var(--bg) !important; border-color: var(--c) !important; }
+
+/* 4. etiquetas mais suaves */
+.tag { border-radius: 999px; padding: 2px 8px; }
+.st { border-color: transparent; background: var(--sup); }
+.chip { border-color: transparent; background: var(--sup); }
+.chip.on { background: var(--texto); }
+.ini-os { border-radius: 12px; }
+.ini-data { border-color: transparent; background: var(--bg); box-shadow: var(--sombra-botao); }
+
+/* 5. movimento curto (não aparece nas fotos) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes macio-surgir { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes macio-janela { from { opacity: 0; transform: scale(.97); } }
+  .cartao, .cartao-num { animation: macio-surgir .32s cubic-bezier(.2, .8, .2, 1) both; }
+  .modal { animation: macio-janela .22s cubic-bezier(.2, .8, .2, 1) both; }
+}
+
+.cliente select { background-color: var(--sup); }
+.cliente select:focus { background-color: var(--bg); }
+
+/* ----- papel morno, tinta macia, rótulos sem caixa alta, menu sem bloco preto ----- */
+:root:not([data-tema="escuro"]) {
+  --texto: #1c2230; --texto2: #525a69; --texto3: #6b7280;   /* contraste: 15,9 / 6,9 / 4,8 : 1 no branco */
+  --sup: #f1f1ee; --sup2: #f7f7f5; --borda: #e7e6e2;
+  --bandeja-macia: #f4f3ef;                                 /* fundo cor de papel, cartões brancos por cima */
+  --fio-macio: rgba(28, 34, 48, .06);
+  --sombra-repouso: 0 1px 2px rgba(28, 34, 48, .04), 0 4px 14px -2px rgba(28, 34, 48, .07);
+  --sombra-erguida: 0 2px 4px rgba(28, 34, 48, .05), 0 10px 26px -6px rgba(28, 34, 48, .13);
+  --ativo-nav: #ebeae5;
+}
+:root[data-tema="escuro"] {
+  --texto: #e3e6ec; --texto2: #a6adba; --texto3: #8a92a1;
+  --bandeja-macia: #121419; --bg: #1a1d24; --sup: #242833; --borda: #2a2f3a;
+  --ativo-nav: #262a35;
+}
+
+/* cantos um pouco menores que a v2: suave sem ficar “bolha” */
+.cartao, .cad-card, .cli-cartao, .sim-form, .sim-lista, .detalhe-custo, .caixa-preco, .encaixe, .fi-acab, .cartao-num { border-radius: 14px; border-color: transparent; }
+.modal { border-radius: 16px; }
+.modal .cabm, .modal .rodm { border-color: var(--fio-macio); }
+
+/* rótulos: fim da CAIXA ALTA espaçada — frase normal, um pouco maior */
+.lbl, th, .nav .grupo, .cli-lbl { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--texto3); }
+.nav .grupo { padding: 16px 10px 6px; }
+
+/* menu: item ativo em fundo claro, sem bloco preto */
+.lateral { background: var(--bandeja-macia); border-right-color: transparent; }
+.nav button { padding: 9px 12px; }
+.nav button.ativo { background: var(--bg); color: var(--texto); font-weight: 600; box-shadow: var(--sombra-repouso); }
+.nav button.ativo svg { color: var(--c); }
+.nav button:not(.ativo):hover { background: var(--ativo-nav); }
+
+/* botões: tinta macia, segmentos e ícones selecionados sem preto chapado */
+.btn.prim { box-shadow: 0 1px 2px rgba(28, 34, 48, .18); }
+.seg { background: var(--sup); border-color: transparent; padding: 3px; gap: 2px; }
+.seg button { background: transparent; border-radius: 8px; }
+.seg button[aria-pressed=true] { background: var(--bg); color: var(--texto); box-shadow: var(--sombra-repouso); }
+.chip.on { background: var(--texto); }
+
+/* números: um pouco menos pesados */
+.cartao-num .valor, .previa .grande, .caixa-preco .grande, .adc-det .precobox .grande { font-weight: 650; }
+
+/* movimento: 200 ms em tudo que reage ao mouse */
+.btn, .nav button, .seg button, .chip, input, select, textarea { transition: background-color .2s ease-out, box-shadow .2s ease-out, color .2s ease-out, border-color .2s ease-out; }
+
+/* ----- sem "cara de IA": menos enfeite, menos cor, OS em etiqueta amarela ----- */
+/* 2. cartões de número: sem ícone, valor ao lado vira texto discreto */
+.cartao-num .ico { display: none; }
+.cartao-num .variacao { background: none; padding: 0; font-weight: 500; font-size: 12.5px; color: var(--texto2); }
+.cartao-num .variacao.sobe { color: var(--ok); font-weight: 600; }
+/* 4. ícone repetido em toda linha / em todo título */
+.sim-lista td.sim-ic, .itens td.ic, .orc-secao-cab .ico { display: none; }
+/* 5. barrinha em cada linha */
+.cad-mo .tr { display: none; }
+/* 6. etiquetas coloridas e contagens em pílula */
+.cad-origem, .cad-origem.propria, .cad-origem.terceirizado { background: none; padding: 0; font-weight: 400; font-size: 13px; color: var(--texto2); }
+.cli-qtd { background: none; font-weight: 500; color: var(--texto3); }
+/* 7. menos cor ao mesmo tempo */
+.btn.ini-zap { background: var(--bg); color: var(--texto); border-color: var(--fio-macio); box-shadow: var(--sombra-botao); }
+.btn.ini-zap svg { color: var(--ok); }
+.ini-dias.forte { background: var(--atencao-bg); color: var(--atencao-forte); }
+.ini-total b { color: var(--texto); }
+/* 8. número da OS: mesma etiqueta amarela em todo lugar */
+.os-tag { display: inline-grid; place-items: center; min-width: 42px; height: 26px; padding: 0 8px; border-radius: 8px; background: var(--y-suave); color: var(--texto); font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ini-os { font-weight: 600; }
+.os { background: var(--y-suave); color: var(--texto); font-weight: 600; }
+.ini-lista li { grid-template-columns: 46px minmax(0, 1fr) auto auto auto; }
+.cli-nn.os-tag { display: inline-grid; margin-bottom: 4px; height: 22px; font-size: 11.5px; }
+/* 9. peso 600 no lugar de 700/800 */
+b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a4 *)), h2:not(:where(.conf-a4 *)), h3:not(:where(.conf-a4 *)), .topo h1, .cartao-num .valor, .ini-lista .v, .cli-tot, .cad-custo, .orc-qtd, .resumo .total b, .orcs-totalbox b, .sim-total b, .lista-orc td.orcs-num, .avatar { font-weight: 600; }

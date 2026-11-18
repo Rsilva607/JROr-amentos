@@ -26,11 +26,11 @@ describe('tela Materiais', () => {
     instalarApi()
     montar()
     expect(await screen.findByText('Cartão 300g')).toBeTruthy()
-    fireEvent.change(screen.getByPlaceholderText('Buscar material…'), { target: { value: 'LONA' } })
+    fireEvent.change(screen.getByPlaceholderText('Buscar material'), { target: { value: 'LONA' } })
     expect(screen.queryByText('Cartão 300g')).toBeNull()
     expect(screen.getByText('Lona brilho')).toBeTruthy()
     expect(screen.getByText('Lona fosca')).toBeTruthy()
-    fireEvent.change(screen.getByPlaceholderText('Buscar material…'), { target: { value: 'cartao' } })
+    fireEvent.change(screen.getByPlaceholderText('Buscar material'), { target: { value: 'cartao' } })
     expect(screen.getByText('Cartão 300g')).toBeTruthy()
   })
 

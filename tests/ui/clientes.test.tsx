@@ -61,7 +61,7 @@ const tabela = (): HTMLElement => screen.getByRole('table', { name: 'Clientes' }
 const clicar = (nome: string): boolean => fireEvent.click(within(tabela()).getByText(nome))
 const nomesLista = (): string[] => within(tabela()).getAllByRole('row').slice(1).map((r) => r.querySelector('td .nome')?.textContent ?? '').filter(Boolean)
 const ficha = (): HTMLElement => screen.getByTestId('ficha')
-const linhaHist = (os: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`Nº ${os}`) }).closest('li') as HTMLElement
+const linhaHist = (os: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^${os}`) }).closest('li') as HTMLElement
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 describe('Clientes', () => {
@@ -128,7 +128,7 @@ describe('Clientes', () => {
     const onAbrir = vi.fn()
     await montar(onAbrir)
     clicar('Érika Vilhalva')
-    fireEvent.click(await screen.findByRole('button', { name: /Nº 971/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^971/ }))
     expect(onAbrir).toHaveBeenLastCalledWith(10)
     const l971 = linhaHist('971')
     expect(within(l971).getByText('Aguardando')).toBeTruthy()

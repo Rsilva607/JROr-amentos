@@ -95,7 +95,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
           <div className="orcs-barra">
             <div className="busca-grande">
               <Search aria-hidden />
-              <input type="search" autoFocus placeholder="Buscar por cliente ou número da OS…" aria-label="Buscar orçamento"
+              <input type="search" autoFocus placeholder="Buscar por cliente ou número da OS" aria-label="Buscar orçamento"
                 value={busca} onChange={(e) => { setBusca(e.target.value); setSelecionado(null) }} />
             </div>
             <div className="filtros" role="group" aria-label="Filtrar por status">
@@ -116,7 +116,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
               {visiveis.map((i, k) => (
                 <tr key={i.id} className={`clic${atual?.id === i.id ? ' sel' : ''}`} aria-selected={atual?.id === i.id}
                   onClick={() => setSelecionado(i.id)} onDoubleClick={() => onAbrir(i.id)}>
-                  <td className="orcs-num">{formatarOs(i.os)}</td>
+                  <td className="orcs-num"><span className="os-tag">{formatarOs(i.os)}</span></td>
                   <td className="orcs-data">{formatarData(i.data).slice(0, 5)}<small>{rotuloDia(i.data, hoje)}</small></td>
                   <td className="orcs-cli-td">
                     <span className="orcs-cli">
@@ -138,7 +138,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
 
         {atual && (
           <aside className="cartao orcs-painel" aria-label="Orçamento selecionado">
-            <div className="orcs-cab"><span className="orcs-nro">ORÇAMENTO Nº {formatarOs(atual.os)}</span><span className={`st${CLASSE_ST[atual.status]}`}>{ROTULO_STATUS[atual.status]}</span></div>
+            <div className="orcs-cab"><span className="orcs-nro">Orçamento nº {formatarOs(atual.os)}</span><span className={`st${CLASSE_ST[atual.status]}`}>{ROTULO_STATUS[atual.status]}</span></div>
             <h3>{atual.clienteNome || 'sem nome'}</h3>
             <div className="orcs-dados">
               <span>Data</span><b>{formatarData(atual.data)}{rotuloAtual && ` (${rotuloAtual})`}</b>

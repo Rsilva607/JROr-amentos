@@ -36,17 +36,17 @@ describe('BancoIndisponivel', () => {
     await waitFor(() => expect(tentarDeNovo).toHaveBeenCalledTimes(1))
   })
 
-  test('"Escolher outro arquivo…" chama escolherBanco', async () => {
+  test('"Escolher outro arquivo" chama escolherBanco', async () => {
     const { escolherBanco } = montar()
-    fireEvent.click(screen.getByRole('button', { name: 'Escolher outro arquivo…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher outro arquivo' }))
     await waitFor(() => expect(escolherBanco).toHaveBeenCalledTimes(1))
   })
 
   test('erro do main aparece como aviso e o botão volta a funcionar', async () => {
     const { escolherBanco } = montar()
     escolherBanco.mockResolvedValueOnce({ ok: false, erro: 'O arquivo x não é um banco do JR Orçamentos.' })
-    fireEvent.click(screen.getByRole('button', { name: 'Escolher outro arquivo…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher outro arquivo' }))
     await waitFor(() => expect(screen.getByText(/não é um banco do JR/)).toBeTruthy())
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Escolher outro arquivo…' }) as HTMLButtonElement).disabled).toBe(false))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Escolher outro arquivo' }) as HTMLButtonElement).disabled).toBe(false))
   })
 })
