@@ -126,6 +126,7 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
   html { background: #fff; }
   .folha { margin: 0; box-shadow: none; width: auto; padding: 0; min-height: 281mm; } /* 297 − margens da @page */
   #folhas .folha, #folhas .folha:not(.ativa) { display: flex; margin: 0; }
+  .nomes tr.vazia { display: none; }
   .nomes tr.conferir td { background: none; }
   .nomes tr:nth-child(even).conferir td { background: #F7F9FC; }
   .nomes th[data-ord]::after { content: none !important; }
@@ -314,8 +315,13 @@ function resumo(mapa) {
 
 function recalcula(m) {
   const mc = {}, ml = {}; let total = 0;
-  [...m.linhas.rows].forEach((tr, i) => {
-    tr.cells[0].textContent = i + 1;
+  // linha vazia não sai na impressão; a numeração conta primeiro as preenchidas, para a folha sair 1, 2, 3… sem buracos
+  const rows = [...m.linhas.rows], cheias = rows.filter(tr => !linhaVazia(lerLinha(tr))).length;
+  let n = 0, nv = cheias;
+  rows.forEach(tr => {
+    const vazia = linhaVazia(lerLinha(tr));
+    tr.classList.toggle("vazia", vazia);
+    tr.cells[0].textContent = vazia ? ++nv : ++n;
     const g = c => tr.querySelector(`[data-c="${c}"]`).value.trim();
     const temAlgo = g("nome") || g("tam") || g("manga");
     const q = parseInt(g("qtd")) || (temAlgo ? 1 : 0);
@@ -378,7 +384,7 @@ function criarModelo(d) {
     raiz.querySelectorAll(`.op[data-g="${g}"]`).forEach(o => o.classList.toggle("on", !!d[g] && o.textContent.trim() === d[g]));
   (d.layout || []).forEach((c, i) => { if (i < 4) { m.layout[i] = c; mostrarImagem(m, i); } });
   (d.linhas || []).forEach(l => novaLinha(m, l));
-  while (m.linhas.rows.length < 16) novaLinha(m);
+  if (!m.linhas.rows.length) while (m.linhas.rows.length < 16) novaLinha(m); // só modelo novo ganha as linhas em branco; as excluídas não voltam
 
   folhas.appendChild(raiz);
   modelos.push(m);
