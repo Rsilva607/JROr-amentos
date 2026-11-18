@@ -17,7 +17,7 @@ export const METODOS_REPO = [
   'buscarClientes', 'salvarCliente', 'lerConfigOrcamento', 'salvarConfigOrcamento',
   'salvarOrcamento', 'lerOrcamento', 'listarOrcamentos', 'duplicarOrcamento',
   'mudarStatus', 'registrarEnvio', 'listarClientes', 'lerCliente', 'orcamentosDoCliente', 'clienteSemelhante',
-  'dadosRelatorio', 'lerLogo', 'salvarLogo',
+  'dadosRelatorio', 'lerLogo', 'salvarLogo', 'lerFicha',
 ] as const
 
 export type MetodoRepo = (typeof METODOS_REPO)[number]
@@ -28,7 +28,7 @@ export const METODOS_LEITURA: readonly MetodoRepo[] = [
   'listarEquipe', 'listarPrecos', 'historicoMaterial', 'usadoEm', 'lerConfig', 'lerEmpresa', 'lerCondicoes',
   'buscarClientes', 'lerConfigOrcamento', 'lerOrcamento', 'listarOrcamentos',
   'listarClientes', 'lerCliente', 'orcamentosDoCliente', 'clienteSemelhante',
-  'dadosRelatorio', 'lerLogo',
+  'dadosRelatorio', 'lerLogo', 'lerFicha',
 ]
 
 export type EstadoBanco =
@@ -50,6 +50,8 @@ export interface SistemaApi {
   abrirArquivo(caminho: string): Promise<Resposta<void>>
   /** Anexo (`anexos/...`) como data URL se for imagem; null se não for imagem ou sumiu. */
   lerAnexoImagem(caminho: string): Promise<Resposta<string | null>>
+  /** Abre a ficha de camisetas do orçamento no navegador padrão (sobe o servidor local na primeira vez). */
+  abrirFicha(orcamentoId: number): Promise<Resposta<void>>
   pdfPronto(): void
   /** Avisa o main se há alterações não salvas (ele pergunta antes de fechar a janela). */
   definirAlteracoes(sujo: boolean): void

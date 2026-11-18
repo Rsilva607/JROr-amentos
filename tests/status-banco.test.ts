@@ -227,7 +227,7 @@ describe('migração v4→v5 com materiais existentes', () => {
        VALUES (1, 'Vinil jateado', 'Adesivos', 'bobina', 122, NULL, 10, '[]', 1, 0)`,
     ).run()
     migrar(antigo)
-    expect(antigo.pragma('user_version', { simple: true })).toBe(5)
+    expect(antigo.pragma('user_version', { simple: true })).toBe(VERSAO_ATUAL)
     const m = new Repositorio(antigo).listarMateriais().find((x) => x.id === 1)
     expect(m).toMatchObject({ nome: 'Vinil jateado', tipo: 'bobina', larguraCm: 122, perdaPct: 10, compraCadaCm: null })
   })

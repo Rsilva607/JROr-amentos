@@ -1,5 +1,7 @@
 /* tela de orçamento e lista (porta de principal.html) */
-.orc-topo { flex: none; }
+.orc-topo { flex: none; flex-wrap: wrap; row-gap: 10px; }
+.orc-topo h1, .orc-topo .btn, .orc-topo .acoes .dica { white-space: nowrap; }
+.orc-topo .acoes { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
 .os { font-size: 12px; color: var(--texto2); background: var(--sup); border-radius: 999px; padding: 4px 10px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .acoes .estado { align-self: center; font-size: 12px; color: var(--texto3); margin-right: 6px; }
 .acoes .estado.sujo { color: var(--aviso-texto); font-weight: 600; }

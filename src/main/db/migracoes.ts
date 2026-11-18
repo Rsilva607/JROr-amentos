@@ -141,6 +141,14 @@ const MIGRACOES: string[] = [
   `
   ALTER TABLE material ADD COLUMN compra_cada_cm REAL;
   `,
+  // v6: ficha de camisetas (tabela própria: gravar pelo navegador não mexe na versão do orçamento)
+  `
+  CREATE TABLE ficha (
+    orcamento_id INTEGER PRIMARY KEY REFERENCES orcamento(id) ON DELETE CASCADE,
+    dados_json TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+  );
+  `,
 ]
 /** Aplica a migração v (→ v+1) sob lock de escrita; se outro processo já avançou o banco, não faz nada. */
 export function aplicarMigracao(db: Database.Database, v: number): void {

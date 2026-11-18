@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { dirname, join } from 'path'
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import type Database from 'better-sqlite3'
 import { abrirParaUso } from './abertura'
 import { verificarAcesso } from './alcance'
@@ -10,8 +10,16 @@ import { registrarIpc, registrarIpcIndisponivel } from './ipc'
 import { lerConfigLocal, pastaBackupPadrao } from './local'
 import { registrarBanco, registrarSistema } from './sistema'
 import { gerarPdf } from './pdf'
+import { iniciarServidorFicha } from './ficha-servidor'
+import type { ServidorFicha } from './ficha-servidor'
+import paginaFicha from './ficha/ficha.html?raw'
+import lerWhatsJs from './ficha/ler-whats.js?raw'
+import fonteRubik from './ficha/Rubik.ttf?asset'
+import logoFicha from '../renderer/src/assets/logo-jr-escuro.png?asset'
 
 let db: Database.Database | null = null
+/** Servidor da ficha de camisetas: sobe no primeiro clique em "Ficha de camisetas" e fecha com o programa. */
+let servidorFicha: Promise<ServidorFicha> | null = null
 let temporizador: NodeJS.Timeout | null = null
 
 let janela: BrowserWindow | null = null
@@ -133,7 +141,18 @@ function iniciar(): void {
           return r2.canceled || r2.filePaths.length === 0 ? null : r2.filePaths[0]
         },
         abrirUrl: (url) => shell.openExternal(url),
-        abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) }
+        abrirCaminho: async (c) => { const erro = await shell.openPath(c); if (erro) throw new Error(erro) },
+        servidorFicha: () => {
+          servidorFicha ??= iniciarServidorFicha({
+            repo, pastaBanco: dirname(r.estado.caminho), pagina: paginaFicha,
+            estaticos: {
+              'ler-whats.js': { tipo: 'text/javascript; charset=utf-8', conteudo: lerWhatsJs },
+              'Rubik.ttf': { tipo: 'font/ttf', conteudo: readFileSync(fonteRubik) },
+              'logo-jr.png': { tipo: 'image/png', conteudo: readFileSync(logoFicha) },
+            },
+          }).catch((e) => { servidorFicha = null; throw e })
+          return servidorFicha
+        },
       }, handle)
       agendarBackupAutomatico(db)
       if (lerConfigLocal(userData).revisarBackup) avisarRenderer('A configuração deste computador foi refeita. Confira a pasta de backup e o backup automático em Configurações.')
@@ -183,6 +202,7 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   if (temporizador) clearInterval(temporizador)
+  void servidorFicha?.then((s) => s.fechar()).catch(() => { /* não subiu: nada a fechar */ })
   db?.close()
   db = null
 })

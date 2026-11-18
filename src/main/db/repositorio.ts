@@ -8,6 +8,7 @@ import { noPeriodo } from '@shared/relatorios'
 import type { DadosRelatorio, Periodo } from '@shared/relatorios'
 import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
+import type { FichaCamisetas } from '@shared/ficha'
 
 export interface Categoria extends SeedCategoria { id: number; ativo: boolean }
 export interface Fornecedor extends SeedFornecedor { ativo: boolean }
@@ -704,6 +705,23 @@ export class Repositorio {
          WHERE pr.padrao = 1 ORDER BY pr.id`).all() as { material_id: number; nome: string }[]) fornecedorDoMaterial[r.material_id] = r.nome
       return { periodo: p, aprovados, orcados, fornecedorDoMaterial, config: this.lerConfig() }
     }).deferred()
+  }
+
+  // ---------- ficha de camisetas ----------
+
+  /** Ficha do orçamento; null se ainda não houver. */
+  lerFicha(orcamentoId: number): FichaCamisetas | null {
+    const r = this.db.prepare('SELECT dados_json FROM ficha WHERE orcamento_id = ?').get(orcamentoId) as Linha | undefined
+    return r ? JSON.parse(r.dados_json) as FichaCamisetas : null
+  }
+
+  salvarFicha(orcamentoId: number, ficha: FichaCamisetas): void {
+    this.escrever(() => {
+      this.db.prepare(
+        `INSERT INTO ficha (orcamento_id, dados_json, atualizado_em) VALUES (?, ?, ?)
+         ON CONFLICT(orcamento_id) DO UPDATE SET dados_json = excluded.dados_json, atualizado_em = excluded.atualizado_em`,
+      ).run(orcamentoId, JSON.stringify(ficha), new Date().toISOString())
+    })()
   }
 
   duplicarOrcamento(id: number): number {

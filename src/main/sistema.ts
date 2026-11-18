@@ -21,16 +21,18 @@ export interface DepsSistema {
   escolherArquivo(): Promise<string | null>
   abrirUrl(url: string): Promise<void>
   abrirCaminho(caminho: string): Promise<void>
+  /** Sobe o servidor da ficha de camisetas (só na primeira chamada) e devolve onde ele escuta. */
+  servidorFicha(): Promise<{ porta: number; token: string }>
 }
 
 const dois = (n: number): string => String(n).padStart(2, '0')
 
 /** Anexos que entram nos PDFs (PDF, Corel etc. ficam só como anexo). */
-const TIPOS_IMAGEM: Record<string, string> = {
+export const TIPOS_IMAGEM: Record<string, string> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
 }
 
-function carimbo(d: Date): string {
+export function carimbo(d: Date): string {
   return `${d.getFullYear()}${dois(d.getMonth() + 1)}${dois(d.getDate())}-${dois(d.getHours())}${dois(d.getMinutes())}${dois(d.getSeconds())}`
 }
 
@@ -38,7 +40,7 @@ function carimbo(d: Date): string {
 const rede = (c: string): boolean => /^[\\/]{2}/.test(c)
 
 /** Dentro da pasta do banco (sem sair com `..`)? */
-function dentro(base: string, alvo: string): boolean {
+export function dentro(base: string, alvo: string): boolean {
   const r = relative(base, alvo)
   return r !== '' && !r.startsWith('..') && !isAbsolute(r)
 }
@@ -145,6 +147,14 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       const tipo = TIPOS_IMAGEM[extname(alvo).toLowerCase()]
       if (!tipo || !existsSync(alvo)) return null
       return `data:${tipo};base64,${readFileSync(alvo).toString('base64')}`
+    }))
+
+  handle('sistema:abrirFicha', (orcamentoId: unknown) =>
+    tentar(async () => {
+      if (typeof orcamentoId !== 'number' || !Number.isInteger(orcamentoId)) throw new Error('Orçamento inválido')
+      deps.repo.lerOrcamento(orcamentoId) // lança "Orçamento não encontrado"
+      const { porta, token } = await deps.servidorFicha()
+      await deps.abrirUrl(`http://127.0.0.1:${porta}/ficha/${orcamentoId}?t=${token}`)
     }))
 
   handle('sistema:abrirArquivo', (caminho: unknown) =>

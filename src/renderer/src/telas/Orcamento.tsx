@@ -1,7 +1,9 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  AlertTriangle, CalendarDays, Check, Eye, EyeOff, FileText, List, MessageCircle, Paperclip, Pencil, Plus, Tag, Trash2, User,
+  AlertTriangle, CalendarDays, Check, Eye, EyeOff, FileText, List, MessageCircle, Paperclip, Pencil, Plus, Shirt, Tag, Trash2, User,
 } from 'lucide-react'
+import { temCamiseta, totalPecas } from '@shared/ficha'
+import type { FichaCamisetas } from '@shared/ficha'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { entradaPadrao } from '@shared/motor/orcamento'
@@ -78,6 +80,13 @@ function DescricaoEditavel({ valor, onChange }: { valor: string; onChange: (v: s
 const ETAPAS: { status: StatusOrcamento; rotulo: string }[] = [
   { status: 'aguardando', rotulo: 'Aguardando' }, { status: 'producao', rotulo: 'Em produção' }, { status: 'entregue', rotulo: 'Entregue' },
 ]
+
+/** Ex.: "Ficha: 30 peças (2 modelos)". */
+function textoFicha(f: FichaCamisetas): string {
+  const n = totalPecas(f)
+  const modelos = f.modelos.length > 1 ? ` (${f.modelos.length} modelos)` : ''
+  return `Ficha: ${n} ${n === 1 ? 'peça' : 'peças'}${modelos}`
+}
 
 interface Props { id: number | null; onSujo?: (sujo: boolean) => void; /** Aberto por Duplicar de um orçamento vencido. */ copiaVencida?: boolean; /** Orçamento novo já com este cliente (vindo da ficha do cliente). */ clienteInicial?: Cliente }
 
@@ -174,6 +183,32 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
 
   const resumo = useMemo(() => (o && config ? resumir(o, config) : null), [o, config])
   const anexo = useAnexo(o?.anexo)
+
+  // ---------- ficha de camisetas (preenchida no navegador) ----------
+  const [ficha, setFicha] = useState<FichaCamisetas | null>(null)
+  const idSalvo = o?.id ?? null
+  useEffect(() => {
+    if (idSalvo === null) { setFicha(null); return }
+    let vivo = true
+    const ler = async (): Promise<void> => {
+      try {
+        const r = await window.api.lerFicha(idSalvo)
+        if (vivo && r.ok) setFicha(r.valor)
+      } catch { /* é só um indicativo: sem a contagem */ }
+    }
+    void ler()
+    window.addEventListener('focus', ler) // ao voltar do navegador, a contagem já vem atualizada
+    return () => { vivo = false; window.removeEventListener('focus', ler) }
+  }, [idSalvo])
+
+  async function abrirFicha(): Promise<void> {
+    const atual = oRef.current
+    if (!atual || atual.id === null) return
+    if (!(await salvarSeNecessario(atual))) return
+    const id = oRef.current?.id
+    if (id === null || id === undefined) return
+    await chamar(window.sistema.abrirFicha(id))
+  }
 
   // ---------- cliente ----------
   useEffect(() => {
@@ -397,6 +432,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
           )}
           <button type="button" className="btn" onClick={() => void gerarPdf()}><FileText /> PDF do cliente</button>
           {o.id !== null && <button type="button" className="btn" onClick={() => void gerarPdfInterno()}><FileText /> PDF interno</button>}
+          {ficha !== null && <span className="dica">{textoFicha(ficha)}</span>}
+          {(ficha !== null || temCamiseta(o.itens)) && (
+            <button type="button" className="btn" disabled={o.id === null} title={o.id === null ? 'Salve o orçamento primeiro' : 'Abre a ficha no navegador'}
+              onClick={() => void abrirFicha()}><Shirt /> Ficha de camisetas</button>
+          )}
           <button type="button" className="btn zap orc-zap" onClick={() => void enviarWhatsapp()}><MessageCircle /> WhatsApp</button>
           <button type="button" className="btn prim" onClick={() => void salvar()}><Check /> Salvar <span className="kbd">Ctrl+S</span></button>
         </div>

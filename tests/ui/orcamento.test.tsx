@@ -275,6 +275,30 @@ describe('tela de orçamento', () => {
     expect((window.api.registrarEnvio as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(0)
   })
 
+  test('Ficha de camisetas: só aparece com item de camiseta; mostra peças e modelos e abre a ficha', async () => {
+    instalarApi()
+    await montar(null)
+    expect(screen.queryByRole('button', { name: /Ficha de camisetas/ })).toBeNull()
+    cleanup()
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await screen.findByText('Nº 981')
+    expect(screen.queryByRole('button', { name: /Ficha de camisetas/ })).toBeNull()
+    cleanup()
+    instalarApi([salvo([cavalete(), avulso('Camiseta dry fit gola polo', 3000)])])
+    const linha = { nome: 'Ana', modelo: '', tam: 'P', manga: 'Curta', qtd: 2, obs: '' }
+    const modelo = { layout: [null, null, null, null], linhas: [linha] }
+    const api = window.api as unknown as Record<string, unknown>
+    api.lerFicha = vi.fn(async () => ({ ok: true, valor: { modelos: [modelo, { ...modelo, linhas: [{ ...linha, qtd: null }] }] } }))
+    const abrirFicha = vi.fn(async () => ({ ok: true, valor: undefined }))
+    ;(window.sistema as unknown as Record<string, unknown>).abrirFicha = abrirFicha
+    await montar(1)
+    expect(await screen.findByText('Ficha: 3 peças (2 modelos)')).toBeTruthy()
+    fireEvent.click(botao(/Ficha de camisetas/))
+    await waitFor(() => expect(abrirFicha).toHaveBeenCalledWith(1))
+    expect(salvar).not.toHaveBeenCalled()
+  })
+
   test('WhatsApp sem DDD avisa; com telefone chama abrirWhatsapp com wa.me', async () => {
     instalarApi([salvo([cavalete()], { cliente: { ...cli, nome: 'Erika Vilhalva' } })])
     await montar(1)
