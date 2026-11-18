@@ -7,7 +7,7 @@
 <style>
 @font-face { font-family: "Rubik"; src: url("Rubik.ttf?t={{t}}") format("truetype"); font-weight: 300 900; }
 :root { --ciano: #05ACE6; --magenta: #FF0A8C; --amarelo: #FFE900; --grafite: #0B0F19; --linha: #C9CFDB; --suave: #5B6475; --fundo: #F3F5F9; }
-@page { size: A4; margin: 0; }
+@page { size: A4; margin: 8mm 10mm 7mm; } /* margem em todas as páginas impressas, não só na primeira */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: #D8DCE4; }
 body { font-family: "Rubik", sans-serif; color: var(--grafite); font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -68,6 +68,11 @@ body { font-family: "Rubik", sans-serif; color: var(--grafite); font-size: 10pt;
 .nomes .cen, .nomes .cen input { text-align: center; text-align-last: center; }
 .nomes .x { width: 6mm; padding: 0; text-align: center; }
 .nomes .x button { border: 0; background: none; color: var(--suave); font-size: 11pt; cursor: pointer; }
+.nomes tr.conferir td { background: #FFF3A6; } /* palpite da leitura do WhatsApp: some ao mexer na linha e não sai na impressão */
+.nomes th[data-ord] { cursor: pointer; user-select: none; }
+.nomes th[data-ord]::after { content: " ↕"; opacity: .45; }
+.nomes th[data-ord][data-dir="asc"]::after { content: " ▲"; opacity: 1; }
+.nomes th[data-ord][data-dir="desc"]::after { content: " ▼"; opacity: 1; }
 .mais { margin-top: 1.5mm; border: .3mm dashed var(--linha); background: none; border-radius: 1.5mm; padding: 1.2mm 3mm; font: inherit; font-size: 8.5pt; color: var(--suave); cursor: pointer; }
 
 /* Totais */
@@ -79,8 +84,9 @@ body { font-family: "Rubik", sans-serif; color: var(--grafite); font-size: 10pt;
 .tot.geral label { color: #C9CFDB; }
 .tot.geral div { font-size: 20pt; font-weight: 900; line-height: 1; }
 
-/* Rodapé */
-.pe { display: grid; grid-template-columns: 1fr 70mm; gap: 4mm; align-items: end; margin-top: auto; }
+/* Rodapé: totais, aviso e assinatura andam juntos (nunca ficam sozinhos noutra página) */
+.fim { margin-top: auto; display: flex; flex-direction: column; gap: 2.8mm; break-inside: avoid; }
+.pe { display: grid; grid-template-columns: 1fr 70mm; gap: 4mm; align-items: end; }
 .aviso { border-left: 1.2mm solid var(--magenta); background: #FFF0F7; border-radius: 0 2mm 2mm 0; padding: 2mm 3mm; font-size: 8.5pt; line-height: 1.4; }
 .aviso b { font-weight: 800; }
 .assina { text-align: center; font-size: 7.5pt; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .3pt; }
@@ -118,8 +124,11 @@ dialog.whats .res { margin-top: 10px; font-size: 13px; line-height: 1.45; }
 dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
 @media print {
   html { background: #fff; }
-  .folha { margin: 0; box-shadow: none; }
+  .folha { margin: 0; box-shadow: none; width: auto; padding: 0; min-height: 281mm; } /* 297 − margens da @page */
   #folhas .folha, #folhas .folha:not(.ativa) { display: flex; margin: 0; }
+  .nomes tr.conferir td { background: none; }
+  .nomes tr:nth-child(even).conferir td { background: #F7F9FC; }
+  .nomes th[data-ord]::after { content: none !important; }
   #folhas .folha + .folha { break-before: page; }
   .abas, .acoes, .estado, .mais, .nomes .x, .quadro .dica { display: none !important; }
   .quadro:not(.tem) { border-style: solid; }
@@ -188,12 +197,13 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
 
   <section>
     <table class="nomes">
-      <thead><tr><th>#</th><th style="width:38%">Nome na camiseta</th><th style="width:17%">Modelo</th><th class="cen" style="width:12%">Tamanho</th><th class="cen" style="width:11%">Manga</th><th class="cen" style="width:7%">Qtd</th><th>Obs.</th><th class="x"></th></tr></thead>
+      <thead><tr><th>#</th><th style="width:38%">Nome na camiseta</th><th style="width:17%">Modelo</th><th class="cen" style="width:12%" data-ord="tam" title="Organizar por tamanho">Tamanho</th><th class="cen" style="width:11%" data-ord="manga" title="Organizar por manga">Manga</th><th class="cen" style="width:7%" data-ord="qtd" title="Organizar por quantidade">Qtd</th><th>Obs.</th><th class="x"></th></tr></thead>
       <tbody class="linhas"></tbody>
     </table>
     <button class="mais" type="button">+ adicionar linha</button>
   </section>
 
+  <div class="fim">
   <section class="totais">
     <div class="tot"><label>Manga curta</label><div class="tmc"></div></div>
     <div class="tot"><label>Manga longa</label><div class="tml"></div></div>
@@ -204,6 +214,7 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
     <p class="aviso"><b>Antes de assinar, confira</b> o layout, as cores, a grafia dos nomes e os tamanhos. A produção segue exatamente o que está nesta ficha.</p>
     <div class="assina"><i></i>Assinatura e telefone do cliente</div>
   </footer>
+  </div>
 </main>
 </template>
 
@@ -220,7 +231,16 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
 </dialog>
 <script src="ler-whats.js?t={{t}}"></script>
 <script>
-const ORDEM = ["PP","P","M","G","GG","XG","XGG","XGGG"];
+// Ordem dos tamanhos, do menor para o maior: infantil (1 a 16 anos) e depois os de letra
+const ORDEM = ["PP","P","M","G","GG","XG","XGG","XGGG","BL","G1","G2","G3","G4","G5"];
+const MESMO = { EXG: "XG", EXGG: "XGG", XXG: "XGG", GGG: "XGG", XXGG: "XGGG" };
+function rankTam(t) {
+  const s = t.trim().toUpperCase(), n = s.match(/^(\d{1,2})(\s*ANOS?)?$/);
+  if (n) return parseInt(n[1]);
+  const i = ORDEM.indexOf(MESMO[s] || s);
+  return i >= 0 ? 100 + i : 1000; // tamanho desconhecido vai para o fim
+}
+const rankManga = (m) => ({ Curta: 0, Longa: 1 }[m] ?? 2);
 const GRUPOS = ["gola", "acabamento", "punho", "bolso", "tecido", "arte"];
 const TEXTOS = ["entrega", "corGola", "tecidoOutro", "local", "obs"];
 const modelo = document.getElementById("modelo");
@@ -246,18 +266,49 @@ function novaLinha(m, d = {}) {
     <td class="cen"><input data-c="qtd" inputmode="numeric" maxlength="5"></td>
     <td><input data-c="obs" maxlength="200"></td>
     <td class="x"><button type="button" title="Remover linha">×</button></td>`;
-  for (const [k, v] of Object.entries(d)) tr.querySelector(`[data-c="${k}"]`).value = v ?? "";
+  for (const [k, v] of Object.entries(d)) if (k !== "conferir") tr.querySelector(`[data-c="${k}"]`).value = v ?? "";
+  tr.classList.toggle("conferir", d.conferir === true);
   tr.querySelector(".x button").onclick = () => { tr.remove(); recalcula(m); agendar(); };
   m.linhas.appendChild(tr);
 }
 
-function resumo(mapa) {
-  const tams = Object.keys(mapa).sort((a, b) => {
-    const ia = ORDEM.indexOf(a.toUpperCase()), ib = ORDEM.indexOf(b.toUpperCase());
-    if (ia >= 0 && ib >= 0) return ia - ib;
-    if (ia >= 0) return -1; if (ib >= 0) return 1;
-    return (parseInt(a) || 0) - (parseInt(b) || 0);
+function lerLinha(tr) {
+  const g = c => tr.querySelector(`[data-c="${c}"]`).value;
+  const n = parseInt(g("qtd"));
+  const l = { nome: g("nome").trim(), modelo: g("modelo").trim(), tam: g("tam").trim(), manga: g("manga"), qtd: Number.isFinite(n) && n >= 0 ? Math.min(n, 99999) : null, obs: g("obs").trim() };
+  if (tr.classList.contains("conferir")) l.conferir = true;
+  return l;
+}
+const linhaVazia = l => !l.nome && !l.modelo && !l.tam && !l.manga && l.qtd === null && !l.obs;
+
+// Clique no título: menor → maior; clicando de novo, inverte. Linhas vazias ficam no fim; a ordem é salva e impressa.
+function ordenar(m, th) {
+  const dir = th.dataset.dir === "asc" ? -1 : 1;
+  m.raiz.querySelectorAll("th[data-ord]").forEach(h => delete h.dataset.dir);
+  th.dataset.dir = dir === 1 ? "asc" : "desc";
+  const porTam = (a, b) => rankTam(a.tam) - rankTam(b.tam) || a.tam.localeCompare(b.tam, "pt");
+  const porManga = (a, b) => rankManga(a.manga) - rankManga(b.manga);
+  const porQtd = (a, b) => (a.qtd ?? 1) - (b.qtd ?? 1);
+  const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt", { sensitivity: "base" });
+  const [primeiro, ...desempate] = { tam: [porTam, porManga, porNome], manga: [porManga, porTam, porNome], qtd: [porQtd, porTam, porNome] }[th.dataset.ord];
+  const rows = [...m.linhas.rows].map(tr => ({ tr, l: lerLinha(tr) }));
+  const cheias = rows.filter(r => !linhaVazia(r.l)).sort((a, b) => {
+    const r = primeiro(a.l, b.l) * dir; if (r) return r;
+    for (const f of desempate) { const x = f(a.l, b.l); if (x) return x; }
+    return 0;
   });
+  [...cheias, ...rows.filter(r => linhaVazia(r.l))].forEach(r => m.linhas.appendChild(r.tr));
+  recalcula(m); agendar();
+}
+
+// Nome do modelo pela coluna Modelo das linhas (ex.: "Natal"), para a aba e para a colagem
+function nomeModelo(m) {
+  for (const tr of m.linhas.rows) { const v = tr.querySelector('[data-c="modelo"]').value.trim(); if (v) return v; }
+  return "";
+}
+
+function resumo(mapa) {
+  const tams = Object.keys(mapa).sort((a, b) => rankTam(a) - rankTam(b) || a.localeCompare(b, "pt"));
   return tams.map(t => `${t}: ${mapa[t]}`).join("  ·  ");
 }
 
@@ -316,8 +367,10 @@ function criarModelo(d) {
   });
 
   raiz.querySelectorAll("[contenteditable]").forEach(el => el.addEventListener("input", agendar));
-  m.linhas.addEventListener("input", () => { recalcula(m); agendar(); });
-  m.linhas.addEventListener("change", agendar);
+  const mexeu = (ev) => ev.target.closest("tr")?.classList.remove("conferir");
+  m.linhas.addEventListener("input", (ev) => { mexeu(ev); recalcula(m); agendar(); });
+  m.linhas.addEventListener("change", (ev) => { mexeu(ev); agendar(); });
+  raiz.querySelectorAll("th[data-ord]").forEach(th => th.onclick = () => ordenar(m, th));
   raiz.querySelector(".mais").onclick = () => { novaLinha(m); recalcula(m); agendar(); };
 
   for (const k of TEXTOS) raiz.querySelector(`[data-k="${k}"]`).textContent = d[k] || "";
@@ -336,13 +389,8 @@ function criarModelo(d) {
 function lerModelo(m) {
   const texto = (k) => m.raiz.querySelector(`[data-k="${k}"]`).textContent.trim();
   const opcao = (g) => m.raiz.querySelector(`.op.on[data-g="${g}"]`)?.textContent.trim() || "";
-  const rows = [...m.linhas.rows].map(tr => {
-    const g = c => tr.querySelector(`[data-c="${c}"]`).value;
-    const n = parseInt(g("qtd"));
-    return { nome: g("nome").trim(), modelo: g("modelo").trim(), tam: g("tam").trim(), manga: g("manga"), qtd: Number.isFinite(n) && n >= 0 ? Math.min(n, 99999) : null, obs: g("obs").trim() };
-  });
-  const vazia = l => !l.nome && !l.modelo && !l.tam && !l.manga && l.qtd === null && !l.obs;
-  while (rows.length && vazia(rows[rows.length - 1])) rows.pop(); // as linhas em branco do fim não precisam ser guardadas
+  const rows = [...m.linhas.rows].map(lerLinha);
+  while (rows.length && linhaVazia(rows[rows.length - 1])) rows.pop(); // as linhas em branco do fim não precisam ser guardadas
   const d = { layout: [...m.layout], linhas: rows };
   for (const k of TEXTOS) d[k] = texto(k);
   for (const g of GRUPOS) d[g] = opcao(g);
@@ -358,11 +406,12 @@ function ativar(i) {
 
 function desenharAbas() {
   const n = modelos.length;
-  modelos.forEach((m, i) => m.raiz.querySelector(".qual").textContent = n > 1 ? `Modelo ${i + 1} de ${n}` : "");
+  const nome = (m) => nomeModelo(m) ? ` · ${nomeModelo(m)}` : "";
+  modelos.forEach((m, i) => m.raiz.querySelector(".qual").textContent = n > 1 ? `Modelo ${i + 1} de ${n}${nome(m)}` : "");
   abas.innerHTML = "";
   const botao = (texto, cls, acao) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = texto; b.onclick = acao; abas.appendChild(b); return b; };
   modelos.forEach((m, i) => {
-    const b = botao(`Modelo ${i + 1}`, "", () => ativar(i));
+    const b = botao(`Modelo ${i + 1}${nome(m)}`, "", () => ativar(i));
     b.setAttribute("aria-selected", i === ativo);
     const s = document.createElement("small"); s.textContent = `${m.total} ${m.total === 1 ? "peça" : "peças"}`; b.appendChild(s);
   });
@@ -400,7 +449,8 @@ async function salvar() {
 window.addEventListener("beforeunload", (e) => { if (pendente || salvando) e.preventDefault(); });
 document.getElementById("imprimir").onclick = () => window.print();
 
-// Colar do WhatsApp: vai para o modelo aberto; preenche primeiro as linhas vazias e cria as que faltarem
+// Colar do WhatsApp: o que não diz modelo vai para a aba aberta; "camisa de Natal" vai para a aba Natal (criada se faltar).
+// Em cada aba, preenche primeiro as linhas vazias e cria as que faltarem.
 const dlg = document.getElementById("whats");
 document.getElementById("abreWhats").onclick = () => {
   if (!modelos.length) return;
@@ -410,18 +460,36 @@ document.getElementById("abreWhats").onclick = () => {
 };
 document.getElementById("fechaWhats").onclick = () => dlg.close();
 document.getElementById("preencheWhats").onclick = () => {
-  const m = modelos[ativo];
   const { itens, ignoradas } = lerWhats(document.getElementById("whatsTexto").value, document.getElementById("whatsManga").value);
-  const vazias = [...m.linhas.rows].filter(tr => [...tr.querySelectorAll("input,select")].every(e => !e.value));
-  for (const it of itens) {
-    let tr = vazias.shift();
-    if (!tr) { novaLinha(m); tr = m.linhas.lastElementChild; }
-    for (const k of ["nome", "tam", "manga", "qtd"]) tr.querySelector(`[data-c="${k}"]`).value = it[k];
+  const grupos = new Map(); // nome do modelo em minúsculas -> itens
+  for (const it of itens) { const k = it.modelo.toLowerCase(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(it); }
+  const aberta = modelos[ativo];
+  let abertaLivre = !grupos.has("") && !nomeModelo(aberta) && [...aberta.linhas.rows].every(tr => linhaVazia(lerLinha(tr)));
+  const contas = [];
+  for (const [k, its] of grupos) {
+    let m = k ? modelos.find(x => nomeModelo(x).toLowerCase() === k) : aberta;
+    if (!m && abertaLivre) { m = aberta; abertaLivre = false; } // aba aberta ainda vazia: usa ela em vez de criar outra
+    if (!m) m = criarModelo({ entrega: lerModelo(modelos[0]).entrega, layout: [null, null, null, null], linhas: [] });
+    const vazias = [...m.linhas.rows].filter(tr => linhaVazia(lerLinha(tr)));
+    for (const it of its) {
+      let tr = vazias.shift();
+      if (!tr) { novaLinha(m); tr = m.linhas.lastElementChild; }
+      for (const c of ["nome", "modelo", "tam", "manga", "qtd"]) tr.querySelector(`[data-c="${c}"]`).value = it[c];
+      tr.classList.toggle("conferir", it.conferir);
+    }
+    recalcula(m);
+    const pecas = its.reduce((s, it) => s + it.qtd, 0);
+    contas.push(`${pecas} no Modelo ${modelos.indexOf(m) + 1}${k ? ` (${its[0].modelo})` : ""}`);
   }
-  recalcula(m);
+  ativar(ativo);
   if (itens.length) agendar();
   const res = document.getElementById("whatsRes");
-  res.innerHTML = `<b>${itens.length} peça(s) colocada(s) na tabela.</b>`;
+  const total = itens.reduce((s, it) => s + it.qtd, 0), duvidas = itens.filter(it => it.conferir).length;
+  res.innerHTML = "";
+  const b = document.createElement("b");
+  b.textContent = `${total} peça(s) colocada(s) na tabela${contas.length > 1 ? ": " + contas.join(", ") : ""}.`;
+  res.appendChild(b);
+  if (duvidas) res.append(` ${duvidas} linha(s) em amarelo para conferir: o amarelo some quando você mexe na linha e não sai na impressão.`);
   if (ignoradas.length) {
     res.innerHTML += ` Estas linhas não tinham tamanho nem manga e ficaram de fora:`;
     const ul = document.createElement("ul");

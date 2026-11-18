@@ -1,6 +1,7 @@
 /** Ficha de pedido de camisetas: preenchida no navegador, gravada na tabela `ficha` (uma por orçamento, com um ou mais modelos). */
 
-export interface LinhaFicha { nome: string; modelo: string; tam: string; manga: 'Curta' | 'Longa' | ''; qtd: number | null; obs: string }
+/** `conferir`: a leitura do WhatsApp foi um palpite; a linha fica amarela na tela até ser mexida. */
+export interface LinhaFicha { nome: string; modelo: string; tam: string; manga: 'Curta' | 'Longa' | ''; qtd: number | null; obs: string; conferir?: true }
 
 /** Um modelo de camiseta do pedido: opções, layout e lista de nomes próprios. Cada um sai numa folha. */
 export interface ModeloFicha {
@@ -61,10 +62,11 @@ function validarModelo(x: unknown, onde: string): ModeloFicha {
     if (typeof manga !== 'string' || !MANGAS.includes(manga)) falha(`manga da linha ${i + 1}`)
     const qtd = r.qtd
     if (qtd !== null && (typeof qtd !== 'number' || !Number.isInteger(qtd) || qtd < 0 || qtd > 99999)) falha(`quantidade da linha ${i + 1}`)
+    if (r.conferir !== undefined && typeof r.conferir !== 'boolean') falha(`marca de conferir da linha ${i + 1}`)
     return {
       nome: texto(r.nome, `nome da linha ${i + 1}`), modelo: texto(r.modelo, `modelo da linha ${i + 1}`),
       tam: texto(r.tam, `tamanho da linha ${i + 1}`), manga: manga as LinhaFicha['manga'], qtd: qtd as number | null,
-      obs: texto(r.obs, `obs. da linha ${i + 1}`),
+      obs: texto(r.obs, `obs. da linha ${i + 1}`), ...(r.conferir === true ? { conferir: true as const } : {}),
     }
   })
   return f

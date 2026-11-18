@@ -13,7 +13,7 @@ import { LIMITE_LINHAS, temCamiseta, totalPecas, validarFicha } from '@shared/fi
 import type { FichaCamisetas, ModeloFicha } from '@shared/ficha'
 import { orcamentoVazio } from '@shared/orcamento'
 
-type Item = { nome: string; tam: string; manga: string; qtd: number }
+type Item = { nome: string; tam: string; manga: string; qtd: number; modelo: string; conferir: boolean }
 const lerWhats = createRequire(import.meta.url)('../src/main/ficha/ler-whats.js') as (t: string, m?: string) => { itens: Item[]; ignoradas: string[] }
 
 const modeloVazio = (): ModeloFicha => ({
@@ -63,7 +63,7 @@ obrigado!!`
     expect(itens.map((i) => `${i.nome}|${i.tam}|${i.manga}|${i.qtd}`)).toEqual([
       'Tio Dani|XGGG|Longa|1', 'Diogo|M|Curta|1', 'Vine|9 anos|Curta|1', 'Waguinho|G|Curta|1', 'Tininh@|G|Curta|1',
       'Lolo|10 anos|Curta|1', 'Mariazinha|9 anos|Curta|1', 'wesley|GG|Curta|1', 'Silva|G|Curta|1', 'Playboy|G|Curta|1',
-      'Ailton|GG|Longa|1', 'Willian|XG|Curta|2', 'Mônica|P|Curta|1', '|G|Curta|2', 'Zé|M|Curta|1', 'Kaká|10|Curta|1',
+      'Ailton|GG|Longa|1', 'Willian|XG|Curta|2', 'Mônica|P|Curta|1', '|G|Curta|2', 'Zé|M|Curta|1', 'Kaká|10 anos|Curta|1',
     ])
     expect(ignoradas).toEqual(['[18/11/2026 09:12] Cliente: Bom dia! Segue a lista das camisetas', 'obrigado!!'])
   })
@@ -71,12 +71,54 @@ obrigado!!`
   test('manga curta e longa na mesma linha viram duas peças', () => {
     expect(lerWhats('Tio Dani GG manga longa e manga curta').itens.map((i) => i.manga)).toEqual(['Longa', 'Curta'])
   })
+
+  // nome|tam|manga|qtd|modelo|! (o ! marca linha para conferir)
+  const ver = (t: string): string[] => lerWhats(t, 'Curta').itens.map((i) => `${i.nome}|${i.tam}|${i.manga}|${i.qtd}|${i.modelo}|${i.conferir ? '!' : ''}`)
+
+  test('conversa do WhatsApp grudada numa linha só, com quantidade.tamanho', () => {
+    const msg = '[9:14 AM, 17/11/2026] GRUPO OS GURI PAI: Vine 1.9 anos[9:14 AM, 17/11/2026] GRUPO OS GURI PAI: Waguinho 1.G' +
+      '[9:14 AM, 17/11/2026] GRUPO OS GURI PAI: Tininh@1.G[9:14 AM, 17/11/2026] GRUPO OS GURI PAI: Lolo 10.anos' +
+      '[9:14 AM, 17/11/2026] GRUPO OS GURI PAI: Mariazinha 9.anos[9:14 AM, 17/11/2026] GRUPO OS GURI PAI: Wesley 1.GG'
+    expect(ver(msg)).toEqual([
+      'Vine|9 anos|Curta|1||', 'Waguinho|G|Curta|1||', 'Tininh@|G|Curta|1||',
+      'Lolo|10 anos|Curta|1||', 'Mariazinha|9 anos|Curta|1||', 'Wesley|GG|Curta|1||',
+    ])
+  })
+
+  test('lista numerada grudada: separa pela numeração, mesmo com tamanho G2 colado no número seguinte', () => {
+    const msg = '1-Tr leozin 1 camisa g2-fabiano Alves 1 camisa de Natal gg3-Cachorro 1 camisa g24-Cachorro  1camisa de Natal g2' +
+      '5-Fumaça 1 camisa longa de natal g6-2 camisa de Natal manga longa gg7-Bispo 001   1 camisa de Natal xg8-2 camisas de natal sem nome gg' +
+      '9- 1camisa sem nome g10-Aylla 1 camisa natal 8 anos11-Fabio camisa natal m12-Juruna 1 camisa g313-Robson 1 camisa xgg'
+    expect(ver(msg)).toEqual([
+      'Tr leozin|G|Curta|1||', 'fabiano Alves|GG|Curta|1|Natal|', 'Cachorro|G2|Curta|1||', 'Cachorro|G2|Curta|1|Natal|',
+      'Fumaça|G|Longa|1|Natal|', '|GG|Longa|2|Natal|', 'Bispo 001|XG|Curta|1|Natal|!', '|GG|Curta|2|Natal|',
+      '|G|Curta|1||', 'Aylla|8 anos|Curta|1|Natal|', 'Fabio|M|Curta|1|Natal|', 'Juruna|G3|Curta|1||', 'Robson|XGG|Curta|1||',
+    ])
+  })
+
+  test('uma por linha, numerada, continua igual', () => {
+    expect(ver('1-Tr leozin 1 camisa g\n2-fabiano Alves 1 camisa de Natal gg')).toEqual(['Tr leozin|G|Curta|1||', 'fabiano Alves|GG|Curta|1|Natal|'])
+  })
+
+  test('casos duvidosos entram marcados para conferir', () => {
+    expect(ver('ANDERSON 1.10ANOS')).toEqual(['ANDERSON|10 anos|Curta|1||'])
+    expect(ver('ANDERSON 10')).toEqual(['ANDERSON|10 anos|Curta|1||!']) // número sozinho: tamanho infantil, mas confere
+    expect(ver('ANDERSON 2 10')).toEqual(['ANDERSON 2 10||Curta|1||!']) // dois números: não adivinha
+    expect(ver('Lolo 10a')).toEqual(['Lolo|10 anos|Curta|1||!'])
+    expect(ver('Lolo infantil 10')).toEqual(['Lolo|10 anos|Curta|1||!'])
+  })
 })
 
 describe('validarFicha e totalPecas', () => {
   test('aceita a ficha e descarta campos desconhecidos', () => {
     const f = { extra: 1, modelos: [{ ...modeloVazio(), extra: 'x', linhas: [{ ...linha('Ana', 'P', 'Curta'), lixo: 1 }] }, { ...modeloVazio(), gola: 'Polo' }] }
     expect(validarFicha(f)).toEqual(ficha({ ...modeloVazio(), linhas: [linha('Ana', 'P', 'Curta')] }, { ...modeloVazio(), gola: 'Polo' }))
+  })
+
+  test('guarda a marca de conferir só quando ligada', () => {
+    const v = validarFicha(ficha({ ...modeloVazio(), linhas: [{ ...linha('A', 'P', 'Curta'), conferir: true }, { ...linha('B', 'P', 'Curta'), conferir: false }] }))
+    expect(v.modelos[0].linhas).toEqual([{ ...linha('A', 'P', 'Curta'), conferir: true }, linha('B', 'P', 'Curta')])
+    expect(() => validarFicha(ficha({ ...modeloVazio(), linhas: [{ ...linha('A', 'P', 'Curta'), conferir: 'sim' }] }))).toThrow('conferir da linha 1')
   })
 
   test('recusa tipos errados, textos longos, linhas demais e layout fora de anexos', () => {
