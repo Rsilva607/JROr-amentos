@@ -92,6 +92,17 @@ body { font-family: "Rubik", sans-serif; color: var(--grafite); font-size: 10pt;
 .acoes button.claro { background: #fff; color: var(--grafite); }
 .estado { position: fixed; top: 12px; left: 12px; z-index: 9; font: 600 13px "Rubik", sans-serif; background: #fff; color: var(--suave); border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(11,15,25,.15); max-width: calc(100vw - 480px); }
 .estado.erro { background: #FFF0F7; color: #A3005A; }
+.topo .qual { font-style: normal; font-weight: 800; color: var(--grafite); background: var(--ciano); border-radius: 1mm; padding: .2mm 1.6mm; margin-right: 2mm; white-space: nowrap; }
+.topo .qual:empty { display: none; }
+.abas { width: 210mm; margin: 64px auto 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.abas button { font: 600 13px "Rubik", sans-serif; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; background: #fff; color: var(--grafite); box-shadow: 0 1px 4px rgba(11,15,25,.12); }
+.abas button small { font-weight: 500; color: var(--suave); margin-left: 6px; }
+.abas button[aria-selected="true"] { background: var(--grafite); color: #fff; }
+.abas button[aria-selected="true"] small { color: #C9CFDB; }
+.abas .novo { background: none; box-shadow: none; border: 1px dashed var(--suave); color: var(--suave); }
+.abas .excluir { margin-left: auto; background: none; box-shadow: none; color: #A3005A; }
+#folhas .folha { margin-top: 4mm; }
+#folhas .folha:not(.ativa) { display: none; }
 .campo .fixo { display: block; min-height: 5mm; font-size: 10.5pt; font-weight: 600; }
 dialog.whats { border: 0; border-radius: 12px; padding: 18px; width: min(560px, calc(100vw - 32px)); font-family: "Rubik", sans-serif; color: var(--grafite); box-shadow: 0 10px 40px rgba(11,15,25,.35); }
 dialog.whats::backdrop { background: rgba(11,15,25,.55); }
@@ -108,7 +119,9 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
 @media print {
   html { background: #fff; }
   .folha { margin: 0; box-shadow: none; }
-  .acoes, .estado, .mais, .nomes .x, .quadro .dica { display: none !important; }
+  #folhas .folha, #folhas .folha:not(.ativa) { display: flex; margin: 0; }
+  #folhas .folha + .folha { break-before: page; }
+  .abas, .acoes, .estado, .mais, .nomes .x, .quadro .dica { display: none !important; }
   .quadro:not(.tem) { border-style: solid; }
   .nomes thead { display: table-header-group; }
   .nomes tr { break-inside: avoid; }
@@ -123,12 +136,16 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
   <button id="imprimir" type="button">Imprimir / salvar PDF</button>
 </div>
 
+<nav class="abas" id="abas" aria-label="Modelos do pedido"></nav>
+<div id="folhas"></div>
+
+<template id="modelo">
 <main class="folha">
   <header class="topo">
     <img src="logo-jr.png?t={{t}}" alt="JR Comunicação Visual">
     <div class="titulo">
       <h1>Ficha de pedido <span>· Camisetas</span></h1>
-      <p>Confira tudo antes de assinar. A produção segue esta ficha.</p>
+      <p><em class="qual"></em>Confira tudo antes de assinar. A produção segue esta ficha.</p>
     </div>
     <div class="contato">(67) 99253-8084<br>@jrcomunica<br>Campo Grande · MS</div>
   </header>
@@ -172,16 +189,15 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
   <section>
     <table class="nomes">
       <thead><tr><th>#</th><th style="width:38%">Nome na camiseta</th><th style="width:17%">Modelo</th><th class="cen" style="width:12%">Tamanho</th><th class="cen" style="width:11%">Manga</th><th class="cen" style="width:7%">Qtd</th><th>Obs.</th><th class="x"></th></tr></thead>
-      <tbody id="linhas"></tbody>
+      <tbody class="linhas"></tbody>
     </table>
-    <datalist id="tamanhos"><option>PP</option><option>P</option><option>M</option><option>G</option><option>GG</option><option>XG</option><option>XGG</option><option>XGGG</option><option>2 anos</option><option>4 anos</option><option>6 anos</option><option>8 anos</option><option>10 anos</option><option>12 anos</option><option>14 anos</option></datalist>
-    <button class="mais" id="mais" type="button">+ adicionar linha</button>
+    <button class="mais" type="button">+ adicionar linha</button>
   </section>
 
   <section class="totais">
-    <div class="tot"><label>Manga curta</label><div id="tmc"></div></div>
-    <div class="tot"><label>Manga longa</label><div id="tml"></div></div>
-    <div class="tot geral"><label>Total de peças</label><div id="tt"></div></div>
+    <div class="tot"><label>Manga curta</label><div class="tmc"></div></div>
+    <div class="tot"><label>Manga longa</label><div class="tml"></div></div>
+    <div class="tot geral"><label>Total de peças</label><div class="tt"></div></div>
   </section>
 
   <footer class="pe">
@@ -189,7 +205,9 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
     <div class="assina"><i></i>Assinatura e telefone do cliente</div>
   </footer>
 </main>
+</template>
 
+<datalist id="tamanhos"><option>PP</option><option>P</option><option>M</option><option>G</option><option>GG</option><option>XG</option><option>XGG</option><option>XGGG</option><option>2 anos</option><option>4 anos</option><option>6 anos</option><option>8 anos</option><option>10 anos</option><option>12 anos</option><option>14 anos</option></datalist>
 <dialog class="whats" id="whats">
   <h3>Colar a lista do WhatsApp</h3>
   <p>Cola a conversa do jeito que o cliente mandou. A ficha separa nome, tamanho, manga e quantidade. Confere a tabela depois.</p>
@@ -203,9 +221,22 @@ dialog.whats .res ul { margin: 4px 0 0 18px; color: var(--suave); }
 <script src="ler-whats.js?t={{t}}"></script>
 <script>
 const ORDEM = ["PP","P","M","G","GG","XG","XGG","XGGG"];
-const linhas = document.getElementById("linhas");
+const GRUPOS = ["gola", "acabamento", "punho", "bolso", "tecido", "arte"];
+const TEXTOS = ["entrega", "corGola", "tecidoOutro", "local", "obs"];
+const modelo = document.getElementById("modelo");
+const folhas = document.getElementById("folhas");
+const abas = document.getElementById("abas");
+const modelos = []; // uma folha por modelo de camiseta
+let ativo = 0, cabecalho = {};
 
-function novaLinha(d = {}) {
+// ---------- Ligação com o JR Orçamentos: lê e grava pela API local ----------
+const T = new URLSearchParams(location.search).get("t") || "";
+const ID = location.pathname.split("/").pop();
+const comToken = (u) => u + (u.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(T);
+const estado = document.getElementById("estado");
+function mostrar(texto, erro = false) { estado.textContent = texto; estado.classList.toggle("erro", erro); }
+
+function novaLinha(m, d = {}) {
   const tr = document.createElement("tr");
   tr.innerHTML = `<td class="n"></td>
     <td><input data-c="nome" maxlength="200"></td>
@@ -216,8 +247,8 @@ function novaLinha(d = {}) {
     <td><input data-c="obs" maxlength="200"></td>
     <td class="x"><button type="button" title="Remover linha">×</button></td>`;
   for (const [k, v] of Object.entries(d)) tr.querySelector(`[data-c="${k}"]`).value = v ?? "";
-  tr.querySelector(".x button").onclick = () => { tr.remove(); recalcula(); agendar(); };
-  linhas.appendChild(tr);
+  tr.querySelector(".x button").onclick = () => { tr.remove(); recalcula(m); agendar(); };
+  m.linhas.appendChild(tr);
 }
 
 function resumo(mapa) {
@@ -230,9 +261,9 @@ function resumo(mapa) {
   return tams.map(t => `${t}: ${mapa[t]}`).join("  ·  ");
 }
 
-function recalcula() {
+function recalcula(m) {
   const mc = {}, ml = {}; let total = 0;
-  [...linhas.rows].forEach((tr, i) => {
+  [...m.linhas.rows].forEach((tr, i) => {
     tr.cells[0].textContent = i + 1;
     const g = c => tr.querySelector(`[data-c="${c}"]`).value.trim();
     const temAlgo = g("nome") || g("tam") || g("manga");
@@ -242,76 +273,109 @@ function recalcula() {
     if (g("manga") === "Curta") mc[t] = (mc[t] || 0) + q;
     if (g("manga") === "Longa") ml[t] = (ml[t] || 0) + q;
   });
-  document.getElementById("tmc").textContent = resumo(mc);
-  document.getElementById("tml").textContent = resumo(ml);
-  document.getElementById("tt").textContent = total || "";
+  m.total = total;
+  m.raiz.querySelector(".tmc").textContent = resumo(mc);
+  m.raiz.querySelector(".tml").textContent = resumo(ml);
+  m.raiz.querySelector(".tt").textContent = total || "";
+  desenharAbas();
 }
 
-// Opções: uma por grupo (clicar de novo desmarca)
-document.querySelectorAll(".op").forEach(op => op.onclick = () => {
-  const ligado = op.classList.contains("on");
-  document.querySelectorAll(`.op[data-g="${op.dataset.g}"]`).forEach(o => o.classList.remove("on"));
-  if (!ligado) op.classList.add("on");
-  agendar();
-});
-
-// ---------- Ligação com o JR Orçamentos: lê e grava pela API local ----------
-const T = new URLSearchParams(location.search).get("t") || "";
-const ID = location.pathname.split("/").pop();
-const comToken = (u) => u + (u.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(T);
-const quadros = [...document.querySelectorAll(".quadro")];
-const layout = [null, null, null, null];
-const estado = document.getElementById("estado");
-function mostrar(texto, erro = false) { estado.textContent = texto; estado.classList.toggle("erro", erro); }
-
-function mostrarImagem(i) {
-  const q = quadros[i]; let img = q.querySelector("img");
-  if (!layout[i]) { img?.remove(); q.classList.remove("tem"); return; }
+function mostrarImagem(m, i) {
+  const q = m.quadros[i]; let img = q.querySelector("img");
+  if (!m.layout[i]) { img?.remove(); q.classList.remove("tem"); return; }
   if (!img) { img = document.createElement("img"); q.prepend(img); }
-  img.src = comToken("/anexo?c=" + encodeURIComponent(layout[i]));
+  img.src = comToken("/anexo?c=" + encodeURIComponent(m.layout[i]));
   img.alt = q.querySelector(".rot").textContent;
   q.classList.add("tem");
 }
 
-// Layout: cada quadro envia a imagem ao programa, que guarda na pasta de anexos
-quadros.forEach((q, i) => q.querySelector("input").onchange = async (ev) => {
-  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-  mostrar("Enviando a imagem…");
-  try {
-    const r = await fetch(comToken(`/api/ficha/${ID}/imagem?nome=${encodeURIComponent(f.name)}`), { method: "POST", headers: { "Content-Type": f.type }, body: f });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { mostrar("Não foi possível pôr a imagem: " + (d.erro || "erro " + r.status), true); return; }
-    layout[i] = d.caminho; mostrarImagem(i); agendar();
-  } catch { mostrar("Não foi possível pôr a imagem: o JR Orçamentos está aberto?", true); }
-});
+// Cria a folha de um modelo a partir do <template>, com os eventos ligados só a ela
+function criarModelo(d) {
+  const raiz = modelo.content.firstElementChild.cloneNode(true);
+  const m = { raiz, linhas: raiz.querySelector(".linhas"), quadros: [...raiz.querySelectorAll(".quadro")], layout: [null, null, null, null], total: 0 };
+  for (const [k, v] of Object.entries(cabecalho)) raiz.querySelectorAll(`[data-f="${k}"]`).forEach(el => el.textContent = v);
 
-const texto = (k) => document.querySelector(`[data-k="${k}"]`).textContent.trim();
-const opcao = (g) => document.querySelector(`.op.on[data-g="${g}"]`)?.textContent.trim() || "";
+  // Opções: uma por grupo (clicar de novo desmarca)
+  raiz.querySelectorAll(".op").forEach(op => op.onclick = () => {
+    const ligado = op.classList.contains("on");
+    raiz.querySelectorAll(`.op[data-g="${op.dataset.g}"]`).forEach(o => o.classList.remove("on"));
+    if (!ligado) op.classList.add("on");
+    agendar();
+  });
 
-function lerFicha() {
-  const rows = [...linhas.rows].map(tr => {
+  // Layout: cada quadro envia a imagem ao programa, que guarda na pasta de anexos
+  m.quadros.forEach((q, i) => q.querySelector("input").onchange = async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    mostrar("Enviando a imagem…");
+    try {
+      const r = await fetch(comToken(`/api/ficha/${ID}/imagem?nome=${encodeURIComponent(f.name)}`), { method: "POST", headers: { "Content-Type": f.type }, body: f });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { mostrar("Não foi possível pôr a imagem: " + (d.erro || "erro " + r.status), true); return; }
+      m.layout[i] = d.caminho; mostrarImagem(m, i); agendar();
+    } catch { mostrar("Não foi possível pôr a imagem: o JR Orçamentos está aberto?", true); }
+  });
+
+  raiz.querySelectorAll("[contenteditable]").forEach(el => el.addEventListener("input", agendar));
+  m.linhas.addEventListener("input", () => { recalcula(m); agendar(); });
+  m.linhas.addEventListener("change", agendar);
+  raiz.querySelector(".mais").onclick = () => { novaLinha(m); recalcula(m); agendar(); };
+
+  for (const k of TEXTOS) raiz.querySelector(`[data-k="${k}"]`).textContent = d[k] || "";
+  for (const g of GRUPOS)
+    raiz.querySelectorAll(`.op[data-g="${g}"]`).forEach(o => o.classList.toggle("on", !!d[g] && o.textContent.trim() === d[g]));
+  (d.layout || []).forEach((c, i) => { if (i < 4) { m.layout[i] = c; mostrarImagem(m, i); } });
+  (d.linhas || []).forEach(l => novaLinha(m, l));
+  while (m.linhas.rows.length < 16) novaLinha(m);
+
+  folhas.appendChild(raiz);
+  modelos.push(m);
+  recalcula(m);
+  return m;
+}
+
+function lerModelo(m) {
+  const texto = (k) => m.raiz.querySelector(`[data-k="${k}"]`).textContent.trim();
+  const opcao = (g) => m.raiz.querySelector(`.op.on[data-g="${g}"]`)?.textContent.trim() || "";
+  const rows = [...m.linhas.rows].map(tr => {
     const g = c => tr.querySelector(`[data-c="${c}"]`).value;
     const n = parseInt(g("qtd"));
     return { nome: g("nome").trim(), modelo: g("modelo").trim(), tam: g("tam").trim(), manga: g("manga"), qtd: Number.isFinite(n) && n >= 0 ? Math.min(n, 99999) : null, obs: g("obs").trim() };
   });
   const vazia = l => !l.nome && !l.modelo && !l.tam && !l.manga && l.qtd === null && !l.obs;
   while (rows.length && vazia(rows[rows.length - 1])) rows.pop(); // as linhas em branco do fim não precisam ser guardadas
-  return {
-    entrega: texto("entrega"), gola: opcao("gola"), acabamento: opcao("acabamento"), corGola: texto("corGola"),
-    punho: opcao("punho"), bolso: opcao("bolso"), tecido: opcao("tecido"), tecidoOutro: texto("tecidoOutro"),
-    arte: opcao("arte"), local: texto("local"), obs: texto("obs"), layout: [...layout], linhas: rows,
-  };
+  const d = { layout: [...m.layout], linhas: rows };
+  for (const k of TEXTOS) d[k] = texto(k);
+  for (const g of GRUPOS) d[g] = opcao(g);
+  return d;
 }
 
-function preencher(f) {
-  for (const k of ["entrega", "corGola", "tecidoOutro", "local", "obs"]) document.querySelector(`[data-k="${k}"]`).textContent = f[k] || "";
-  for (const g of ["gola", "acabamento", "punho", "bolso", "tecido", "arte"])
-    document.querySelectorAll(`.op[data-g="${g}"]`).forEach(o => o.classList.toggle("on", !!f[g] && o.textContent.trim() === f[g]));
-  (f.layout || []).forEach((c, i) => { if (i < 4) { layout[i] = c; mostrarImagem(i); } });
-  linhas.innerHTML = "";
-  (f.linhas || []).forEach(l => novaLinha(l));
-  while (linhas.rows.length < 16) novaLinha();
-  recalcula();
+// ---------- Modelos: abas na tela, uma folha por modelo na impressão ----------
+function ativar(i) {
+  ativo = i;
+  modelos.forEach((m, j) => m.raiz.classList.toggle("ativa", j === i));
+  desenharAbas();
+}
+
+function desenharAbas() {
+  const n = modelos.length;
+  modelos.forEach((m, i) => m.raiz.querySelector(".qual").textContent = n > 1 ? `Modelo ${i + 1} de ${n}` : "");
+  abas.innerHTML = "";
+  const botao = (texto, cls, acao) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = texto; b.onclick = acao; abas.appendChild(b); return b; };
+  modelos.forEach((m, i) => {
+    const b = botao(`Modelo ${i + 1}`, "", () => ativar(i));
+    b.setAttribute("aria-selected", i === ativo);
+    const s = document.createElement("small"); s.textContent = `${m.total} ${m.total === 1 ? "peça" : "peças"}`; b.appendChild(s);
+  });
+  botao("+ Outro modelo", "novo", () => {
+    // a entrega vem igual à do primeiro modelo; dá para mudar à mão
+    criarModelo({ entrega: lerModelo(modelos[0]).entrega, layout: [null, null, null, null], linhas: [] });
+    ativar(modelos.length - 1); agendar();
+  });
+  if (n > 1) botao(`Excluir o Modelo ${ativo + 1}`, "excluir", () => {
+    if (!confirm(`Excluir o Modelo ${ativo + 1}? O que foi preenchido nele será apagado.`)) return;
+    modelos.splice(ativo, 1)[0].raiz.remove();
+    ativar(Math.min(ativo, modelos.length - 1)); agendar();
+  });
 }
 
 // Salvamento automático: grava cerca de 1 s depois da última mudança; se falhar, tenta de novo e nada sai da tela
@@ -326,7 +390,7 @@ async function salvar() {
   salvando = true; pendente = false;
   let falhou = false;
   try {
-    const r = await fetch(comToken(`/api/ficha/${ID}`), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lerFicha()) });
+    const r = await fetch(comToken(`/api/ficha/${ID}`), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modelos: modelos.map(lerModelo) }) });
     if (!r.ok) { const d = await r.json().catch(() => ({})); mostrar("Não foi possível salvar: " + (d.erro || "erro " + r.status), true); falhou = true; }
   } catch { mostrar("Não foi possível salvar: o JR Orçamentos está aberto?", true); falhou = true; }
   salvando = false;
@@ -334,26 +398,27 @@ async function salvar() {
   if (pendente) salvar(); else mostrar("Salvo");
 }
 window.addEventListener("beforeunload", (e) => { if (pendente || salvando) e.preventDefault(); });
-
-document.querySelectorAll("[contenteditable]").forEach(el => el.addEventListener("input", agendar));
-linhas.addEventListener("input", () => { recalcula(); agendar(); });
-linhas.addEventListener("change", agendar);
-document.getElementById("mais").onclick = () => { novaLinha(); recalcula(); agendar(); };
 document.getElementById("imprimir").onclick = () => window.print();
 
-// Colar do WhatsApp: preenche primeiro as linhas vazias e cria as que faltarem
+// Colar do WhatsApp: vai para o modelo aberto; preenche primeiro as linhas vazias e cria as que faltarem
 const dlg = document.getElementById("whats");
-document.getElementById("abreWhats").onclick = () => { document.getElementById("whatsRes").textContent = ""; dlg.showModal(); };
+document.getElementById("abreWhats").onclick = () => {
+  if (!modelos.length) return;
+  document.getElementById("whatsRes").textContent = "";
+  dlg.querySelector("h3").textContent = modelos.length > 1 ? `Colar a lista do WhatsApp no Modelo ${ativo + 1}` : "Colar a lista do WhatsApp";
+  dlg.showModal();
+};
 document.getElementById("fechaWhats").onclick = () => dlg.close();
 document.getElementById("preencheWhats").onclick = () => {
+  const m = modelos[ativo];
   const { itens, ignoradas } = lerWhats(document.getElementById("whatsTexto").value, document.getElementById("whatsManga").value);
-  const vazias = [...linhas.rows].filter(tr => [...tr.querySelectorAll("input,select")].every(e => !e.value));
+  const vazias = [...m.linhas.rows].filter(tr => [...tr.querySelectorAll("input,select")].every(e => !e.value));
   for (const it of itens) {
     let tr = vazias.shift();
-    if (!tr) { novaLinha(); tr = linhas.lastElementChild; }
+    if (!tr) { novaLinha(m); tr = m.linhas.lastElementChild; }
     for (const k of ["nome", "tam", "manga", "qtd"]) tr.querySelector(`[data-c="${k}"]`).value = it[k];
   }
-  recalcula();
+  recalcula(m);
   if (itens.length) agendar();
   const res = document.getElementById("whatsRes");
   res.innerHTML = `<b>${itens.length} peça(s) colocada(s) na tabela.</b>`;
@@ -368,16 +433,15 @@ document.getElementById("preencheWhats").onclick = () => {
 
 // Abertura: cabeçalho fixo vindo do programa; ficha salva ou, na primeira vez, prazo e anexo do orçamento
 (async () => {
-  for (let i = 0; i < 16; i++) novaLinha();
-  recalcula();
   try {
     const r = await fetch(comToken(`/api/ficha/${ID}`));
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { mostrar("Não foi possível abrir a ficha: " + (d.erro || "erro " + r.status), true); return; }
-    for (const [k, v] of Object.entries(d.cabecalho)) { const el = document.querySelector(`[data-f="${k}"]`); if (el) el.textContent = v; }
-    document.title = `Ficha OS ${d.cabecalho.os} - ${d.cabecalho.cliente}`;
-    if (d.ficha) preencher(d.ficha);
-    else preencher({ entrega: d.cabecalho.prazo, layout: [d.anexoOrcamento, null, null, null], linhas: [] });
+    cabecalho = d.cabecalho;
+    document.title = `Ficha OS ${cabecalho.os} - ${cabecalho.cliente}`;
+    if (d.ficha) d.ficha.modelos.forEach(criarModelo);
+    else criarModelo({ entrega: cabecalho.prazo, layout: [d.anexoOrcamento, null, null, null], linhas: [] });
+    ativar(0);
     pronto = true;
     mostrar(d.ficha ? "Salvo" : "Ficha nova: salva sozinha a cada mudança");
   } catch { mostrar("Não foi possível abrir a ficha: o JR Orçamentos está aberto?", true); }

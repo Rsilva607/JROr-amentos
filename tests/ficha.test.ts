@@ -9,19 +9,22 @@ import { migrar, VERSAO_ATUAL } from '../src/main/db/migracoes'
 import { Repositorio } from '../src/main/db/repositorio'
 import { iniciarServidorFicha } from '../src/main/ficha-servidor'
 import type { ServidorFicha } from '../src/main/ficha-servidor'
-import { LIMITE_LINHAS, totalPecas, validarFicha } from '@shared/ficha'
-import type { FichaCamisetas } from '@shared/ficha'
+import { LIMITE_LINHAS, temCamiseta, totalPecas, validarFicha } from '@shared/ficha'
+import type { FichaCamisetas, ModeloFicha } from '@shared/ficha'
 import { orcamentoVazio } from '@shared/orcamento'
 
 type Item = { nome: string; tam: string; manga: string; qtd: number }
 const lerWhats = createRequire(import.meta.url)('../src/main/ficha/ler-whats.js') as (t: string, m?: string) => { itens: Item[]; ignoradas: string[] }
 
-const fichaVazia = (): FichaCamisetas => ({
+const modeloVazio = (): ModeloFicha => ({
   entrega: '', gola: '', acabamento: '', corGola: '', punho: '', bolso: '', tecido: '', tecidoOutro: '', arte: '', local: '', obs: '',
   layout: [null, null, null, null], linhas: [],
 })
-const linha = (nome: string, tam: string, manga: 'Curta' | 'Longa' | '', qtd: number | null = 1): FichaCamisetas['linhas'][number] =>
+const linha = (nome: string, tam: string, manga: 'Curta' | 'Longa' | '', qtd: number | null = 1): ModeloFicha['linhas'][number] =>
   ({ nome, modelo: '', tam, manga, qtd, obs: '' })
+
+const ficha = (...modelos: unknown[]): FichaCamisetas => ({ modelos }) as FichaCamisetas
+const fichaVazia = (): FichaCamisetas => ficha(modeloVazio())
 
 let dir: string
 let db: Database.Database
@@ -72,23 +75,34 @@ obrigado!!`
 
 describe('validarFicha e totalPecas', () => {
   test('aceita a ficha e descarta campos desconhecidos', () => {
-    const f = { ...fichaVazia(), extra: 'x', linhas: [{ ...linha('Ana', 'P', 'Curta'), lixo: 1 }] }
-    expect(validarFicha(f)).toEqual({ ...fichaVazia(), linhas: [linha('Ana', 'P', 'Curta')] })
+    const f = { extra: 1, modelos: [{ ...modeloVazio(), extra: 'x', linhas: [{ ...linha('Ana', 'P', 'Curta'), lixo: 1 }] }, { ...modeloVazio(), gola: 'Polo' }] }
+    expect(validarFicha(f)).toEqual(ficha({ ...modeloVazio(), linhas: [linha('Ana', 'P', 'Curta')] }, { ...modeloVazio(), gola: 'Polo' }))
   })
 
   test('recusa tipos errados, textos longos, linhas demais e layout fora de anexos', () => {
     expect(() => validarFicha(null)).toThrow('Ficha inválida')
-    expect(() => validarFicha({ ...fichaVazia(), gola: 3 })).toThrow('gola precisa ser texto')
-    expect(() => validarFicha({ ...fichaVazia(), obs: 'x'.repeat(201) })).toThrow('200 caracteres')
-    expect(() => validarFicha({ ...fichaVazia(), linhas: Array.from({ length: LIMITE_LINHAS + 1 }, () => linha('', '', '')) })).toThrow('mais de 500 linhas')
-    expect(() => validarFicha({ ...fichaVazia(), linhas: [{ ...linha('A', 'P', 'Curta'), manga: 'Média' }] })).toThrow('manga da linha 1')
-    expect(() => validarFicha({ ...fichaVazia(), linhas: [linha('A', 'P', 'Curta', 1.5)] })).toThrow('quantidade da linha 1')
-    expect(() => validarFicha({ ...fichaVazia(), layout: ['../banco.db', null, null, null] })).toThrow('fora da pasta de anexos')
-    expect(() => validarFicha({ ...fichaVazia(), layout: [null] })).toThrow('4 quadros')
+    expect(() => validarFicha({ modelos: [] })).toThrow('pelo menos um modelo')
+    expect(() => validarFicha(modeloVazio())).toThrow('pelo menos um modelo')
+    expect(() => validarFicha(ficha(modeloVazio(), { ...modeloVazio(), gola: 3 }))).toThrow('modelo 2: gola precisa ser texto')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), gola: 3 }))).toThrow('gola precisa ser texto')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), obs: 'x'.repeat(201) }))).toThrow('200 caracteres')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), linhas: Array.from({ length: LIMITE_LINHAS + 1 }, () => linha('', '', '')) }))).toThrow('mais de 500 linhas')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), linhas: [{ ...linha('A', 'P', 'Curta'), manga: 'Média' }] }))).toThrow('manga da linha 1')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), linhas: [linha('A', 'P', 'Curta', 1.5)] }))).toThrow('quantidade da linha 1')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), layout: ['../banco.db', null, null, null] }))).toThrow('fora da pasta de anexos')
+    expect(() => validarFicha(ficha({ ...modeloVazio(), layout: [null] }))).toThrow('4 quadros')
+  })
+
+  test('botão só em orçamento com camiseta (nome do produto ou descrição)', () => {
+    expect(temCamiseta([{ produtoNome: 'Camiseta Sublimação - Manga Curta', descricao: 'x' }])).toBe(true)
+    expect(temCamiseta([{ produtoNome: null, descricao: '30 CAMISETAS polo' }])).toBe(true)
+    expect(temCamiseta([{ produtoNome: 'Bandeira - Tecido', descricao: 'Bandeira' }, { produtoNome: 'Placa', descricao: 'Placa' }])).toBe(false)
+    expect(temCamiseta([])).toBe(false)
   })
 
   test('total de peças: sem quantidade vale 1 se a linha tiver algo; linha vazia não conta', () => {
-    expect(totalPecas({ ...fichaVazia(), linhas: [linha('Ana', 'P', 'Curta', 3), linha('Bia', '', '', null), linha('', '', '', null)] })).toBe(4)
+    expect(totalPecas(ficha({ ...modeloVazio(), linhas: [linha('Ana', 'P', 'Curta', 3), linha('Bia', '', '', null), linha('', '', '', null)] }))).toBe(4)
+    expect(totalPecas(ficha({ ...modeloVazio(), linhas: [linha('Ana', 'P', 'Curta', 3)] }, { ...modeloVazio(), linhas: [linha('Bia', 'G', 'Longa', 10)] }))).toBe(13)
   })
 })
 
@@ -110,10 +124,10 @@ describe('banco: migração v6 e ficha', () => {
 
   test('salvar e ler a ficha (ida e volta, upsert); apagar o orçamento apaga a ficha', () => {
     expect(repo.lerFicha(idOrc)).toBeNull()
-    const f1 = { ...fichaVazia(), gola: 'Polo', linhas: [linha('Ana', 'P', 'Curta')] }
+    const f1 = ficha({ ...modeloVazio(), gola: 'Polo', linhas: [linha('Ana', 'P', 'Curta')] })
     repo.salvarFicha(idOrc, f1)
     expect(repo.lerFicha(idOrc)).toEqual(f1)
-    const f2 = { ...f1, gola: 'V', layout: ['anexos/a.png', null, null, null] }
+    const f2 = ficha({ ...modeloVazio(), gola: 'V', layout: ['anexos/a.png', null, null, null] }, { ...modeloVazio(), tecido: 'Algodão' })
     repo.salvarFicha(idOrc, f2)
     expect(repo.lerFicha(idOrc)).toEqual(f2)
     expect((db.prepare('SELECT COUNT(*) AS n FROM ficha').get() as { n: number }).n).toBe(1)
@@ -173,14 +187,14 @@ describe('servidor da ficha', () => {
   })
 
   test('PUT grava; corpo inválido dá 400 e não grava', async () => {
-    const f = { ...fichaVazia(), entrega: '25/11', linhas: [linha('Ana', 'P', 'Curta', 2)] }
+    const f = ficha({ ...modeloVazio(), entrega: '25/11', linhas: [linha('Ana', 'P', 'Curta', 2)] })
     const r = await fetch(url(`/api/ficha/${idOrc}`), { method: 'PUT', body: JSON.stringify(f) })
     expect(r.status).toBe(200)
     expect(repo.lerFicha(idOrc)).toEqual(f)
 
     const ruim = await fetch(url(`/api/ficha/${idOrc}`), { method: 'PUT', body: '{nada' })
     expect(ruim.status).toBe(400)
-    const tipo = await fetch(url(`/api/ficha/${idOrc}`), { method: 'PUT', body: JSON.stringify({ ...f, linhas: 'x' }) })
+    const tipo = await fetch(url(`/api/ficha/${idOrc}`), { method: 'PUT', body: JSON.stringify({ modelos: [{ ...f.modelos[0], linhas: 'x' }] }) })
     expect(tipo.status).toBe(400)
     expect((await tipo.json()).erro).toContain('Ficha inválida')
     expect(repo.lerFicha(idOrc)).toEqual(f)
