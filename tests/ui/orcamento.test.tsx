@@ -275,6 +275,26 @@ describe('tela de orçamento', () => {
     expect((window.api.registrarEnvio as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(0)
   })
 
+  test('Ficha de camisetas: desabilitada em orçamento novo; salvo mostra as peças e abre a ficha', async () => {
+    instalarApi()
+    await montar(null)
+    const b = botao(/Ficha de camisetas/)
+    expect(b.disabled).toBe(true)
+    expect(b.title).toBe('Salve o orçamento primeiro')
+    cleanup()
+    instalarApi([salvo([cavalete()])])
+    const linha = { nome: 'Ana', modelo: '', tam: 'P', manga: 'Curta', qtd: 2, obs: '' }
+    const api = window.api as unknown as Record<string, unknown>
+    api.lerFicha = vi.fn(async () => ({ ok: true, valor: { layout: [null, null, null, null], linhas: [linha, { ...linha, qtd: null }] } }))
+    const abrirFicha = vi.fn(async () => ({ ok: true, valor: undefined }))
+    ;(window.sistema as unknown as Record<string, unknown>).abrirFicha = abrirFicha
+    await montar(1)
+    expect(await screen.findByText('Ficha: 3 peças')).toBeTruthy()
+    fireEvent.click(botao(/Ficha de camisetas/))
+    await waitFor(() => expect(abrirFicha).toHaveBeenCalledWith(1))
+    expect(salvar).not.toHaveBeenCalled()
+  })
+
   test('WhatsApp sem DDD avisa; com telefone chama abrirWhatsapp com wa.me', async () => {
     instalarApi([salvo([cavalete()], { cliente: { ...cli, nome: 'Erika Vilhalva' } })])
     await montar(1)

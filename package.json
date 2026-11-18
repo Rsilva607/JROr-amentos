@@ -1,7 +1,7 @@
 {
   "name": "jr-orcamentos",
   "productName": "JR Orçamentos",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Sistema de orçamentos JR Comunicação",
   "private": true,
   "main": "./out/main/index.js",

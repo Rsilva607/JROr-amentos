@@ -48,6 +48,7 @@ beforeEach(() => {
     escolherArquivo: async () => origemAnexo,
     abrirUrl: async (u) => { aberturas.push('url:' + u) },
     abrirCaminho: async (c) => { aberturas.push('arq:' + c) },
+    servidorFicha: async () => ({ porta: 4321, token: 'tok' }),
   }
   canais = new Map()
   registrarSistema(deps, (c, fn) => { canais.set(c, fn) })
@@ -55,6 +56,14 @@ beforeEach(() => {
 afterEach(() => { db.close(); rmSync(dir, { recursive: true, force: true }) })
 
 describe('sistema', () => {
+  test('abrirFicha abre a ficha do orçamento no navegador; id inexistente ou inválido dá erro', async () => {
+    expect(await h('sistema:abrirFicha')(idOrc)).toEqual({ ok: true, valor: undefined })
+    expect(aberturas).toEqual([`url:http://127.0.0.1:4321/ficha/${idOrc}?t=tok`])
+    expect(await h('sistema:abrirFicha')(99999)).toEqual({ ok: false, erro: 'Orçamento não encontrado' })
+    expect(await h('sistema:abrirFicha')('1')).toEqual({ ok: false, erro: 'Orçamento inválido' })
+    expect(aberturas).toHaveLength(1)
+  })
+
   test('salvar PDF grava o buffer no caminho escolhido com nome sugerido', async () => {
     const r = await h('sistema:salvarPdfCliente')(idOrc)
     expect(r).toEqual({ ok: true, valor: join(dir, 'saida.pdf') })

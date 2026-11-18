@@ -19,6 +19,7 @@ const sistema: SistemaApi = {
   escolherAnexo: () => ipcRenderer.invoke('sistema:escolherAnexo'),
   abrirArquivo: (caminho) => ipcRenderer.invoke('sistema:abrirArquivo', caminho),
   lerAnexoImagem: (caminho) => ipcRenderer.invoke('sistema:lerAnexoImagem', caminho),
+  abrirFicha: (id) => ipcRenderer.invoke('sistema:abrirFicha', id),
   pdfPronto: () => ipcRenderer.send('sistema:pdfPronto'),
   definirAlteracoes: (sujo) => ipcRenderer.send('sistema:definirAlteracoes', sujo === true),
   definirTema: (tema) => ipcRenderer.send('sistema:definirTema', tema),
