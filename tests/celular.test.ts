@@ -104,6 +104,18 @@ describe('servidor do celular', () => {
     expect((await fetch(base + '/api/app/inicio')).status).toBe(401)
   })
 
+  test('relatório do mês pelo app: 6 meses no gráfico, mês inválido 404', async () => {
+    const c = await entrar()
+    const r = await (await fetch(base + '/api/app/relatorio?mes=2026-03', { headers: { Cookie: c } })).json()
+    expect(r.rotulo).toMatch(/2026/)
+    expect(r.de).toBe('2026-03-01')
+    expect(r.mesAnterior).toBe('2026-02')
+    expect(r.historico).toHaveLength(6)
+    expect(r.historico[5].mes).toBe('mar')
+    expect(r.faturamento).toMatch(/^R\$/)
+    expect((await fetch(base + '/api/app/relatorio?mes=2026-13', { headers: { Cookie: c } })).status).toBe(404)
+  })
+
   test('montar orçamento pelo app: novo, catálogo, produto, calcular, prévia e salvar', async () => {
     const c = await entrar()
     const get = async (p: string) => (await fetch(base + p, { headers: { Cookie: c } })).json()

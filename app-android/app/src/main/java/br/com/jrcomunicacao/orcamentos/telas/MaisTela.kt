@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ fun MaisTela(abrir: (String) -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Topo("Mais")
         Entrada(Icons.Outlined.Calculate, "Simulador de preço", "Quanto fica um produto, sem montar orçamento") { abrir("simulador") }
+        Entrada(Icons.Outlined.BarChart, "Relatórios", "Faturamento, lucro e pedidos de cada mês") { abrir("relatorios") }
     }
 }
 

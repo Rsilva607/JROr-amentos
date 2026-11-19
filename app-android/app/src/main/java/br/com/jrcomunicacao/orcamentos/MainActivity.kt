@@ -57,6 +57,7 @@ import br.com.jrcomunicacao.orcamentos.telas.ConectarTela
 import br.com.jrcomunicacao.orcamentos.telas.EditorTela
 import br.com.jrcomunicacao.orcamentos.telas.InicioTela
 import br.com.jrcomunicacao.orcamentos.telas.MaisTela
+import br.com.jrcomunicacao.orcamentos.telas.RelatoriosTela
 import br.com.jrcomunicacao.orcamentos.telas.SimuladorTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentoTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentosTela
@@ -134,7 +135,7 @@ private fun Principal(avisos: SnackbarHostState) {
                 ABAS.forEach { a ->
                     val ativa = rota == a.rota || (a.rota == "orcamentos" && rota?.startsWith("orcamento/") == true) ||
                         (a.rota == "clientes" && rota?.startsWith("cliente/") == true) ||
-                        (a.rota == "mais" && rota == "simulador")
+                        (a.rota == "mais" && (rota == "simulador" || rota == "relatorios"))
                     NavigationBarItem(
                         selected = ativa,
                         onClick = { irPara(nav, a.rota) },
@@ -162,6 +163,7 @@ private fun Principal(avisos: SnackbarHostState) {
                 composable("clientes") { ClientesTela(abrir = { nav.navigate("cliente/$it") }) }
                 composable("mais") { MaisTela(abrir = { nav.navigate(it) }) }
                 composable("simulador") { SimuladorTela(voltar = { nav.popBackStack() }) }
+                composable("relatorios") { RelatoriosTela(voltar = { nav.popBackStack() }, abrir = { nav.navigate("orcamento/$it") }) }
                 composable("orcamento/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
                     val id = it.arguments!!.getInt("id")
                     OrcamentoTela(id, voltar = { nav.popBackStack() }, editar = { nav.navigate("editar/$id") })

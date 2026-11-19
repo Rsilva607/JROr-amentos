@@ -10,6 +10,8 @@ import {
 } from '@shared/orcamento'
 import type { ConfigOrcamento, ItemListaOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import { temCamiseta } from '@shared/ficha'
+import { mesesAte, montarRelatorio, periodoDoMes, rotuloPeriodo } from '@shared/relatorios'
+import { variacaoPct } from '@shared/visual'
 import type { Repositorio } from './db/repositorio'
 
 /**
@@ -62,6 +64,50 @@ function simulacao(e: ItemEntrada, c: ReturnType<typeof calcularItem>): Record<s
       material: formatarReais(Math.round(c.material)), arte: c.arte > 0 ? formatarReais(c.arte) : null,
       instalacao: c.instalacao > 0 ? formatarReais(c.instalacao) : null,
     },
+  }
+}
+
+const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const pctDe = (parte: number, todo: number): number => (todo > 0 ? Math.round((parte / todo) * 100) : 0)
+const proximoMes = (mes: string, k: number): string => {
+  const d = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)) - 1 + k, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Relatório de um mês como a tela Relatórios do PC (mesmo montarRelatorio), com os 6 meses até ele para o gráfico. */
+function relatorioMes(repo: Repositorio, mes: string, hoje: string): Record<string, unknown> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new Error('Mês não encontrado')
+  const periodo = periodoDoMes(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)))
+  const meses = mesesAte(periodo, 6)
+  const rels = meses.map((p) => montarRelatorio(repo.dadosRelatorio(p)))
+  const r = rels[rels.length - 1]
+  const ant = rels[rels.length - 2]
+  const icones = new Map(repo.listarCategorias().map((c) => [c.nome, c.icone]))
+  const maxServ = Math.max(1, ...r.servicos.map((s) => s.valor))
+  const fornecedores = r.porFornecedor.length > 5
+    ? [...r.porFornecedor.slice(0, 4), { nome: 'Outros', valor: r.porFornecedor.slice(4).reduce((s, f) => s + f.valor, 0) }]
+    : r.porFornecedor
+  return {
+    mes, rotulo: rotuloPeriodo(periodo), de: periodo.de, ate: periodo.ate, mesAnterior: proximoMes(mes, -1),
+    proximo: proximoMes(mes, 1) <= hoje.slice(0, 7) ? proximoMes(mes, 1) : null, nomeAnterior: MES_CURTO[Number(meses[4].de.slice(5, 7)) - 1],
+    faturamento: formatarReais(r.faturamento), faturamentoAnterior: formatarReais(ant.faturamento), varFaturamento: variacaoPct(r.faturamento, ant.faturamento),
+    lucro: formatarReais(r.lucro), lucroNegativo: r.lucro < 0, lucroPct: pctDe(r.lucro, r.faturamento), varLucro: variacaoPct(r.lucro, ant.lucro),
+    aprovados: r.aprovados, orcados: r.orcados, taxa: r.taxaFechamento, taxaAnterior: ant.taxaFechamento,
+    material: formatarReais(r.material), instalacaoArte: formatarReais(r.instalacaoArte),
+    historico: rels.map((x, i) => ({ mes: MES_CURTO[Number(meses[i].de.slice(5, 7)) - 1], faturamento: x.faturamento, lucro: Math.max(0, Math.min(x.lucro, x.faturamento)) })),
+    dinheiro: r.faturamento > 0 ? [
+      { rotulo: 'Mão de obra (lucro)', valor: formatarReais(r.lucro), pct: pctDe(r.lucro, r.faturamento) },
+      { rotulo: 'Material', valor: formatarReais(Math.max(0, r.material)), pct: pctDe(Math.max(0, r.material), r.faturamento) },
+      { rotulo: 'Instalação e arte', valor: formatarReais(Math.max(0, r.instalacaoArte)), pct: pctDe(Math.max(0, r.instalacaoArte), r.faturamento) },
+    ] : [],
+    servicos: r.servicos.map((s) => ({ categoria: s.categoria, icone: icones.get(s.categoria) ?? '', pedidos: s.pedidos, valor: formatarReais(s.valor), fracao: s.valor / maxServ })),
+    fornecedores: fornecedores.map((f) => ({ nome: f.nome, valor: formatarReais(f.valor), pct: pctDe(f.valor, r.material) })),
+    clientes: r.clientes.map((c) => ({ nome: c.nome, pedidos: c.pedidos, valor: formatarReais(c.valor) })),
+    atendentes: r.atendentes.map((a) => ({ nome: a.nome, orcados: a.orcados, aprovados: a.aprovados, taxa: a.taxa, valor: formatarReais(a.valor) })),
+    pedidos: r.pedidos.map((p) => ({
+      id: p.id, os: p.os, aprovado: p.aprovado, cliente: p.clienteNome, resumo: p.resumoItens, status: p.status, rotulo: ROTULO_STATUS[p.status],
+      total: formatarReais(p.total), lucro: formatarReais(p.lucro),
+    })),
   }
 }
 
@@ -182,6 +228,8 @@ export function rotaApp(repo: Repositorio, caminho: string, u: URL): unknown {
       barra, entrada: entradaInicial(p),
     }
   }
+
+  if (caminho === '/api/app/relatorio') return relatorioMes(repo, u.searchParams.get('mes') ?? hoje.slice(0, 7), hoje)
 
   if ((m = /^\/api\/app\/cliente\/(\d+)$/.exec(caminho))) {
     const id = Number(m[1])
