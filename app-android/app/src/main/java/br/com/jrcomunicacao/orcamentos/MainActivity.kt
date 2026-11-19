@@ -1,0 +1,163 @@
+package br.com.jrcomunicacao.orcamentos
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import br.com.jrcomunicacao.orcamentos.telas.ClienteTela
+import br.com.jrcomunicacao.orcamentos.telas.ClientesTela
+import br.com.jrcomunicacao.orcamentos.telas.ConectarTela
+import br.com.jrcomunicacao.orcamentos.telas.InicioTela
+import br.com.jrcomunicacao.orcamentos.telas.OrcamentoTela
+import br.com.jrcomunicacao.orcamentos.telas.OrcamentosTela
+import br.com.jrcomunicacao.orcamentos.ui.CoresClaras
+import br.com.jrcomunicacao.orcamentos.ui.JR
+import br.com.jrcomunicacao.orcamentos.ui.TemaJR
+import kotlinx.coroutines.launch
+
+/** Acesso à API e aos avisos (snackbar) em qualquer tela. */
+class Contexto(val api: Api, val avisar: (String) -> Unit, val pedirPin: () -> Unit)
+val LocalApp = staticCompositionLocalOf<Contexto> { error("sem app") }
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(salvo: Bundle?) {
+        super.onCreate(salvo)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(CoresClaras.fundo.toArgb(), android.graphics.Color.BLACK),
+            navigationBarStyle = SystemBarStyle.auto(CoresClaras.cartao.toArgb(), android.graphics.Color.BLACK),
+        )
+        val api = Api(applicationContext)
+        setContent { TemaJR { App(api) } }
+    }
+}
+
+private enum class Fase { Conectar, Pronto }
+
+@Composable
+private fun App(api: Api) {
+    var fase by remember { mutableStateOf(if (api.temSessao) Fase.Pronto else Fase.Conectar) }
+    val avisos = remember { SnackbarHostState() }
+    val escopo = rememberCoroutineScope()
+    val ctx = Contexto(api, { m -> escopo.launch { avisos.showSnackbar(m) } }, { fase = Fase.Conectar })
+
+    // Começa procurando o PC (o endereço pode ter mudado desde a última vez).
+    LaunchedEffect(Unit) { if (fase == Fase.Pronto && api.acharPc() == null) fase = Fase.Conectar }
+
+    CompositionLocalProvider(LocalApp provides ctx) {
+        AnimatedContent(fase, transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(200)) }, label = "fase") { f ->
+            when (f) {
+                Fase.Conectar -> ConectarTela { fase = Fase.Pronto }
+                Fase.Pronto -> Principal(avisos)
+            }
+        }
+    }
+}
+
+private data class Aba(val rota: String, val nome: String, val icone: androidx.compose.ui.graphics.vector.ImageVector)
+private val ABAS = listOf(
+    Aba("inicio", "Início", Icons.Outlined.Home),
+    Aba("orcamentos", "Orçamentos", Icons.Outlined.Description),
+    Aba("clientes", "Clientes", Icons.Outlined.People),
+)
+
+@Composable
+private fun Principal(avisos: SnackbarHostState) {
+    val nav = rememberNavController()
+    val atual by nav.currentBackStackEntryAsState()
+    val rota = atual?.destination?.route
+    val c = JR.cores
+    Scaffold(
+        containerColor = c.fundo,
+        snackbarHost = { SnackbarHost(avisos) },
+        bottomBar = {
+            NavigationBar(containerColor = c.cartao, tonalElevation = 0.dp) {
+                ABAS.forEach { a ->
+                    val ativa = rota == a.rota || (a.rota == "orcamentos" && rota?.startsWith("orcamento/") == true) ||
+                        (a.rota == "clientes" && rota?.startsWith("cliente/") == true)
+                    NavigationBarItem(
+                        selected = ativa,
+                        onClick = { irPara(nav, a.rota) },
+                        icon = { Icon(a.icone, null) },
+                        label = { Text(a.nome) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = c.texto, selectedTextColor = c.texto, indicatorColor = c.sup,
+                            unselectedIconColor = c.texto3, unselectedTextColor = c.texto3,
+                        ),
+                    )
+                }
+            }
+        },
+    ) { margens ->
+        Box(Modifier.fillMaxSize().background(c.fundo).padding(margens)) {
+            NavHost(
+                nav, startDestination = "inicio",
+                enterTransition = { slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
+                exitTransition = { fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(220)) },
+                popExitTransition = { slideOutHorizontally(tween(220)) { it / 6 } + fadeOut(tween(200)) },
+            ) {
+                composable("inicio") { InicioTela(abrir = { nav.navigate("orcamento/$it") }) }
+                composable("orcamentos") { OrcamentosTela(abrir = { nav.navigate("orcamento/$it") }) }
+                composable("clientes") { ClientesTela(abrir = { nav.navigate("cliente/$it") }) }
+                composable("orcamento/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
+                    OrcamentoTela(it.arguments!!.getInt("id"), voltar = { nav.popBackStack() })
+                }
+                composable("cliente/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
+                    ClienteTela(it.arguments!!.getInt("id"), abrir = { o -> nav.navigate("orcamento/$o") }, voltar = { nav.popBackStack() })
+                }
+            }
+        }
+    }
+}
+
+private fun irPara(nav: NavHostController, rota: String) {
+    nav.navigate(rota) {
+        popUpTo(nav.graph.startDestinationId) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+

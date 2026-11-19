@@ -82,6 +82,17 @@ describe('servidor do celular', () => {
     expect(r).toEqual({ ok: true, valor: [] })
   })
 
+  test('telas do app: início e lista prontos, orçamento inexistente 404', async () => {
+    const c = await entrar()
+    const ini = await (await fetch(base + '/api/app/inicio', { headers: { Cookie: c } })).json()
+    expect(ini.numeros.aguardando).toBe(0)
+    expect(ini.parados).toEqual([])
+    const l = await (await fetch(base + '/api/app/orcamentos', { headers: { Cookie: c } })).json()
+    expect(l).toEqual({ lista: [], contagem: { aguardando: 0, producao: 0, entregue: 0, cancelado: 0 } })
+    expect((await fetch(base + '/api/app/orcamento/999', { headers: { Cookie: c } })).status).toBe(404)
+    expect((await fetch(base + '/api/app/inicio')).status).toBe(401)
+  })
+
   test('só os canais liberados e só JSON', async () => {
     const c = await entrar()
     expect((await canal(c, 'sistema:restaurarBackup')).status).toBe(404)
