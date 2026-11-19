@@ -72,7 +72,7 @@ describe('servidor do celular', () => {
     const { segredo } = await r.json()
     expect(segredo).toMatch(/^[0-9a-f]{64}$/)
     const n = 'ab'.repeat(16)
-    const prova = createHmac('sha256', segredo).update(n).digest('hex')
+    const prova = createHmac('sha256', segredo).update(`${n}|127.0.0.1`).digest('hex')
     expect(await (await fetch(base + '/ola?n=' + n)).text()).toBe('jr-orcamentos ' + prova)
     expect(await (await fetch(base + '/ola')).text()).toBe('jr-orcamentos')
   })

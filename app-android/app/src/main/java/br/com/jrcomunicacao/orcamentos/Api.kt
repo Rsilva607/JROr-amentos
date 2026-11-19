@@ -131,13 +131,16 @@ class Api(contexto: Context) {
             if (segredo == null) r.startsWith("jr-orcamentos")
             else {
                 val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(segredo.toByteArray(), "HmacSHA256")) }
-                val esperado = "jr-orcamentos " + mac.doFinal(n.toByteArray()).joinToString("") { "%02x".format(it) }
+                // o PC assina junto o IP em que recebeu o pedido: só bate se for o mesmo IP a que este celular se conectou
+                val esperado = "jr-orcamentos " + mac.doFinal("$n|${URL(base).host}".toByteArray()).joinToString("") { "%02x".format(it) }
                 MessageDigest.isEqual(r.toByteArray(), esperado.toByteArray())
             }
         } catch (e: Exception) { false }
 
         /** Varre a rede do Wi-Fi (x.x.x.1 a 254) atrás do PC. */
         suspend fun procurar(segredo: String?): String? = coroutineScope {
+            // pelo cabo USB (adb reverse) o PC aparece no próprio celular; tenta antes de varrer o Wi-Fi
+            "http://127.0.0.1:$PORTA".takeIf { responde(it, 500, segredo) }?.let { return@coroutineScope it }
             val prefixo = prefixoDaRede() ?: return@coroutineScope null
             val limite = Semaphore(48)
             (1..254).map { i ->

@@ -168,6 +168,8 @@ function iniciar(): void {
         userData, repo, pastaBanco: dirname(r.estado.caminho), pastaRenderer: join(__dirname, '../renderer'),
         ponte: ponteCelular, paginaEntrar: entrarCelular, canal: (n) => canais.get(n), gerarPdf,
         ficha: { pagina: paginaFicha, estaticos: estaticosFicha() },
+        // só para testar com o programa instalado aberto ao lado (a porta 8130 já estaria em uso)
+        ...(process.env['JR_PORTA_CELULAR'] ? { porta: Number(process.env['JR_PORTA_CELULAR']) } : {}),
       })
       registrarCelular(celular, userData, handle)
       void celular.aplicar()

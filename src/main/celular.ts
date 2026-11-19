@@ -123,7 +123,9 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
     const p = u.pathname
     if (p === '/ola') { // o app do celular procura o PC na rede por aqui; com ?n= prova que é o PC pareado (HMAC do segredo)
       const n = u.searchParams.get('n'), segredo = lerConfigLocal(deps.userData).celular?.segredo
-      const prova = n && segredo && /^[0-9a-f]{32}$/.test(n) ? ' ' + createHmac('sha256', segredo).update(n).digest('hex') : ''
+      // a prova inclui o IP em que o pedido chegou: um PC falso que repasse a pergunta para cá recebe a prova do IP errado
+      const ip = (req.socket.localAddress ?? '').replace(/^::ffff:/, '')
+      const prova = n && segredo && /^[0-9a-f]{32}$/.test(n) ? ' ' + createHmac('sha256', segredo).update(`${n}|${ip}`).digest('hex') : ''
       return enviar(res, 200, 'text/plain; charset=utf-8', 'jr-orcamentos' + prova)
     }
     if (p === '/entrar') return enviar(res, 200, 'text/html; charset=utf-8', deps.paginaEntrar)
@@ -252,10 +254,10 @@ export function registrarCelular(celular: ReturnType<typeof criarCelular>, userD
       if (o.ligado !== undefined && typeof o.ligado !== 'boolean') throw new Error('Opção inválida')
       const atual = lerConfigLocal(userData)
       const cel: ConfigCelular = atual.celular ?? { ligado: false, pin: null, sessoes: [] }
-      // PIN novo: os celulares já liberados precisam digitar o novo.
-      const novo: ConfigCelular = o.pin !== undefined ? { ...cel, pin: hashPin(o.pin as string), sessoes: [] } : { ...cel }
+      // PIN novo: os celulares já liberados precisam do novo PIN e o segredo de pareamento é refeito
+      const novo: ConfigCelular = o.pin !== undefined ? { ligado: cel.ligado, pin: hashPin(o.pin as string), sessoes: [] } : { ...cel }
       if (o.ligado !== undefined) novo.ligado = o.ligado as boolean
-      if (!novo.ligado) novo.sessoes = [] // desligou: os celulares precisam do PIN de novo
+      if (!novo.ligado) { novo.sessoes = []; delete novo.segredo } // desligou: os celulares precisam parear de novo
       if (novo.ligado && !novo.pin) throw new Error('Defina um PIN antes de ligar')
       gravarConfigLocal(userData, { ...atual, celular: novo })
       await celular.aplicar()
