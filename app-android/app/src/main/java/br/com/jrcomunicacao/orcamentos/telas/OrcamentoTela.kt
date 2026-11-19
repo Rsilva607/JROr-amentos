@@ -76,7 +76,7 @@ fun OrcamentoTela(id: Int, voltar: () -> Unit) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
-    val carga = rememberCarga(id) { orcamento(obj("/api/app/orcamento/$id")) }
+    val carga = rememberCarga("orcamento/$id") { orcamento(obj("/api/app/orcamento/$id")) }
     var confirmar by remember { mutableStateOf<Transicao?>(null) }
     var baixando by remember { mutableStateOf<String?>(null) }
 

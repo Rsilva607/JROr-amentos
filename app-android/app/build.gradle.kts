@@ -33,15 +33,25 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix = ".teste" // o app de teste fica ao lado do app de verdade, sem substituí-lo
+            applicationIdSuffix = ".teste"
             resValue("string", "nome_app", "JR Teste")
+            buildConfigField("boolean", "USB", "true")
         }
         release {
             resValue("string", "nome_app", "JR Orçamentos")
+            buildConfigField("boolean", "USB", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.getByName("jr")
+        }
+        // Igual ao de verdade (otimizado, rápido), mas instala ao lado dele e acha o PC também pelo cabo USB.
+        create("usb") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".teste"
+            resValue("string", "nome_app", "JR Teste")
+            buildConfigField("boolean", "USB", "true")
+            matchingFallbacks += listOf("release")
         }
     }
     compileOptions {
@@ -64,4 +74,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // instala os perfis de desempenho do Compose já na instalação (sem ele as primeiras telas rodam mais lentas)
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 }

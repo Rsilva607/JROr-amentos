@@ -67,7 +67,7 @@ fun InicioTela(abrir: (Int) -> Unit) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
-    val carga = rememberCarga { inicio(obj("/api/app/inicio")) }
+    val carga = rememberCarga("inicio") { inicio(obj("/api/app/inicio")) }
     var entregando by remember { mutableStateOf<ItemLista?>(null) }
     val hoje = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("pt", "BR"))).replaceFirstChar { it.uppercase() } }
 

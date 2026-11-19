@@ -42,7 +42,7 @@ private fun sem(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replac
 
 @Composable
 fun ClientesTela(abrir: (Int) -> Unit) {
-    val carga = rememberCarga { clientes(lista("/api/app/clientes")) }
+    val carga = rememberCarga("clientes") { clientes(lista("/api/app/clientes")) }
     var busca by rememberSaveable { mutableStateOf("") }
     ComCarga(carga) { todos ->
         val t = sem(busca.trim())
@@ -78,7 +78,7 @@ fun ClientesTela(abrir: (Int) -> Unit) {
 fun ClienteTela(id: Int, abrir: (Int) -> Unit, voltar: () -> Unit) {
     val app = LocalApp.current
     val ctx = LocalContext.current
-    val carga = rememberCarga(id) { clienteDetalhe(obj("/api/app/cliente/$id")) }
+    val carga = rememberCarga("cliente/$id") { clienteDetalhe(obj("/api/app/cliente/$id")) }
     Column(Modifier.fillMaxSize()) {
         BarraVoltar("Cliente", null, voltar)
         ComCarga(carga) { d ->

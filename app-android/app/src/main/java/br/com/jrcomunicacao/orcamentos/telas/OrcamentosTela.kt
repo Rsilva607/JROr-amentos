@@ -58,7 +58,7 @@ private fun sem(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replac
 
 @Composable
 fun OrcamentosTela(abrir: (Int) -> Unit) {
-    val carga = rememberCarga { orcamentos(obj("/api/app/orcamentos")) }
+    val carga = rememberCarga("orcamentos") { orcamentos(obj("/api/app/orcamentos")) }
     var filtro by rememberSaveable { mutableStateOf<String?>(null) }
     var busca by rememberSaveable { mutableStateOf("") }
 

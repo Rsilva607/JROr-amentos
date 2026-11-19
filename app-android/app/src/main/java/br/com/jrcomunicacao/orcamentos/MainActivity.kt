@@ -59,7 +59,10 @@ import br.com.jrcomunicacao.orcamentos.ui.TemaJR
 import kotlinx.coroutines.launch
 
 /** Acesso à API e aos avisos (snackbar) em qualquer tela. */
-class Contexto(val api: Api, val avisar: (String) -> Unit, val pedirPin: () -> Unit)
+class Contexto(val api: Api, val avisar: (String) -> Unit, val pedirPin: () -> Unit) {
+    /** Último dado de cada tela: ao voltar para ela, mostra na hora e atualiza por trás. */
+    val memoria = HashMap<String, Any?>()
+}
 val LocalApp = staticCompositionLocalOf<Contexto> { error("sem app") }
 
 class MainActivity : ComponentActivity() {
@@ -81,7 +84,7 @@ private fun App(api: Api) {
     var fase by remember { mutableStateOf(if (api.temSessao) Fase.Pronto else Fase.Conectar) }
     val avisos = remember { SnackbarHostState() }
     val escopo = rememberCoroutineScope()
-    val ctx = Contexto(api, { m -> escopo.launch { avisos.showSnackbar(m) } }, { fase = Fase.Conectar })
+    val ctx = remember { Contexto(api, { m -> escopo.launch { avisos.showSnackbar(m) } }, { fase = Fase.Conectar }) }
 
     // Começa procurando o PC (o endereço pode ter mudado desde a última vez).
     LaunchedEffect(Unit) { if (fase == Fase.Pronto && api.acharPc() == null) fase = Fase.Conectar }

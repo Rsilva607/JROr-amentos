@@ -13,7 +13,7 @@ const GRADLE = process.env.GRADLE || join(homedir(), 'ferramentas', 'gradle-8.10
 const OBRA = join(tmpdir(), 'jr-app-nativo')
 const versao = JSON.parse(readFileSync(join(AQUI, '..', 'package.json'), 'utf8')).version
 const SAIDA = join(AQUI, '..', 'dist', `JR Orçamentos ${versao}.apk`)
-const so = process.argv[2] === 'debug' ? 'Debug' : 'Release'
+const so = process.argv[2] === 'debug' ? 'Debug' : process.argv[2] === 'usb' ? 'Usb' : 'Release'
 
 if (!existsSync(join(homedir(), '.jr-android', 'jr-orcamentos.keystore'))) throw new Error('Falta a chave de assinatura em ~/.jr-android (sem ela o celular não atualiza o app)')
 

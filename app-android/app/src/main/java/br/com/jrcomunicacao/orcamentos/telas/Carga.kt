@@ -27,13 +27,14 @@ class Carga<T> {
     fun recarregar() { atualizando = true; vez++ }
 }
 
+@Suppress("UNCHECKED_CAST")
 @Composable
-fun <T> rememberCarga(vararg chaves: Any?, busca: suspend Api.() -> T): Carga<T> {
+fun <T> rememberCarga(chave: String, busca: suspend Api.() -> T): Carga<T> {
     val app = LocalApp.current
-    val c = remember(*chaves) { Carga<T>() }
-    LaunchedEffect(c.vez, *chaves) {
+    val c = remember(chave) { Carga<T>().apply { dados = app.memoria[chave] as T? } }
+    LaunchedEffect(c.vez, chave) {
         try {
-            c.dados = app.api.busca()
+            c.dados = app.api.busca().also { app.memoria[chave] = it }
             c.erro = null
         } catch (e: PrecisaPin) {
             app.pedirPin()

@@ -140,7 +140,7 @@ class Api(contexto: Context) {
         /** Varre a rede do Wi-Fi (x.x.x.1 a 254) atrás do PC. */
         suspend fun procurar(segredo: String?): String? = coroutineScope {
             // só na versão de teste (cabo USB + adb reverse): no app de verdade outro app do celular poderia ouvir nessa porta e pegar o PIN
-            if (BuildConfig.DEBUG) "http://127.0.0.1:$PORTA".takeIf { responde(it, 500, segredo) }?.let { return@coroutineScope it }
+            if (BuildConfig.USB) "http://127.0.0.1:$PORTA".takeIf { responde(it, 500, segredo) }?.let { return@coroutineScope it }
             val prefixo = prefixoDaRede() ?: return@coroutineScope null
             val limite = Semaphore(48)
             (1..254).map { i ->
