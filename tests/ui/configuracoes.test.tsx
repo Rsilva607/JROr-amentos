@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
 import Configuracoes from '../../src/renderer/src/telas/Configuracoes'
@@ -61,6 +61,25 @@ const aba = (n: string): boolean => fireEvent.click(screen.getByRole('button', {
 const digitar = (rotulo: string, v: string): boolean => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: v } })
 
 describe('Configurações', () => {
+  test('Celular: liga com PIN e mostra o endereço; no celular some banco e celular', async () => {
+    instalar()
+    const info = { ligado: false, temPin: false, enderecos: [] as string[], erro: null }
+    const s2 = sistema as Record<string, unknown>
+    s2.infoCelular = vi.fn(async () => ok(info))
+    s2.definirCelular = vi.fn(async () => ok({ ligado: true, temPin: true, enderecos: ['http://192.168.0.7:8130'], erro: null }))
+    await montar()
+    aba('Acesso pelo celular')
+    fireEvent.change(await screen.findByLabelText('PIN do celular'), { target: { value: '1234' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar PIN' }))
+    expect(await screen.findByText('http://192.168.0.7:8130')).toBeTruthy()
+    expect(s2.definirCelular).toHaveBeenCalledWith({ pin: '1234' })
+    cleanup()
+    s2.celular = true
+    await montar()
+    expect(screen.queryByRole('button', { name: 'Banco de dados e backup' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Acesso pelo celular' })).toBeNull()
+  })
+
   test('carrega e salva Empresa; condições sem linhas vazias', async () => {
     instalar()
     const sujo = vi.fn()
@@ -301,11 +320,11 @@ describe('Configurações', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))
     await screen.findByLabelText('Nome')
     digitar('Nome', 'Mudou')
-    fireEvent.click(screen.getByRole('button', { name: 'Clientes' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Menu principal' })).getByRole('button', { name: 'Clientes' }))
     expect(await screen.findByText('Sair sem salvar?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('Mudou')
-    fireEvent.click(screen.getByRole('button', { name: 'Clientes' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Menu principal' })).getByRole('button', { name: 'Clientes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sair sem salvar' }))
     await waitFor(() => expect(screen.queryByLabelText('Nome')).toBeNull())
   })

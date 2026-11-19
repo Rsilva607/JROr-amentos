@@ -46,7 +46,7 @@ export function dentro(base: string, alvo: string): boolean {
 }
 
 /** Período vindo do renderer: duas datas AAAA-MM-DD reais, de <= até (entra na rota do PDF, então nada além disso passa). */
-function periodoValido(p: unknown): Periodo {
+export function periodoValido(p: unknown): Periodo {
   const o = (p ?? {}) as { de?: unknown; ate?: unknown }
   const dia = (v: unknown): string => {
     const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null
@@ -61,7 +61,7 @@ function periodoValido(p: unknown): Periodo {
 }
 
 /** `AAAA-MM` quando o período é um mês inteiro, senão `<de> a <até>`. */
-function sufixoPeriodo(p: Periodo): string {
+export function sufixoPeriodo(p: Periodo): string {
   const [a, m] = p.de.split('-').map(Number)
   const mes = periodoDoMes(a, m)
   return p.de === mes.de && p.ate === mes.ate ? p.de.slice(0, 7) : `${p.de} a ${p.ate}`

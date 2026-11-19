@@ -7,7 +7,7 @@ import { diasEntre, haQuanto } from '@shared/visual'
 import { useAviso } from '../aviso'
 import { duplicarEAbrir } from '../duplicar'
 import { Dialogo } from '../ui'
-import { CLASSE_ST } from '../comum'
+import { CLASSE_ST, mostrarNoCelular } from '../comum'
 import type { OpcoesAbrir } from '../comum'
 import { Avatar, Progresso } from '../componentes/Visual'
 
@@ -168,7 +168,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
               <tbody key={`${gi}-${g.letra}`}>
                 <tr className="cli-letra"><th scope="rowgroup" colSpan={3}>{g.letra}</th></tr>
                 {g.clientes.map((c) => (
-                  <tr key={c.id} className={`clic${atual?.id === c.id ? ' sel' : ''}`} aria-selected={atual?.id === c.id} onClick={() => setSelecionado(c.id)}>
+                  <tr key={c.id} className={`clic${atual?.id === c.id ? ' sel' : ''}`} aria-selected={atual?.id === c.id} onClick={() => { setSelecionado(c.id); mostrarNoCelular('.cli-direita') }}>
                     <td className="cli-av"><Avatar nome={c.nome} indice={c.id ?? 0} /></td>
                     <td className="cli-nome"><span className="nome">{c.nome}</span>{c.telefone && <div className="sub">{c.telefone}</div>}</td>
                     <td className="n"><span className="cli-qtd" title={plural(c.orcamentos, 'orçamento', 'orçamentos')}>{c.orcamentos}</span></td>

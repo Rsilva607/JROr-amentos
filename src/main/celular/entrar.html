@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#f4f3f0" />
+<title>JR Orçamentos</title>
+<style>
+  :root { color-scheme: light dark; --fundo: #f4f3f0; --sup: #fff; --texto: #1d1d1f; --texto2: #6b6b6b; --borda: rgba(0,0,0,.1); --erro: #b42318; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #161616; --sup: #222; --texto: #f2f2f2; --texto2: #a3a3a3; --borda: rgba(255,255,255,.12); --erro: #f97066; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+  form { width: 100%; max-width: 340px; background: var(--sup); border: 1px solid var(--borda); border-radius: 16px; padding: 24px; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  p { color: var(--texto2); margin: 0 0 20px; font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--texto2); margin-bottom: 6px; }
+  input { width: 100%; font: inherit; font-size: 24px; letter-spacing: .3em; text-align: center; padding: 10px; border: 1px solid var(--borda); border-radius: 10px; background: transparent; color: inherit; }
+  button { width: 100%; margin-top: 16px; min-height: 48px; border: 0; border-radius: 10px; background: var(--texto); color: var(--fundo); font: inherit; font-weight: 500; }
+  #msg { color: var(--erro); font-size: 14px; min-height: 21px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>JR Orçamentos</h1>
+  <p>Digite o PIN definido em Configurações, no computador da loja.</p>
+  <label for="pin">PIN</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required autofocus />
+  <button type="submit">Entrar</button>
+  <p id="msg" role="alert"></p>
+</form>
+<script>
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const msg = document.getElementById('msg')
+    msg.textContent = ''
+    try {
+      const r = await fetch('/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: document.getElementById('pin').value }) })
+      if (r.ok) { location.href = '/'; return }
+      msg.textContent = (await r.json()).erro || 'Não foi possível entrar'
+    } catch { msg.textContent = 'O computador da loja não respondeu' }
+  })
+</script>
+</body>
+</html>

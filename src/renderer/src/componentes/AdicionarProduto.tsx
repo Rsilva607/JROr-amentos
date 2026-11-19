@@ -18,6 +18,7 @@ import { useLista } from '../useLista'
 import { CaixaPreco } from './DetalheCusto'
 import { EncaixeSvg } from './EncaixeSvg'
 import { FormularioItem } from './FormularioItem'
+import { mostrarNoCelular } from '../comum'
 
 interface Categoria { id: number; nome: string; icone: string; ordem: number; ativo: boolean }
 type Filtro = { tipo: 'cat'; nome: string } | { tipo: 'fav' } | null
@@ -78,6 +79,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
     setValor(entradaInicial(p))
     setResultado(null)
     setFoco((n) => n + 1)
+    mostrarNoCelular('.adc-det')
   }
   const { busca, setBusca, destaque, setDestaque, visiveis, tecla, refLinha } = useBuscaProdutos(produtos, escolher, filtroFn)
 
