@@ -119,6 +119,7 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
     if (!hostValido(req.headers.host)) throw new ErroHttp(403, 'Acesso negado')
     const u = new URL(req.url ?? '/', 'http://celular')
     const p = u.pathname
+    if (p === '/ola') return enviar(res, 200, 'text/plain; charset=utf-8', 'jr-orcamentos') // o app do celular procura o PC na rede por aqui
     if (p === '/entrar') return enviar(res, 200, 'text/html; charset=utf-8', deps.paginaEntrar)
     if (p === '/api/entrar' && req.method === 'POST') return entrar(req, res)
 

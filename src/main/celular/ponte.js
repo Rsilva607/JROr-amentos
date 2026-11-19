@@ -21,6 +21,8 @@
 
   /** Baixa o arquivo no celular; devolve o endereço local dele (o "Abrir PDF" do aviso usa). */
   async function baixar(url) {
+    // No app Android, quem baixa e abre é o próprio app (o WebView não baixa blob:)
+    if (window.JRApp) { window.JRApp.baixar(new URL(url, location.href).href); return { ok: true, valor: url } }
     try {
       const r = await fetch(url)
       if (r.status === 401) { location.href = '/entrar'; return { ok: false, erro: 'Digite o PIN de novo' } }
@@ -71,7 +73,11 @@
     salvarCsv: periodo('csv'),
     abrirWhatsapp: async (url) => (typeof url === 'string' && url.startsWith('https://wa.me/')) ? abrir(url) : { ok: false, erro: 'Endereço do WhatsApp inválido' },
     escolherAnexo,
-    abrirArquivo: async (c) => abrir(String(c).startsWith('blob:') ? c : '/arquivo?c=' + encodeURIComponent(c)),
+    abrirArquivo: async (c) => {
+      const s = String(c)
+      if (window.JRApp) { window.JRApp.baixar(new URL(s.startsWith('/api/') ? s : '/arquivo?c=' + encodeURIComponent(s), location.href).href); return { ok: true, valor: undefined } }
+      return abrir(s.startsWith('blob:') ? s : '/arquivo?c=' + encodeURIComponent(s))
+    },
     lerAnexoImagem: (c) => canal('sistema:lerAnexoImagem', [c]).catch(erro),
     abrirFicha: async (id) => abrir('/ficha/' + id),
     pdfPronto: () => {},
