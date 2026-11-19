@@ -110,7 +110,7 @@ fun <T> JSONArray.lista(f: (JSONObject) -> T): List<T> = (0 until length()).map 
 
 /** Lista de produtos para escolher: categorias com ícone, favoritos, busca e o item avulso. */
 @Composable
-fun EscolherProduto(fechar: () -> Unit, escolher: (Int) -> Unit, avulso: () -> Unit) {
+fun EscolherProduto(fechar: () -> Unit, escolher: (Int) -> Unit, avulso: (() -> Unit)? = null, titulo: String = "Adicionar produto") {
     BackHandler(onBack = fechar)
     val carga = rememberCarga("catalogo") { obj("/api/app/catalogo") }
     var busca by rememberSaveable { mutableStateOf("") }
@@ -119,7 +119,7 @@ fun EscolherProduto(fechar: () -> Unit, escolher: (Int) -> Unit, avulso: () -> U
     val c = JR.cores
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        BarraVoltar("Adicionar produto", null, fechar)
+        BarraVoltar(titulo, null, fechar)
         ComCarga(carga) { d ->
             val termo = sem(busca.trim())
             val produtos = d.getJSONArray("produtos").lista { it }.filter { p ->
@@ -137,7 +137,7 @@ fun EscolherProduto(fechar: () -> Unit, escolher: (Int) -> Unit, avulso: () -> U
                         }
                     }
                 }
-                item {
+                if (avulso != null) item {
                     Cartao(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), aoTocar = avulso, preenchimento = 14.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.EditNote, null, tint = c.texto2)
@@ -177,7 +177,7 @@ private fun entradaAvulsa() = JSONObject()
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ItemTela(produtoId: Int?, existente: JSONObject?, fechar: () -> Unit, pronto: (JSONObject) -> Unit) {
+fun ItemTela(produtoId: Int?, existente: JSONObject?, fechar: () -> Unit, simular: Boolean = false, pronto: (JSONObject) -> Unit = {}) {
     BackHandler(onBack = fechar)
     val app = LocalApp.current
     val escopo = rememberCoroutineScope()
@@ -256,6 +256,7 @@ fun ItemTela(produtoId: Int?, existente: JSONObject?, fechar: () -> Unit, pronto
                             CampoReais("Valor total", e.centOu("precoManual"), { v -> muda { poe("precoManual", v) } }, Modifier.weight(1f))
                         }
                     } else FormularioProduto(prod, e, res, modoAlvo, { modoAlvo = it; muda { poe("maoDeObraPct", null).poe("precoAlvo", null) } }, ::muda)
+                    if (simular) res?.optJSONObject("divisao")?.let { Divisao(it, res?.optString("descricao").orEmpty()) }
                 }
                 // preço sempre à vista, com o botão de adicionar
                 Column(Modifier.fillMaxWidth().background(c.cartao).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -263,10 +264,13 @@ fun ItemTela(produtoId: Int?, existente: JSONObject?, fechar: () -> Unit, pronto
                     val total = r?.optString("totalTexto")?.takeIf { !r.isNull("totalTexto") }
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(total ?: "—", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = c.texto, modifier = Modifier.weight(1f))
-                        if (r != null && !r.isNull("unitarioTexto")) Text("${r.optString("unitarioTexto")} / un", color = c.texto3)
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (r != null && !r.isNull("unitarioTexto")) Text("${r.optString("unitarioTexto")} / un", color = c.texto3)
+                            if (simular && r != null && !r.isNull("porM2Texto")) Text("${r.optString("porM2Texto")} / m²", color = c.texto3)
+                        }
                     }
                     if (r != null && total == null) r.optJSONArray("avisos")?.optString(0)?.takeIf { it.isNotBlank() }?.let { Text(it, color = c.alerta, style = MaterialTheme.typography.bodySmall) }
-                    Botao(if (enviando) "Calculando…" else if (existente != null) "Salvar alterações" else "Adicionar ao orçamento", Modifier.fillMaxWidth(), tipo = TipoBotao.Principal, ativo = !enviando && total != null) { confirmar() }
+                    if (!simular) Botao(if (enviando) "Calculando…" else if (existente != null) "Salvar alterações" else "Adicionar ao orçamento", Modifier.fillMaxWidth(), tipo = TipoBotao.Principal, ativo = !enviando && total != null) { confirmar() }
                 }
             }
         }
@@ -358,6 +362,25 @@ private fun FormularioProduto(p: JSONObject, e: JSONObject, res: JSONObject?, mo
             Text("${if (folhas == 1) "Com a mesma folha" else "Com as mesmas $folhas folhas"} saem ${br.com.jrcomunicacao.orcamentos.ui.numeroTexto(sug)}", color = c.atencaoForte, modifier = Modifier.weight(1f))
             Botao("Usar") { muda { put("quantidade", sug) } }
         }
+    }
+}
+
+/** Simulador: para onde vai o preço (mesma divisão do PC: mão de obra é o que sobra). */
+@Composable
+private fun Divisao(d: JSONObject, descricao: String) {
+    val c = JR.cores
+    Etapa("Para onde vai o preço") {
+        if (descricao.isNotBlank()) Text(descricao, color = c.texto2, style = MaterialTheme.typography.bodySmall)
+        Row(
+            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(c.okFundo).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Mão de obra", color = c.texto2, modifier = Modifier.weight(1f))
+            Text("${d.optString("maoDeObra")} · ${d.optInt("maoDeObraPct")}%", color = if (d.optBoolean("abaixoDoCusto")) c.alerta else c.lucro, fontWeight = FontWeight.SemiBold)
+        }
+        if (d.optBoolean("abaixoDoCusto")) Text("abaixo do custo", color = c.alerta, style = MaterialTheme.typography.bodySmall)
+        listOf("Material" to d.optString("material"), "Arte" to d.optString("arte").takeIf { !d.isNull("arte") }, "Instalação" to d.optString("instalacao").takeIf { !d.isNull("instalacao") })
+            .forEach { (rotulo, valor) -> if (valor != null) Row { Text(rotulo, color = c.texto2, modifier = Modifier.weight(1f)); Text(valor, color = c.texto) } }
     }
 }
 

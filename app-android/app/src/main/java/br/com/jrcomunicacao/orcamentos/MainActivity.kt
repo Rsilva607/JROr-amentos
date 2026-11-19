@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -55,6 +56,8 @@ import br.com.jrcomunicacao.orcamentos.telas.ClientesTela
 import br.com.jrcomunicacao.orcamentos.telas.ConectarTela
 import br.com.jrcomunicacao.orcamentos.telas.EditorTela
 import br.com.jrcomunicacao.orcamentos.telas.InicioTela
+import br.com.jrcomunicacao.orcamentos.telas.MaisTela
+import br.com.jrcomunicacao.orcamentos.telas.SimuladorTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentoTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentosTela
 import br.com.jrcomunicacao.orcamentos.ui.CoresClaras
@@ -108,6 +111,7 @@ private val ABAS = listOf(
     Aba("inicio", "Início", Icons.Outlined.Home),
     Aba("orcamentos", "Orçamentos", Icons.Outlined.Description),
     Aba("clientes", "Clientes", Icons.Outlined.People),
+    Aba("mais", "Mais", Icons.Outlined.MoreHoriz),
 )
 
 @Composable
@@ -129,7 +133,8 @@ private fun Principal(avisos: SnackbarHostState) {
             if (!editando) NavigationBar(containerColor = c.cartao, tonalElevation = 0.dp) {
                 ABAS.forEach { a ->
                     val ativa = rota == a.rota || (a.rota == "orcamentos" && rota?.startsWith("orcamento/") == true) ||
-                        (a.rota == "clientes" && rota?.startsWith("cliente/") == true)
+                        (a.rota == "clientes" && rota?.startsWith("cliente/") == true) ||
+                        (a.rota == "mais" && rota == "simulador")
                     NavigationBarItem(
                         selected = ativa,
                         onClick = { irPara(nav, a.rota) },
@@ -155,6 +160,8 @@ private fun Principal(avisos: SnackbarHostState) {
                 composable("inicio") { InicioTela(abrir = { nav.navigate("orcamento/$it") }) }
                 composable("orcamentos") { OrcamentosTela(abrir = { nav.navigate("orcamento/$it") }) }
                 composable("clientes") { ClientesTela(abrir = { nav.navigate("cliente/$it") }) }
+                composable("mais") { MaisTela(abrir = { nav.navigate(it) }) }
+                composable("simulador") { SimuladorTela(voltar = { nav.popBackStack() }) }
                 composable("orcamento/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
                     val id = it.arguments!!.getInt("id")
                     OrcamentoTela(id, voltar = { nav.popBackStack() }, editar = { nav.navigate("editar/$id") })

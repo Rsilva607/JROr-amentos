@@ -118,6 +118,8 @@ describe('servidor do celular', () => {
     const calc = await post('/api/app/calcular', { entrada })
     expect(calc.item).not.toBeNull()
     expect(calc.totalTexto).toMatch(/^R\$/)
+    expect(calc.divisao.material).toMatch(/^R\$/)
+    if (prod.pedeMedida) expect(calc.porM2Texto).toMatch(/^R\$/)
     const o = { ...novo.orcamento, cliente: { ...novo.orcamento.cliente, nome: 'Cliente do celular' }, atendente: 'Ana', itens: [calc.item] }
     const previa = await post('/api/app/previa', { orcamento: o })
     expect(previa.resumo.total).toMatch(/^R\$/)

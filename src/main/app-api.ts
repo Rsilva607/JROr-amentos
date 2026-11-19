@@ -1,4 +1,5 @@
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
+import { precoPorM2 } from '@shared/detalhe'
 import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
 import { entradaPadrao } from '@shared/motor/orcamento'
@@ -49,6 +50,21 @@ function resumoTexto(o: Orcamento, repo: Repositorio): Record<string, unknown> {
   }
 }
 
+/** O que o Simulador do PC mostra ao lado do preço: por m² e para onde vai o dinheiro (mão de obra = o resto). */
+function simulacao(e: ItemEntrada, c: ReturnType<typeof calcularItem>): Record<string, unknown> {
+  const m2 = precoPorM2(e, c.total)
+  if (c.total === null || c.total <= 0) return { porM2Texto: null, divisao: null }
+  const mo = c.total - c.material - c.arte - c.instalacao
+  return {
+    porM2Texto: m2 === null ? null : formatarReais(m2),
+    divisao: {
+      maoDeObra: formatarReais(mo), maoDeObraPct: Math.round((mo / c.total) * 100), abaixoDoCusto: mo < 0,
+      material: formatarReais(Math.round(c.material)), arte: c.arte > 0 ? formatarReais(c.arte) : null,
+      instalacao: c.instalacao > 0 ? formatarReais(c.instalacao) : null,
+    },
+  }
+}
+
 /** Rotas que recebem dados do app (montar orçamento). O corpo já veio do celular autenticado pelo PIN. */
 export function rotaAppPost(repo: Repositorio, caminho: string, corpo: unknown): unknown {
   const b = (corpo ?? {}) as Record<string, unknown>
@@ -63,6 +79,7 @@ export function rotaAppPost(repo: Repositorio, caminho: string, corpo: unknown):
       maoDeObraPct: num(c.maoDeObraPct), sugestaoQtd: c.sugestaoQtd, chapa: c.encaixe?.tipo === 'chapa',
       folhas: c.encaixe?.tipo === 'folha' ? (c.encaixe.resultado as { folhas: number }).folhas : null,
       item: c.total === null ? null : itemDoCalculo(e, c, p),
+      ...simulacao(e, c),
     }
   }
   if (caminho === '/api/app/previa') {
