@@ -17,6 +17,9 @@ import br.com.jrcomunicacao.orcamentos.LocalApp
 import br.com.jrcomunicacao.orcamentos.PrecisaPin
 import br.com.jrcomunicacao.orcamentos.ui.Esqueleto
 import br.com.jrcomunicacao.orcamentos.ui.FalhaTela
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Estado de uma tela que busca dados no PC: carregando, erro ou pronto (e recarregando ao puxar para baixo). */
 class Carga<T> {
@@ -34,8 +37,11 @@ fun <T> rememberCarga(chave: String, busca: suspend Api.() -> T): Carga<T> {
     val c = remember(chave) { Carga<T>().apply { dados = app.memoria[chave] as T? } }
     LaunchedEffect(c.vez, chave) {
         try {
-            c.dados = app.api.busca().also { app.memoria[chave] = it }
+            // ler o JSON e montar os dados fora da linha que desenha a tela (senão a tela engasga ao chegar a resposta)
+            c.dados = withContext(Dispatchers.Default) { app.api.busca() }.also { app.memoria[chave] = it }
             c.erro = null
+        } catch (e: CancellationException) {
+            throw e // saiu da tela ou trocou de mês no meio: não é erro
         } catch (e: PrecisaPin) {
             app.pedirPin()
         } catch (e: Exception) {
