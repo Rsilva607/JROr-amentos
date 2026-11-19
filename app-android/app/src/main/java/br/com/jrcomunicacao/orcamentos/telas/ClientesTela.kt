@@ -36,9 +36,7 @@ import br.com.jrcomunicacao.orcamentos.ui.TipoBotao
 import br.com.jrcomunicacao.orcamentos.ui.Topo
 import br.com.jrcomunicacao.orcamentos.ui.Vazio
 import br.com.jrcomunicacao.orcamentos.ui.dataBr
-import java.text.Normalizer
 
-private fun sem(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
 
 @Composable
 fun ClientesTela(abrir: (Int) -> Unit) {

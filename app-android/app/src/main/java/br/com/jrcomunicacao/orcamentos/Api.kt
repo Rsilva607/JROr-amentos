@@ -77,6 +77,15 @@ class Api(contexto: Context) {
     suspend fun obj(caminho: String): JSONObject = JSONObject(texto(caminho))
     suspend fun lista(caminho: String): JSONArray = JSONArray(texto(caminho))
 
+    /** Rotas de montar orçamento (/api/app/calcular, /api/app/previa): manda JSON, recebe JSON. */
+    suspend fun post(caminho: String, corpo: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        val c = abrir(caminho, "POST")
+        c.setRequestProperty("Content-Type", "application/json")
+        c.outputStream.use { it.write(corpo.toString().toByteArray()) }
+        checar(c)
+        JSONObject(c.inputStream.bufferedReader().readText())
+    }
+
     /** Mesmos canais do programa do PC: `repo:mudarStatus`, `repo:registrarEnvio`... Lança ErroPc se o PC recusar. */
     suspend fun canal(nome: String, vararg args: Any?): Any? = withContext(Dispatchers.IO) {
         val c = abrir("/api/canal/$nome", "POST")

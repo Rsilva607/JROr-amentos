@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -72,7 +73,7 @@ private fun rotuloAcao(t: Transicao) = when (t.para) {
 }
 
 @Composable
-fun OrcamentoTela(id: Int, voltar: () -> Unit) {
+fun OrcamentoTela(id: Int, voltar: () -> Unit, editar: () -> Unit) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
@@ -113,6 +114,7 @@ fun OrcamentoTela(id: Int, voltar: () -> Unit) {
                         }
                     }
                 }
+                item { Botao("Editar orçamento", Modifier.fillMaxWidth(), Icons.Outlined.Edit, aoTocar = editar) }
                 item { CartaoCliente(o) }
                 item {
                     Cartao(Modifier.fillMaxWidth()) {

@@ -14,12 +14,15 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -50,6 +53,7 @@ import androidx.navigation.navArgument
 import br.com.jrcomunicacao.orcamentos.telas.ClienteTela
 import br.com.jrcomunicacao.orcamentos.telas.ClientesTela
 import br.com.jrcomunicacao.orcamentos.telas.ConectarTela
+import br.com.jrcomunicacao.orcamentos.telas.EditorTela
 import br.com.jrcomunicacao.orcamentos.telas.InicioTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentoTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentosTela
@@ -112,11 +116,17 @@ private fun Principal(avisos: SnackbarHostState) {
     val atual by nav.currentBackStackEntryAsState()
     val rota = atual?.destination?.route
     val c = JR.cores
+    val editando = rota == "novo" || rota?.startsWith("editar/") == true
     Scaffold(
         containerColor = c.fundo,
         snackbarHost = { SnackbarHost(avisos) },
+        floatingActionButton = {
+            if (rota == "inicio" || rota == "orcamentos") ExtendedFloatingActionButton(
+                { nav.navigate("novo") }, containerColor = c.texto, contentColor = c.inv,
+            ) { Icon(Icons.Outlined.Add, null); Text("  Novo orçamento") }
+        },
         bottomBar = {
-            NavigationBar(containerColor = c.cartao, tonalElevation = 0.dp) {
+            if (!editando) NavigationBar(containerColor = c.cartao, tonalElevation = 0.dp) {
                 ABAS.forEach { a ->
                     val ativa = rota == a.rota || (a.rota == "orcamentos" && rota?.startsWith("orcamento/") == true) ||
                         (a.rota == "clientes" && rota?.startsWith("cliente/") == true)
@@ -134,7 +144,7 @@ private fun Principal(avisos: SnackbarHostState) {
             }
         },
     ) { margens ->
-        Box(Modifier.fillMaxSize().background(c.fundo).padding(margens)) {
+        Box(Modifier.fillMaxSize().background(c.fundo).padding(margens).consumeWindowInsets(margens)) {
             NavHost(
                 nav, startDestination = "inicio",
                 enterTransition = { slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(260)) },
@@ -146,7 +156,14 @@ private fun Principal(avisos: SnackbarHostState) {
                 composable("orcamentos") { OrcamentosTela(abrir = { nav.navigate("orcamento/$it") }) }
                 composable("clientes") { ClientesTela(abrir = { nav.navigate("cliente/$it") }) }
                 composable("orcamento/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
-                    OrcamentoTela(it.arguments!!.getInt("id"), voltar = { nav.popBackStack() })
+                    val id = it.arguments!!.getInt("id")
+                    OrcamentoTela(id, voltar = { nav.popBackStack() }, editar = { nav.navigate("editar/$id") })
+                }
+                composable("novo") {
+                    EditorTela(null, fechar = { nav.popBackStack() }) { id -> nav.navigate("orcamento/$id") { popUpTo("novo") { inclusive = true } } }
+                }
+                composable("editar/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
+                    EditorTela(it.arguments!!.getInt("id"), fechar = { nav.popBackStack() }) { nav.popBackStack() }
                 }
                 composable("cliente/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
                     ClienteTela(it.arguments!!.getInt("id"), abrir = { o -> nav.navigate("orcamento/$o") }, voltar = { nav.popBackStack() })

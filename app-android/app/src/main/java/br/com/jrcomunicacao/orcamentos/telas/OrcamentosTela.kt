@@ -54,7 +54,7 @@ import java.text.Normalizer
 
 private val FILTROS = listOf(null to "Todos", "aguardando" to "Aguardando", "producao" to "Em produção", "entregue" to "Entregues", "cancelado" to "Cancelados")
 
-private fun sem(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+internal fun sem(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
 
 @Composable
 fun OrcamentosTela(abrir: (Int) -> Unit) {
@@ -68,7 +68,7 @@ fun OrcamentosTela(abrir: (Int) -> Unit) {
             (filtro == null || o.status == filtro) &&
                 (termo.isEmpty() || sem(o.cliente).contains(termo) || o.os.toString().padStart(3, '0').contains(termo))
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Topo("Orçamentos", "${d.lista.size} orçamentos") }
             item { CampoBusca(busca, { busca = it }, "Buscar por cliente ou número da OS", Modifier.padding(horizontal = 16.dp)) }
             item {

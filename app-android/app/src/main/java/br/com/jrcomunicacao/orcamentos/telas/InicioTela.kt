@@ -72,7 +72,7 @@ fun InicioTela(abrir: (Int) -> Unit) {
     val hoje = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("pt", "BR"))).replaceFirstChar { it.uppercase() } }
 
     ComCarga(carga) { d ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Topo("Início", hoje) }
             item {
                 val n = d.numeros

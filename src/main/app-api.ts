@@ -158,7 +158,10 @@ export function rotaApp(repo: Repositorio, caminho: string, u: URL): unknown {
     return {
       id: p.id, nome: p.nome, categoria: p.categoria, pedeMedida: p.pedeMedida, temInstalacao: p.temInstalacao, maoDeObraPct: num(p.maoDeObraPct),
       ehLote: !!comp, lotes: lotes.map((l) => ({ qtd: l.quantidade, texto: num(l.quantidade) + ' un. · ' + formatarReais(l.custo) })),
-      acabamentos: p.acabamentos.map((id) => cad.acabamentos.get(id)).filter((a) => a && a.ativo).map((a) => ({ id: a!.id, nome: a!.nome, porLado: a!.cobranca === 'metro_largura' })),
+      acabamentos: p.acabamentos.map((id) => cad.acabamentos.get(id)).filter((a) => a && a.ativo).map((a) => ({
+        // pedeQtd: igual ao PC, só unidade e metro por lado aceitam quantidade (vazio = sugerido)
+        id: a!.id, nome: a!.nome, porLado: a!.cobranca === 'metro_largura', pedeQtd: a!.cobranca === 'metro_largura' || a!.cobranca === 'unidade',
+      })),
       barra, entrada: entradaInicial(p),
     }
   }
