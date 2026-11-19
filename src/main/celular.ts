@@ -41,6 +41,8 @@ export type { InfoCelular }
 
 const COOKIE = 'jr_cel'
 const LIMITE_ANEXO = 25 * 1024 * 1024
+/** Só arquivos de arte, imagem e escritório: nada que o Windows execute ao abrir. */
+const EXT_ANEXO = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic', '.pdf', '.cdr', '.ai', '.psd', '.eps', '.doc', '.docx', '.xls', '.xlsx', '.txt'])
 const TIPOS_ESTATICO: Record<string, string> = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' }
 
 const sha = (t: string): string => createHash('sha256').update(t).digest('hex')
@@ -92,18 +94,19 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
   const ficha = criarTratadorFicha({ ...deps.ficha, repo: deps.repo, pastaBanco: deps.pastaBanco }, '')
   const indice = readFileSync(join(deps.pastaRenderer, 'index.html'), 'utf8')
     .replace('<script', '<meta name="theme-color" content="#f4f3f0" /><meta name="apple-mobile-web-app-capable" content="yes" /><script src="./ponte.js"></script><script')
-  let falhas = 0, bloqueadoAte = 0
+  let falhas = 0, bloqueadoAte = 0, espera = 60_000
 
   async function entrar(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    if (Date.now() < bloqueadoAte) throw new ErroHttp(429, 'Muitas tentativas. Espere um minuto.')
+    if (Date.now() < bloqueadoAte) throw new ErroHttp(429, 'Muitas tentativas. Espere um pouco e tente de novo.')
     let pin = ''
     try { pin = String((JSON.parse((await lerCorpo(req, 1024)).toString('utf8')) as { pin?: unknown }).pin ?? '') } catch { /* PIN vazio: não confere */ }
     const c = lerConfigLocal(deps.userData)
     if (!c.celular?.pin || !confere(pin, c.celular.pin)) {
-      if (++falhas >= 5) { falhas = 0; bloqueadoAte = Date.now() + 60_000 }
+      // a cada 5 erros a espera dobra (1 min, 2, 4... até 1 h): adivinhar o PIN fica inviável
+      if (++falhas >= 5) { falhas = 0; bloqueadoAte = Date.now() + espera; espera = Math.min(espera * 2, 3_600_000) }
       throw new ErroHttp(401, 'PIN errado')
     }
-    falhas = 0
+    falhas = 0; espera = 60_000
     const token = randomBytes(32).toString('hex')
     sessoes.add(sha(token))
     const atual = lerConfigLocal(deps.userData)
@@ -165,7 +168,8 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
 
     if (p === '/api/anexo' && req.method === 'POST') {
       const original = u.searchParams.get('nome') ?? ''
-      const ext = /^\.[a-z0-9]{1,5}$/i.test(extname(original)) ? extname(original).toLowerCase() : ''
+      const ext = extname(original).toLowerCase()
+      if (!EXT_ANEXO.has(ext)) throw new ErroHttp(415, 'Tipo de arquivo não aceito (use imagem, PDF ou arquivo de arte)')
       const corpo = await lerCorpo(req, LIMITE_ANEXO)
       if (corpo.length === 0) throw new ErroHttp(400, 'Arquivo vazio')
       mkdirSync(join(base, 'anexos'), { recursive: true })
@@ -234,6 +238,7 @@ export function registrarCelular(celular: ReturnType<typeof criarCelular>, userD
       // PIN novo: os celulares já liberados precisam digitar o novo.
       const novo: ConfigCelular = o.pin !== undefined ? { ...cel, pin: hashPin(o.pin as string), sessoes: [] } : { ...cel }
       if (o.ligado !== undefined) novo.ligado = o.ligado as boolean
+      if (!novo.ligado) novo.sessoes = [] // desligou: os celulares precisam do PIN de novo
       if (novo.ligado && !novo.pin) throw new Error('Defina um PIN antes de ligar')
       gravarConfigLocal(userData, { ...atual, celular: novo })
       await celular.aplicar()

@@ -168,6 +168,12 @@ describe('sistema', () => {
     expect(aberturas).toEqual(['url:https://wa.me/5567998124410?text=Ol%C3%A1', 'url:https://wa.me/5567998124410'])
   })
 
+  test('abrirArquivo nunca abre programa ou script, mesmo dentro de anexos', async () => {
+    expect(await h('sistema:abrirArquivo')('anexos/foto.exe')).toMatchObject({ ok: false, erro: 'Este tipo de arquivo não pode ser aberto pelo programa' })
+    expect(await h('sistema:abrirArquivo')('anexos/a.BAT')).toMatchObject({ ok: false })
+    expect(aberturas).toEqual([])
+  })
+
   test('abrirArquivo recusa caminho de rede mesmo sendo .pdf', async () => {
     expect(await h('sistema:abrirArquivo')('\\\\servidor\\share\\a.pdf')).toMatchObject({ ok: false })
     expect(await h('sistema:abrirArquivo')('//servidor/share/a.pdf')).toMatchObject({ ok: false })

@@ -164,6 +164,8 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       const alvo = isAbsolute(caminho) ? resolve(caminho) : resolve(base, caminho)
       const permitido = dentro(join(base, 'anexos'), alvo) || (isAbsolute(caminho) && !rede(caminho) && /\.pdf$/i.test(alvo))
       if (!permitido) throw new Error('Só é possível abrir anexos e PDFs')
+      // o anexo pode ter vindo do celular: programa ou script nunca é aberto pelo Windows
+      if (/\.(exe|com|bat|cmd|msi|msp|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|scr|lnk|hta|jar|reg|cpl|pif|url)$/i.test(alvo)) throw new Error('Este tipo de arquivo não pode ser aberto pelo programa')
       await deps.abrirCaminho(alvo)
     }))
 }

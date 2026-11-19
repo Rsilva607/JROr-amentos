@@ -112,6 +112,7 @@ describe('servidor do celular', () => {
     expect(a.headers.get('content-type')).toBe('application/pdf')
     expect(await a.text()).toBe('conteudo')
     expect((await fetch(base + '/arquivo?c=' + encodeURIComponent('anexos/../t.db'), { headers: { Cookie: c } })).status).toBe(403)
+    expect((await fetch(base + '/api/anexo?nome=virus.exe', { method: 'POST', headers: { Cookie: c }, body: 'MZ' })).status).toBe(415)
   })
 
   test('PDF do mês baixa com o nome do arquivo', async () => {
@@ -139,7 +140,9 @@ describe('configuração do celular', () => {
     gravarConfigLocal(dir, { ...lerConfigLocal(dir), celular: { ...lerConfigLocal(dir).celular!, sessoes: ['b'.repeat(64)] } })
     await def({ pin: '9999' })
     expect(lerConfigLocal(dir).celular!.sessoes).toEqual([])
+    gravarConfigLocal(dir, { ...lerConfigLocal(dir), celular: { ...lerConfigLocal(dir).celular!, sessoes: ['c'.repeat(64)] } })
     await def({ ligado: false })
+    expect(lerConfigLocal(dir).celular!.sessoes).toEqual([])
     await cel.fechar()
     await subir() // o afterEach fecha este
   })
