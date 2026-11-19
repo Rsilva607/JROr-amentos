@@ -32,7 +32,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".teste" // o app de teste fica ao lado do app de verdade, sem substituí-lo
+            resValue("string", "nome_app", "JR Teste")
+        }
         release {
+            resValue("string", "nome_app", "JR Orçamentos")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

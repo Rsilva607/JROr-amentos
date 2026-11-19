@@ -139,7 +139,7 @@ fun InicioTela(abrir: (Int) -> Unit) {
 @Composable
 private fun Numero(modifier: Modifier, faixa: Color, rotulo: String, valor: String, sub: String, alerta: Boolean = false, progresso: Float? = null) {
     val c = JR.cores
-    Cartao(modifier.height(132.dp), preenchimento = 0.dp) {
+    Cartao(modifier.height(118.dp), preenchimento = 0.dp) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(4.dp).clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp)).background(faixa))
             Column(Modifier.padding(14.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {

@@ -98,8 +98,8 @@ fun OrcamentoTela(id: Int, voltar: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { Etapas(o) }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Botao("WhatsApp", Modifier.weight(1f), Icons.Outlined.ChatBubbleOutline, TipoBotao.Zap) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Botao("Enviar pelo WhatsApp", Modifier.fillMaxWidth(), Icons.Outlined.ChatBubbleOutline, TipoBotao.Zap) {
                             val url = o.whatsapp
                             if (url == null) app.avisar("Informe o WhatsApp do cliente com DDD")
                             else escopo.launch {
@@ -107,8 +107,10 @@ fun OrcamentoTela(id: Int, voltar: () -> Unit) {
                                 try { app.api.canal("repo:registrarEnvio", id) } catch (_: Exception) { }
                             }
                         }
-                        Botao(if (baixando == "cliente") "Gerando…" else "PDF", Modifier.weight(1f), Icons.Outlined.Description, ativo = baixando == null) { pdf("cliente") }
-                        Botao(if (baixando == "interno") "Gerando…" else "Interno", Modifier.weight(1f), Icons.Outlined.Lock, ativo = baixando == null) { pdf("interno") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Botao(if (baixando == "cliente") "Gerando…" else "PDF do cliente", Modifier.weight(1f), Icons.Outlined.Description, ativo = baixando == null) { pdf("cliente") }
+                            Botao(if (baixando == "interno") "Gerando…" else "PDF interno", Modifier.weight(1f), Icons.Outlined.Lock, ativo = baixando == null) { pdf("interno") }
+                        }
                     }
                 }
                 item { CartaoCliente(o) }
@@ -136,8 +138,9 @@ fun OrcamentoTela(id: Int, voltar: () -> Unit) {
                 }
                 item { CartaoTotal(o) }
                 item { CartaoCondicoes(o) }
-                items(o.transicoes, key = { it.para }) { t ->
-                    Botao(rotuloAcao(t), Modifier.fillMaxWidth(), tipo = if (t.para == "producao" || t.para == "entregue") TipoBotao.Principal else TipoBotao.Comum) { confirmar = t }
+                // a ação que avança o pedido vem primeiro; cancelar fica por último, em vermelho
+                items(o.transicoes.sortedBy { listOf("producao", "entregue", "aguardando", "cancelado").indexOf(it.para) }, key = { it.para }) { t ->
+                    Botao(rotuloAcao(t), Modifier.fillMaxWidth(), tipo = when (t.para) { "producao", "entregue" -> TipoBotao.Principal; "cancelado" -> TipoBotao.Perigo; else -> TipoBotao.Comum }) { confirmar = t }
                 }
             }
         }
@@ -251,9 +254,10 @@ private fun CartaoTotal(o: Orcamento) {
             Linha("Subtotal", r.subtotal)
             r.desconto?.let { Linha("Desconto", "− $it") }
             r.minimo?.let { Linha("Ajuste do valor mínimo", "+ $it") }
-            Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(Color(0xFF1C2230)).padding(16.dp)) {
-                Text("Total", color = Color(0xFFC9CCD3), style = MaterialTheme.typography.labelMedium)
-                Text(r.total, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(c.texto).padding(16.dp)) {
+                // cor da tinta como fundo: escuro no tema claro, claro no tema escuro (sempre o bloco que mais chama atenção)
+                Text("Total", color = c.inv.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                Text(r.total, color = c.inv, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Mini(Modifier.weight(1f), "Entrada (${r.entradaPct}%)", r.entrada)

@@ -104,7 +104,7 @@ fun OsTag(os: Int, grande: Boolean = false) {
         os.toString().padStart(3, '0'),
         Modifier.clip(RoundedCornerShape(9.dp)).background(JR.cores.amareloSuave)
             .padding(horizontal = if (grande) 12.dp else 9.dp, vertical = if (grande) 6.dp else 4.dp),
-        fontWeight = FontWeight.SemiBold, fontSize = if (grande) 16.sp else 13.sp, color = Color(0xFF1C2230),
+        fontWeight = FontWeight.SemiBold, fontSize = if (grande) 16.sp else 13.sp, color = if (JR.cores.escuro) JR.cores.amarelo else Color(0xFF1C2230),
     )
 }
 
@@ -128,7 +128,7 @@ fun SeloStatus(status: String, rotulo: String) {
     }
 }
 
-enum class TipoBotao { Principal, Comum, Zap }
+enum class TipoBotao { Principal, Comum, Zap, Perigo }
 
 @Composable
 fun Botao(texto: String, modifier: Modifier = Modifier, icone: ImageVector? = null, tipo: TipoBotao = TipoBotao.Comum, ativo: Boolean = true, aoTocar: () -> Unit) {
@@ -137,12 +137,13 @@ fun Botao(texto: String, modifier: Modifier = Modifier, icone: ImageVector? = nu
         TipoBotao.Principal -> c.texto to c.inv
         TipoBotao.Zap -> c.zapFundo to c.zap
         TipoBotao.Comum -> c.cartao to c.texto
+        TipoBotao.Perigo -> c.cartao to c.alerta
     }
     val fonte = remember { MutableInteractionSource() }
     Row(
         modifier.heightIn(min = 48.dp)
             .then(if (ativo) Modifier.afunda(fonte, 0.96f) else Modifier.graphicsLayer { alpha = 0.45f })
-            .then(if (tipo == TipoBotao.Comum) Modifier.shadow(2.dp, CantoControle, spotColor = Color(0x1A1C2230)) else Modifier)
+            .then(if (tipo == TipoBotao.Comum || tipo == TipoBotao.Perigo) Modifier.shadow(2.dp, CantoControle, spotColor = Color(0x1A1C2230)) else Modifier)
             .clip(CantoControle).background(fundo)
             .then(if (ativo) Modifier.clique(fonte, aoTocar) else Modifier)
             .padding(horizontal = 16.dp),
