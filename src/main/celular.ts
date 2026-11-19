@@ -1,12 +1,13 @@
 import { createServer } from 'http'
 import type { IncomingMessage, Server, ServerResponse } from 'http'
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto'
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { networkInterfaces } from 'os'
 import { extname, isAbsolute, join, resolve } from 'path'
 import { ehOs, formatarOs, nomeArquivoPdf } from '@shared/orcamento'
 import { csvRelatorio, montarRelatorio } from '@shared/relatorios'
 import type { Repositorio } from './db/repositorio'
+import { rotaApp, rotaAppPost } from './app-api'
 import { criarTratadorFicha, enviar, ErroHttp, json, lerCorpo, nomeSeguro, responderErro } from './ficha-servidor'
 import type { DepsFicha } from './ficha-servidor'
 import type { Handle } from './ipc'
@@ -110,16 +111,23 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
     const token = randomBytes(32).toString('hex')
     sessoes.add(sha(token))
     const atual = lerConfigLocal(deps.userData)
-    gravarConfigLocal(deps.userData, { ...atual, celular: { ...(atual.celular as ConfigCelular), sessoes: [...sessoes].slice(-20) } })
+    const segredo = atual.celular?.segredo ?? randomBytes(32).toString('hex')
+    gravarConfigLocal(deps.userData, { ...atual, celular: { ...(atual.celular as ConfigCelular), sessoes: [...sessoes].slice(-20), segredo } })
     res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`)
-    json(res, 200, { ok: true })
+    json(res, 200, { ok: true, segredo })
   }
 
   async function tratar(req: IncomingMessage, res: ServerResponse): Promise<void> {
     if (!hostValido(req.headers.host)) throw new ErroHttp(403, 'Acesso negado')
     const u = new URL(req.url ?? '/', 'http://celular')
     const p = u.pathname
-    if (p === '/ola') return enviar(res, 200, 'text/plain; charset=utf-8', 'jr-orcamentos') // o app do celular procura o PC na rede por aqui
+    if (p === '/ola') { // o app do celular procura o PC na rede por aqui; com ?n= prova que é o PC pareado (HMAC do segredo)
+      const n = u.searchParams.get('n'), segredo = lerConfigLocal(deps.userData).celular?.segredo
+      // a prova inclui o IP em que o pedido chegou: um PC falso que repasse a pergunta para cá recebe a prova do IP errado
+      const ip = (req.socket.localAddress ?? '').replace(/^::ffff:/, '')
+      const prova = n && segredo && /^[0-9a-f]{32}$/.test(n) ? ' ' + createHmac('sha256', segredo).update(`${n}|${ip}`).digest('hex') : ''
+      return enviar(res, 200, 'text/plain; charset=utf-8', 'jr-orcamentos' + prova)
+    }
     if (p === '/entrar') return enviar(res, 200, 'text/html; charset=utf-8', deps.paginaEntrar)
     if (p === '/api/entrar' && req.method === 'POST') return entrar(req, res)
 
@@ -148,6 +156,25 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
       try { args = JSON.parse((await lerCorpo(req, 5 * 1024 * 1024)).toString('utf8')) } catch { throw new ErroHttp(400, 'Pedido inválido') }
       if (!Array.isArray(args)) throw new ErroHttp(400, 'Pedido inválido')
       return json(res, 200, await fn(...args))
+    }
+
+    if (p.startsWith('/api/app/') && req.method === 'POST') {
+      if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw new ErroHttp(415, 'Use JSON')
+      let corpo: unknown
+      try { corpo = JSON.parse((await lerCorpo(req, 5 * 1024 * 1024)).toString('utf8')) } catch { throw new ErroHttp(400, 'Pedido inválido') }
+      const dados = rotaAppPost(deps.repo, p, corpo)
+      if (dados === undefined) throw new ErroHttp(404, 'Não encontrado')
+      return json(res, 200, dados)
+    }
+
+    if (p.startsWith('/api/app/') && req.method === 'GET') {
+      let dados: unknown
+      try { dados = rotaApp(deps.repo, p, u) } catch (e) {
+        if (e instanceof Error && /não encontrad/i.test(e.message)) throw new ErroHttp(404, e.message)
+        throw e
+      }
+      if (dados === undefined) throw new ErroHttp(404, 'Não encontrado')
+      return json(res, 200, dados)
     }
 
     if (p === '/api/pdf' && req.method === 'GET') {
@@ -236,10 +263,10 @@ export function registrarCelular(celular: ReturnType<typeof criarCelular>, userD
       if (o.ligado !== undefined && typeof o.ligado !== 'boolean') throw new Error('Opção inválida')
       const atual = lerConfigLocal(userData)
       const cel: ConfigCelular = atual.celular ?? { ligado: false, pin: null, sessoes: [] }
-      // PIN novo: os celulares já liberados precisam digitar o novo.
-      const novo: ConfigCelular = o.pin !== undefined ? { ...cel, pin: hashPin(o.pin as string), sessoes: [] } : { ...cel }
+      // PIN novo: os celulares já liberados precisam do novo PIN e o segredo de pareamento é refeito
+      const novo: ConfigCelular = o.pin !== undefined ? { ligado: cel.ligado, pin: hashPin(o.pin as string), sessoes: [] } : { ...cel }
       if (o.ligado !== undefined) novo.ligado = o.ligado as boolean
-      if (!novo.ligado) novo.sessoes = [] // desligou: os celulares precisam do PIN de novo
+      if (!novo.ligado) { novo.sessoes = []; delete novo.segredo } // desligou: os celulares precisam parear de novo
       if (novo.ligado && !novo.pin) throw new Error('Defina um PIN antes de ligar')
       gravarConfigLocal(userData, { ...atual, celular: novo })
       await celular.aplicar()

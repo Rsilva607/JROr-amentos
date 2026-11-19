@@ -1,0 +1,5 @@
+# Perfil de inicialização: pede ao Android para compilar antes todo o código deste app (as telas são pequenas).
+# Sem ele o código do app roda interpretado até o celular compilar sozinho, e a rolagem engasga (medido no POCO:
+# 13-16% de quadros lentos interpretado contra ~1% compilado). As bibliotecas do Compose já trazem o perfil delas.
+HSPLbr/com/jrcomunicacao/orcamentos/**->**(**)**
+Lbr/com/jrcomunicacao/orcamentos/**;

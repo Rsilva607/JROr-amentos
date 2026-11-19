@@ -9,7 +9,8 @@ export interface ConfigLocal { caminhoBanco: string | null; pastaBackup: string 
   celular?: ConfigCelular
 }
 
-export interface ConfigCelular { ligado: boolean; pin: string | null; sessoes: string[] }
+/** `segredo`: entregue ao app no 1º PIN; depois o app só fala com o PC que provar que o conhece (um PC falso na rede não consegue). */
+export interface ConfigCelular { ligado: boolean; pin: string | null; sessoes: string[]; segredo?: string }
 
 function lerCelular(v: unknown): ConfigCelular | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
@@ -18,6 +19,7 @@ function lerCelular(v: unknown): ConfigCelular | undefined {
     ligado: o.ligado === true,
     pin: typeof o.pin === 'string' && /^[0-9a-f]+:[0-9a-f]+$/.test(o.pin) ? o.pin : null,
     sessoes: Array.isArray(o.sessoes) ? o.sessoes.filter((x): x is string => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)).slice(-20) : [],
+    ...(typeof o.segredo === 'string' && /^[0-9a-f]{64}$/.test(o.segredo) ? { segredo: o.segredo } : {}),
   }
 }
 
