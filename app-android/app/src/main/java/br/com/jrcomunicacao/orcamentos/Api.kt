@@ -14,7 +14,11 @@ import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.URL
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Collections
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 /** O PC pediu o PIN de novo (PIN trocado ou acesso desligado e religado). */
 class PrecisaPin : Exception("Digite o PIN de novo")
@@ -31,12 +35,14 @@ class Api(contexto: Context) {
     var endereco: String? = prefs.getString("endereco", null)
         private set
     private var sessao: String? = prefs.getString("sessao", null)
+    /** Recebido do PC no 1º PIN: daí em diante só conversa com quem provar que o conhece (PC falso na rede não passa). */
+    private var segredo: String? = prefs.getString("segredo", null)
 
     val temSessao get() = sessao != null
 
     /** Endereço guardado, se ainda responde; senão procura na rede do Wi-Fi. */
     suspend fun acharPc(): String? = withContext(Dispatchers.IO) {
-        endereco?.takeIf { responde(it, 1500) } ?: procurar()?.also {
+        endereco?.takeIf { responde(it, 1500, segredo) } ?: procurar(segredo)?.also {
             endereco = it
             prefs.edit().putString("endereco", it).apply()
         }
@@ -48,10 +54,19 @@ class Api(contexto: Context) {
         c.outputStream.use { it.write(JSONObject().put("pin", pin).toString().toByteArray()) }
         val cod = c.responseCode
         if (cod != 200) throw ErroPc(erroDe(c))
+        JSONObject(c.inputStream.bufferedReader().readText()).optString("segredo").takeIf { it.length == 64 }?.let {
+            segredo = it; prefs.edit().putString("segredo", it).apply()
+        }
         val cookie = c.headerFields["Set-Cookie"]?.firstOrNull { it.startsWith("jr_cel=") }
             ?.substringBefore(';')?.substringAfter('=') ?: throw ErroPc("O computador não liberou o acesso")
         sessao = cookie
         prefs.edit().putString("sessao", cookie).apply()
+    }
+
+    /** Trocou de computador: esquece endereço, PIN e segredo, e pareia de novo. */
+    fun esquecerPc() {
+        sair(); segredo = null; endereco = null
+        prefs.edit().remove("segredo").remove("endereco").apply()
     }
 
     fun sair() {
@@ -107,19 +122,26 @@ class Api(contexto: Context) {
     companion object {
         const val PORTA = 8130
 
-        /** O servidor do PC responde "jr-orcamentos" em /ola. */
-        fun responde(base: String, ms: Int): Boolean = try {
-            val c = URL("$base/ola").openConnection() as HttpURLConnection
+        /** O PC responde "jr-orcamentos" em /ola; já pareado, também o HMAC do segredo sobre um número aleatório. */
+        fun responde(base: String, ms: Int, segredo: String?): Boolean = try {
+            val n = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+            val c = URL("$base/ola?n=$n").openConnection() as HttpURLConnection
             c.connectTimeout = ms; c.readTimeout = ms
-            c.responseCode == 200 && c.inputStream.bufferedReader().readText().startsWith("jr-orcamentos")
+            val r = if (c.responseCode == 200) c.inputStream.bufferedReader().readText() else ""
+            if (segredo == null) r.startsWith("jr-orcamentos")
+            else {
+                val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(segredo.toByteArray(), "HmacSHA256")) }
+                val esperado = "jr-orcamentos " + mac.doFinal(n.toByteArray()).joinToString("") { "%02x".format(it) }
+                MessageDigest.isEqual(r.toByteArray(), esperado.toByteArray())
+            }
         } catch (e: Exception) { false }
 
         /** Varre a rede do Wi-Fi (x.x.x.1 a 254) atrás do PC. */
-        suspend fun procurar(): String? = coroutineScope {
+        suspend fun procurar(segredo: String?): String? = coroutineScope {
             val prefixo = prefixoDaRede() ?: return@coroutineScope null
             val limite = Semaphore(48)
             (1..254).map { i ->
-                async(Dispatchers.IO) { limite.withPermit { "http://$prefixo$i:$PORTA".takeIf { responde(it, 700) } } }
+                async(Dispatchers.IO) { limite.withPermit { "http://$prefixo$i:$PORTA".takeIf { responde(it, 700, segredo) } } }
             }.awaitAll().firstOrNull { it != null }
         }
 

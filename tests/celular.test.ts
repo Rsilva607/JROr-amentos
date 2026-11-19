@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { request } from 'http'
 import type { Server } from 'http'
@@ -64,6 +65,16 @@ describe('servidor do celular', () => {
     expect(await (await fetch(base + '/entrar')).text()).toBe('<p>PIN</p>')
     expect((await canal('', 'repo:listarOrcamentos')).status).toBe(401)
     expect((await canal('jr_cel=' + 'a'.repeat(64), 'repo:listarOrcamentos')).status).toBe(401)
+  })
+
+  test('o 1º PIN entrega o segredo e /ola prova com HMAC dele', async () => {
+    const r = await fetch(base + '/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '1234' }) })
+    const { segredo } = await r.json()
+    expect(segredo).toMatch(/^[0-9a-f]{64}$/)
+    const n = 'ab'.repeat(16)
+    const prova = createHmac('sha256', segredo).update(n).digest('hex')
+    expect(await (await fetch(base + '/ola?n=' + n)).text()).toBe('jr-orcamentos ' + prova)
+    expect(await (await fetch(base + '/ola')).text()).toBe('jr-orcamentos')
   })
 
   test('PIN errado: 401; depois de 5 erros, espera', async () => {

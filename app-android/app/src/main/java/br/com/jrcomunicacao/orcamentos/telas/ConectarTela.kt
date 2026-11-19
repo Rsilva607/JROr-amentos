@@ -87,6 +87,8 @@ fun ConectarTela(pronto: () -> Unit) {
                     )
                     Spacer(Modifier.height(24.dp))
                     Botao("Procurar de novo", tipo = TipoBotao.Principal) { tentativa++ }
+                    Spacer(Modifier.height(12.dp))
+                    Botao("Usar outro computador") { app.api.esquecerPc(); tentativa++ }
                 }
                 Passo.Pin -> Pin(pronto)
             }
