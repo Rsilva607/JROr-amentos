@@ -104,6 +104,30 @@ describe('servidor do celular', () => {
     expect((await fetch(base + '/api/app/inicio')).status).toBe(401)
   })
 
+  test('montar orçamento pelo app: novo, catálogo, produto, calcular, prévia e salvar', async () => {
+    const c = await entrar()
+    const get = async (p: string) => (await fetch(base + p, { headers: { Cookie: c } })).json()
+    const post = async (p: string, b: unknown) => (await fetch(base + p, { method: 'POST', headers: { Cookie: c, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json()
+    const novo = await get('/api/app/novo')
+    expect(novo.orcamento.id).toBeNull()
+    const cat = await get('/api/app/catalogo')
+    const prod = await get('/api/app/produto/' + cat.produtos.find((p: { id: number }) => p.id).id)
+    let entrada = prod.entrada
+    if (prod.ehLote) entrada = { ...entrada, loteQtd: prod.lotes[0].qtd, quantidade: prod.lotes[0].qtd }
+    if (prod.pedeMedida) entrada = { ...entrada, larguraCm: 10, alturaCm: 10 }
+    const calc = await post('/api/app/calcular', { entrada })
+    expect(calc.item).not.toBeNull()
+    expect(calc.totalTexto).toMatch(/^R\$/)
+    const o = { ...novo.orcamento, cliente: { ...novo.orcamento.cliente, nome: 'Cliente do celular' }, atendente: 'Ana', itens: [calc.item] }
+    const previa = await post('/api/app/previa', { orcamento: o })
+    expect(previa.resumo.total).toMatch(/^R\$/)
+    const salvo = await (await canal(c, 'repo:salvarOrcamento', [{ ...o, prazo: previa.prazo, entradaPct: previa.entradaPct }])).json()
+    expect(salvo.ok).toBe(true)
+    const ed = await get('/api/app/editar/' + salvo.valor.id)
+    expect(ed.orcamento.itens).toHaveLength(1)
+    expect((await fetch(base + '/api/app/previa', { method: 'POST', headers: { Cookie: c }, body: '{}' })).status).toBe(415)
+  })
+
   test('só os canais liberados e só JSON', async () => {
     const c = await entrar()
     expect((await canal(c, 'sistema:restaurarBackup')).status).toBe(404)

@@ -7,7 +7,7 @@ import { extname, isAbsolute, join, resolve } from 'path'
 import { ehOs, formatarOs, nomeArquivoPdf } from '@shared/orcamento'
 import { csvRelatorio, montarRelatorio } from '@shared/relatorios'
 import type { Repositorio } from './db/repositorio'
-import { rotaApp } from './app-api'
+import { rotaApp, rotaAppPost } from './app-api'
 import { criarTratadorFicha, enviar, ErroHttp, json, lerCorpo, nomeSeguro, responderErro } from './ficha-servidor'
 import type { DepsFicha } from './ficha-servidor'
 import type { Handle } from './ipc'
@@ -156,6 +156,15 @@ export function iniciarServidorCelular(deps: DepsCelular): Promise<Server> {
       try { args = JSON.parse((await lerCorpo(req, 5 * 1024 * 1024)).toString('utf8')) } catch { throw new ErroHttp(400, 'Pedido inválido') }
       if (!Array.isArray(args)) throw new ErroHttp(400, 'Pedido inválido')
       return json(res, 200, await fn(...args))
+    }
+
+    if (p.startsWith('/api/app/') && req.method === 'POST') {
+      if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw new ErroHttp(415, 'Use JSON')
+      let corpo: unknown
+      try { corpo = JSON.parse((await lerCorpo(req, 5 * 1024 * 1024)).toString('utf8')) } catch { throw new ErroHttp(400, 'Pedido inválido') }
+      const dados = rotaAppPost(deps.repo, p, corpo)
+      if (dados === undefined) throw new ErroHttp(404, 'Não encontrado')
+      return json(res, 200, dados)
     }
 
     if (p.startsWith('/api/app/') && req.method === 'GET') {
