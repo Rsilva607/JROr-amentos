@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (endereco != null && u.toString().startsWith(endereco)) return false;
+                if (doPc(u)) return false;
                 if ("about".equals(u.getScheme()) || "data".equals(u.getScheme())) return false;
                 abrirFora(u); // wa.me e outros: abre no app certo (WhatsApp)
                 return true;
@@ -188,6 +188,13 @@ public class MainActivity extends Activity {
         web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
     }
 
+/** Mesmo esquema, host e porta do PC guardado (comparar o texto do começo deixaria passar "http://pc:8130@outro"). */
+    private boolean doPc(Uri u) {
+        if (endereco == null || u == null || u.getUserInfo() != null) return false;
+        Uri pc = Uri.parse(endereco);
+        return "http".equals(u.getScheme()) && pc.getHost() != null && pc.getHost().equals(u.getHost()) && pc.getPort() == u.getPort();
+    }
+
     private void abrirFora(Uri u) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -205,7 +212,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void baixar(String url) {
-            if (endereco == null || !url.startsWith(endereco)) return; // só arquivos do PC da loja
+            if (!doPc(Uri.parse(url))) return; // só arquivos do PC da loja
             principal.post(() -> Toast.makeText(MainActivity.this, "Baixando…", Toast.LENGTH_SHORT).show());
             fundo.execute(() -> baixarEAbrir(url));
         }
