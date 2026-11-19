@@ -11,16 +11,21 @@ import { lerConfigLocal, pastaBackupPadrao } from './local'
 import { registrarBanco, registrarSistema } from './sistema'
 import { gerarPdf } from './pdf'
 import { iniciarServidorFicha } from './ficha-servidor'
+import { criarCelular, registrarCelular } from './celular'
 import type { ServidorFicha } from './ficha-servidor'
 import paginaFicha from './ficha/ficha.html?raw'
 import lerWhatsJs from './ficha/ler-whats.js?raw'
 import fonteRubik from './ficha/Rubik.ttf?asset'
 import logoFicha from '../renderer/src/assets/logo-jr-escuro.png?asset'
+import ponteCelular from './celular/ponte.js?raw'
+import entrarCelular from './celular/entrar.html?raw'
 
 let db: Database.Database | null = null
 /** Servidor da ficha de camisetas: sobe no primeiro clique em "Ficha de camisetas" e fecha com o programa. */
 let servidorFicha: Promise<ServidorFicha> | null = null
 let temporizador: NodeJS.Timeout | null = null
+/** Acesso pelo celular (Wi-Fi da loja), quando ligado em Configurações. */
+let celular: ReturnType<typeof criarCelular> | null = null
 
 let janela: BrowserWindow | null = null
 
@@ -87,6 +92,14 @@ ipcMain.on('sistema:definirTema', (_e, tema: unknown) => {
   nativeTheme.themeSource = tema === 'escuro' ? 'dark' : tema === 'claro' ? 'light' : 'system'
 })
 
+function estaticosFicha(): Record<string, { tipo: string; conteudo: Buffer | string }> {
+  return {
+    'ler-whats.js': { tipo: 'text/javascript; charset=utf-8', conteudo: lerWhatsJs },
+    'Rubik.ttf': { tipo: 'font/ttf', conteudo: readFileSync(fonteRubik) },
+    'logo-jr.png': { tipo: 'image/png', conteudo: readFileSync(logoFicha) },
+  }
+}
+
 function reiniciar(): void {
   app.relaunch()
   app.exit(0)
@@ -120,7 +133,8 @@ function agendarBackupAutomatico(banco: Database.Database): void {
 
 function iniciar(): void {
   const userData = app.getPath('userData')
-  const handle = (canal: string, fn: (...a: any[]) => any): void => { ipcMain.handle(canal, (_evt, ...a) => fn(...a)) } // eslint-disable-line @typescript-eslint/no-explicit-any
+  const canais = new Map<string, (...a: unknown[]) => unknown>() // os mesmos canais servem a janela e o celular
+  const handle = (canal: string, fn: (...a: any[]) => any): void => { canais.set(canal, fn); ipcMain.handle(canal, (_evt, ...a) => fn(...a)) } // eslint-disable-line @typescript-eslint/no-explicit-any
 
   // A janela abre já, com "Abrindo o banco de dados…"; o banco abre depois (rede lenta não trava mais o programa).
   const abertura = abrirParaUso(userData).then((r) => {
@@ -145,15 +159,18 @@ function iniciar(): void {
         servidorFicha: () => {
           servidorFicha ??= iniciarServidorFicha({
             repo, pastaBanco: dirname(r.estado.caminho), pagina: paginaFicha,
-            estaticos: {
-              'ler-whats.js': { tipo: 'text/javascript; charset=utf-8', conteudo: lerWhatsJs },
-              'Rubik.ttf': { tipo: 'font/ttf', conteudo: readFileSync(fonteRubik) },
-              'logo-jr.png': { tipo: 'image/png', conteudo: readFileSync(logoFicha) },
-            },
+            estaticos: estaticosFicha(),
           }).catch((e) => { servidorFicha = null; throw e })
           return servidorFicha
         },
       }, handle)
+      celular = criarCelular({
+        userData, repo, pastaBanco: dirname(r.estado.caminho), pastaRenderer: join(__dirname, '../renderer'),
+        ponte: ponteCelular, paginaEntrar: entrarCelular, canal: (n) => canais.get(n), gerarPdf,
+        ficha: { pagina: paginaFicha, estaticos: estaticosFicha() },
+      })
+      registrarCelular(celular, userData, handle)
+      void celular.aplicar()
       agendarBackupAutomatico(db)
       if (lerConfigLocal(userData).revisarBackup) avisarRenderer('A configuração deste computador foi refeita. Confira a pasta de backup e o backup automático em Configurações.')
     } else {
@@ -203,6 +220,7 @@ app.on('window-all-closed', () => {
 app.on('will-quit', () => {
   if (temporizador) clearInterval(temporizador)
   void servidorFicha?.then((s) => s.fechar()).catch(() => { /* não subiu: nada a fechar */ })
+  void celular?.fechar()
   db?.close()
   db = null
 })

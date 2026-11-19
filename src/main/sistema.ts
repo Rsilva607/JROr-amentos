@@ -46,7 +46,7 @@ export function dentro(base: string, alvo: string): boolean {
 }
 
 /** Período vindo do renderer: duas datas AAAA-MM-DD reais, de <= até (entra na rota do PDF, então nada além disso passa). */
-function periodoValido(p: unknown): Periodo {
+export function periodoValido(p: unknown): Periodo {
   const o = (p ?? {}) as { de?: unknown; ate?: unknown }
   const dia = (v: unknown): string => {
     const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null
@@ -61,7 +61,7 @@ function periodoValido(p: unknown): Periodo {
 }
 
 /** `AAAA-MM` quando o período é um mês inteiro, senão `<de> a <até>`. */
-function sufixoPeriodo(p: Periodo): string {
+export function sufixoPeriodo(p: Periodo): string {
   const [a, m] = p.de.split('-').map(Number)
   const mes = periodoDoMes(a, m)
   return p.de === mes.de && p.ate === mes.ate ? p.de.slice(0, 7) : `${p.de} a ${p.ate}`
@@ -164,6 +164,8 @@ export function registrarSistema(deps: DepsSistema, handle: Handle): void {
       const alvo = isAbsolute(caminho) ? resolve(caminho) : resolve(base, caminho)
       const permitido = dentro(join(base, 'anexos'), alvo) || (isAbsolute(caminho) && !rede(caminho) && /\.pdf$/i.test(alvo))
       if (!permitido) throw new Error('Só é possível abrir anexos e PDFs')
+      // o anexo pode ter vindo do celular: programa ou script nunca é aberto pelo Windows
+      if (/\.(exe|com|bat|cmd|msi|msp|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|scr|lnk|hta|jar|reg|cpl|pif|url)$/i.test(alvo)) throw new Error('Este tipo de arquivo não pode ser aberto pelo programa')
       await deps.abrirCaminho(alvo)
     }))
 }

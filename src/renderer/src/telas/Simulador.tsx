@@ -13,6 +13,7 @@ import { BarraDivisao } from '../componentes/Visual'
 import { ICONES, Topo } from '../ui'
 import { useBuscaProdutos, useCalculoItem } from '../useBuscaProdutos'
 import { useLista } from '../useLista'
+import { mostrarNoCelular } from '../comum'
 
 interface Categoria { nome: string; icone: string; ordem: number; ativo: boolean }
 type Filtro = null | 'fav' | string
@@ -98,6 +99,7 @@ export default function Simulador(): React.JSX.Element {
     setProduto(p)
     setValor(entradaInicial(p))
     setResultado(null)
+    mostrarNoCelular('.sim-lista + *')
   }
   const { busca, setBusca, destaque, setDestaque, visiveis, tecla, refLinha } = useBuscaProdutos(produtos, escolher, filtroFn, ordemCategoria)
 

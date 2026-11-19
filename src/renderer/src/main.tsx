@@ -32,6 +32,7 @@ async function iniciar(): Promise<void> {
   ])
   // Por último, depois de todos os outros: o visual "suave" vem por cima. (Se carregar antes, os estilos das telas o cobrem.)
   await import('./estilo/suave.css')
+  await import('./estilo/celular.css') // só vale em tela estreita (celular)
   if (indisponivel || !estado.ok) {
     const [{ default: BancoIndisponivel }, { AvisoProvider }] = await Promise.all([import('./telas/BancoIndisponivel'), import('./aviso')])
     const caminho = indisponivel?.caminho ?? ''

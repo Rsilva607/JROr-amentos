@@ -35,6 +35,8 @@ export type EstadoBanco =
   | { aberto: true; caminho: string }
   | { aberto: false; caminho: string; motivo: 'inacessivel' | 'invalido' | 'versaoNova' | 'configuracao'; mensagem: string }
 
+export interface InfoCelular { ligado: boolean; temPin: boolean; enderecos: string[]; erro: string | null }
+
 export interface SistemaApi {
   salvarPdfCliente(orcamentoId: number): Promise<Resposta<string | null>>
   /** Salva e abre o PDF interno (custos e lucro); nome sugerido `OS N - interno.pdf`. null = cancelou. */
@@ -71,6 +73,12 @@ export interface SistemaApi {
   abrirPastaBackup(): Promise<Resposta<void>>
   /** Diálogo, confirmação nativa, restaura e reabre. false = cancelou. */
   restaurarBackup(): Promise<Resposta<boolean>>
+  /** Acesso pelo celular neste computador: ligado, se já tem PIN, endereços para digitar no celular e erro ao ligar. */
+  infoCelular(): Promise<Resposta<InfoCelular>>
+  /** Liga/desliga e troca o PIN (trocar o PIN pede o novo em todos os celulares). */
+  definirCelular(c: { ligado?: boolean; pin?: string }): Promise<Resposta<InfoCelular>>
+  /** true quando a tela está aberta no navegador do celular (sem as funções do computador). */
+  celular?: true
   /** Avisos do main (ex.: backup automático falhou). Devolve a função que cancela a assinatura. */
   aoAvisoSistema(cb: (texto: string) => void): () => void
 }

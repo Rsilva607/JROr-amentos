@@ -1,0 +1,149 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
+import { request } from 'http'
+import type { Server } from 'http'
+import type { AddressInfo } from 'net'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import type Database from 'better-sqlite3'
+import { abrirBanco } from '../src/main/db/abrir'
+import { Repositorio } from '../src/main/db/repositorio'
+import { registrarIpc } from '../src/main/ipc'
+import { criarCelular, hashPin, iniciarServidorCelular, registrarCelular } from '../src/main/celular'
+import type { DepsCelular } from '../src/main/celular'
+import { gravarConfigLocal, lerConfigLocal } from '../src/main/local'
+
+type Fn = (...a: any[]) => any // eslint-disable-line @typescript-eslint/no-explicit-any
+let dir: string
+let db: Database.Database
+let deps: DepsCelular
+let s: Server
+let base: string
+
+function config(pin: string | null, ligado = true): void {
+  gravarConfigLocal(dir, { caminhoBanco: null, pastaBackup: null, backupAutomatico: false, celular: { ligado, pin: pin ? hashPin(pin) : null, sessoes: [] } })
+}
+async function subir(): Promise<void> {
+  s = await iniciarServidorCelular(deps)
+  base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`
+}
+const fechar = (): Promise<void> => new Promise((fim) => { s.closeAllConnections(); s.close(() => fim()) })
+async function entrar(pin = '1234'): Promise<string> {
+  const r = await fetch(base + '/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
+  expect(r.status).toBe(200)
+  return /jr_cel=([0-9a-f]+)/.exec(r.headers.get('set-cookie') ?? '')![0]
+}
+const canal = (c: string, nome: string, args: unknown[] = [], tipo = 'application/json'): Promise<Response> =>
+  fetch(`${base}/api/canal/${nome}`, { method: 'POST', headers: { 'Content-Type': tipo, Cookie: c }, body: JSON.stringify(args) })
+
+beforeEach(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'jr-cel-'))
+  db = abrirBanco(join(dir, 't.db'), { criar: true })
+  const repo = new Repositorio(db)
+  const canais = new Map<string, Fn>()
+  registrarIpc(repo, (n, fn) => { canais.set(n, fn) })
+  canais.set('sistema:restaurarBackup', () => ({ ok: true, valor: true }))
+  mkdirSync(join(dir, 'renderer', 'assets'), { recursive: true })
+  writeFileSync(join(dir, 'renderer', 'index.html'), '<html><head><script type="module" src="./assets/app.js"></script></head></html>')
+  writeFileSync(join(dir, 'renderer', 'assets', 'app.js'), 'app()')
+  deps = {
+    userData: dir, repo, pastaBanco: dir, pastaRenderer: join(dir, 'renderer'), ponte: 'ponte()', paginaEntrar: '<p>PIN</p>',
+    ficha: { pagina: 'ficha', estaticos: {} }, canal: (n) => canais.get(n), gerarPdf: async (h) => Buffer.from('%PDF ' + h),
+    porta: 0, host: '127.0.0.1',
+  }
+  config('1234')
+  await subir()
+})
+afterEach(async () => { await fechar(); db.close(); rmSync(dir, { recursive: true, force: true }) })
+
+describe('servidor do celular', () => {
+  test('sem PIN: página manda para /entrar e a API recusa', async () => {
+    const r = await fetch(base + '/', { redirect: 'manual' })
+    expect(r.status).toBe(302)
+    expect(r.headers.get('location')).toBe('/entrar')
+    expect(await (await fetch(base + '/entrar')).text()).toBe('<p>PIN</p>')
+    expect((await canal('', 'repo:listarOrcamentos')).status).toBe(401)
+    expect((await canal('jr_cel=' + 'a'.repeat(64), 'repo:listarOrcamentos')).status).toBe(401)
+  })
+
+  test('PIN errado: 401; depois de 5 erros, espera', async () => {
+    const tenta = (pin: string): Promise<Response> => fetch(base + '/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
+    for (let i = 0; i < 5; i++) expect((await tenta('0000')).status).toBe(401)
+    expect((await tenta('1234')).status).toBe(429)
+  })
+
+  test('com PIN: página com a ponte, assets e os canais do programa', async () => {
+    const c = await entrar()
+    const html = await (await fetch(base + '/', { headers: { Cookie: c } })).text()
+    expect(html).toContain('<script src="./ponte.js"></script><script type="module"')
+    expect(await (await fetch(base + '/ponte.js', { headers: { Cookie: c } })).text()).toBe('ponte()')
+    expect(await (await fetch(base + '/assets/app.js', { headers: { Cookie: c } })).text()).toBe('app()')
+    const r = await (await canal(c, 'repo:listarOrcamentos')).json()
+    expect(r).toEqual({ ok: true, valor: [] })
+  })
+
+  test('só os canais liberados e só JSON', async () => {
+    const c = await entrar()
+    expect((await canal(c, 'sistema:restaurarBackup')).status).toBe(404)
+    expect((await canal(c, 'repo:naoExiste')).status).toBe(404)
+    expect((await canal(c, 'repo:listarOrcamentos', [], 'text/plain')).status).toBe(415)
+  })
+
+  test('o celular continua liberado depois que o programa reabre', async () => {
+    const c = await entrar()
+    await fechar(); await subir()
+    expect((await canal(c, 'repo:listarOrcamentos')).status).toBe(200)
+  })
+
+  test('endereço por nome (DNS de outro site) é recusado', async () => {
+    const status = await new Promise<number>((ok) => {
+      const req = request(base + '/entrar', { headers: { Host: 'site-malicioso.com' } }, (res) => { res.resume(); ok(res.statusCode!) })
+      req.end()
+    })
+    expect(status).toBe(403)
+  })
+
+  test('anexo: envia, abre, e nada fora da pasta de anexos', async () => {
+    const c = await entrar()
+    const r = await fetch(base + '/api/anexo?nome=' + encodeURIComponent('arte final.pdf'), { method: 'POST', headers: { Cookie: c }, body: 'conteudo' })
+    const { caminho } = await r.json()
+    expect(caminho).toMatch(/^anexos\/\d{8}-\d{6}-arte final\.pdf$/)
+    const a = await fetch(base + '/arquivo?c=' + encodeURIComponent(caminho), { headers: { Cookie: c } })
+    expect(a.headers.get('content-type')).toBe('application/pdf')
+    expect(await a.text()).toBe('conteudo')
+    expect((await fetch(base + '/arquivo?c=' + encodeURIComponent('anexos/../t.db'), { headers: { Cookie: c } })).status).toBe(403)
+    expect((await fetch(base + '/api/anexo?nome=virus.exe', { method: 'POST', headers: { Cookie: c }, body: 'MZ' })).status).toBe(415)
+  })
+
+  test('PDF do mês baixa com o nome do arquivo', async () => {
+    const c = await entrar()
+    const r = await fetch(base + '/api/pdf?tipo=mes&de=2026-11-01&ate=2026-11-30', { headers: { Cookie: c } })
+    expect(r.headers.get('content-disposition')).toBe(`attachment; filename*=UTF-8''${encodeURIComponent('Controle JR 2026-11.pdf')}`)
+    expect(await r.text()).toBe('%PDF pdf-mes=2026-11-01,2026-11-30')
+    expect((await fetch(base + '/api/pdf?tipo=mes&de=2026-13-01&ate=2026-11-30', { headers: { Cookie: c } })).status).toBe(400)
+  })
+})
+
+describe('configuração do celular', () => {
+  test('ligar exige PIN; trocar o PIN desliga os celulares já liberados', async () => {
+    await fechar()
+    config(null, false)
+    const canais = new Map<string, Fn>()
+    const cel = criarCelular(deps)
+    registrarCelular(cel, dir, (n, fn) => { canais.set(n, fn) })
+    const def = (c: unknown): Promise<{ ok: boolean; erro?: string }> => canais.get('sistema:definirCelular')!(c)
+    expect((await def({ ligado: true })).erro).toBe('Defina um PIN antes de ligar')
+    expect((await def({ pin: '12' })).erro).toBe('O PIN precisa ter de 4 a 8 números')
+    expect((await def({ pin: '4321', ligado: true })).ok).toBe(true)
+    const info = cel.info()
+    expect(info.ligado && info.temPin && info.erro === null).toBe(true)
+    gravarConfigLocal(dir, { ...lerConfigLocal(dir), celular: { ...lerConfigLocal(dir).celular!, sessoes: ['b'.repeat(64)] } })
+    await def({ pin: '9999' })
+    expect(lerConfigLocal(dir).celular!.sessoes).toEqual([])
+    gravarConfigLocal(dir, { ...lerConfigLocal(dir), celular: { ...lerConfigLocal(dir).celular!, sessoes: ['c'.repeat(64)] } })
+    await def({ ligado: false })
+    expect(lerConfigLocal(dir).celular!.sessoes).toEqual([])
+    await cel.fechar()
+    await subir() // o afterEach fecha este
+  })
+})

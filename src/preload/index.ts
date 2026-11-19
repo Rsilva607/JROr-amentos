@@ -33,6 +33,8 @@ const sistema: SistemaApi = {
   fazerBackupAgora: () => ipcRenderer.invoke('sistema:fazerBackupAgora'),
   abrirPastaBackup: () => ipcRenderer.invoke('sistema:abrirPastaBackup'),
   restaurarBackup: () => ipcRenderer.invoke('sistema:restaurarBackup'),
+  infoCelular: () => ipcRenderer.invoke('sistema:infoCelular'),
+  definirCelular: (c) => ipcRenderer.invoke('sistema:definirCelular', c),
   aoAvisoSistema: (cb) => {
     const ouvinte = (_e: unknown, texto: unknown): void => { if (typeof texto === 'string') cb(texto) }
     ipcRenderer.on('sistema:aviso', ouvinte)

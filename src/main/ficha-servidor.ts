@@ -26,13 +26,13 @@ export interface ServidorFicha { porta: number; token: string; fechar(): Promise
 const LIMITE_JSON = 1024 * 1024
 const LIMITE_IMAGEM = 10 * 1024 * 1024
 const EXT_ENVIO: Record<string, string> = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' }
-const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'"
+export const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'"
 
-class ErroHttp extends Error {
+export class ErroHttp extends Error {
   constructor(readonly status: number, mensagem: string) { super(mensagem) }
 }
 
-function lerCorpo(req: IncomingMessage, limite: number): Promise<Buffer> {
+export function lerCorpo(req: IncomingMessage, limite: number): Promise<Buffer> {
   return new Promise((ok, falha) => {
     if (Number(req.headers['content-length'] ?? 0) > limite) { falha(new ErroHttp(413, 'Arquivo grande demais')); req.resume(); return }
     const partes: Buffer[] = []
@@ -47,23 +47,22 @@ function lerCorpo(req: IncomingMessage, limite: number): Promise<Buffer> {
   })
 }
 
-function enviar(res: ServerResponse, status: number, tipo: string, corpo: Buffer | string): void {
+export function enviar(res: ServerResponse, status: number, tipo: string, corpo: Buffer | string): void {
   res.writeHead(status, { 'Content-Type': tipo, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP })
   res.end(corpo)
 }
 
-const json = (res: ServerResponse, status: number, v: unknown): void => enviar(res, status, 'application/json; charset=utf-8', JSON.stringify(v))
+export const json = (res: ServerResponse, status: number, v: unknown): void => enviar(res, status, 'application/json; charset=utf-8', JSON.stringify(v))
 
 /** Nome do arquivo enviado, só com caracteres seguros e sem extensão (a extensão vem do tipo da imagem). */
-function nomeSeguro(nome: string | null): string {
+export function nomeSeguro(nome: string | null): string {
   const base = (nome ?? '').split(/[\\/]/).pop() ?? ''
   const limpo = base.replace(/\.[^.]*$/, '').replace(/[^\p{L}\d _-]/gu, '_').trim().slice(0, 80)
   return limpo || 'layout'
 }
 
-/** Servidor da ficha de camisetas: só em 127.0.0.1, porta livre, e todo pedido precisa do token da sessão. */
-export function iniciarServidorFicha(deps: DepsFicha): Promise<ServidorFicha> {
-  const token = randomUUID()
+/** Rotas da ficha (página, API, imagens), sem a checagem de acesso: quem chama já conferiu o token ou o PIN do celular. */
+export function criarTratadorFicha(deps: DepsFicha, token: string): (req: IncomingMessage, res: ServerResponse, u: URL) => Promise<void> {
   const base = resolve(deps.pastaBanco)
 
   const orcamento = (id: string): ReturnType<Repositorio['lerOrcamento']> => {
@@ -76,9 +75,7 @@ export function iniciarServidorFicha(deps: DepsFicha): Promise<ServidorFicha> {
     if (!aceitos.includes(req.method ?? '')) throw new ErroHttp(405, 'Método não permitido')
   }
 
-  async function tratar(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const u = new URL(req.url ?? '/', 'http://127.0.0.1')
-    if (u.searchParams.get('t') !== token) throw new ErroHttp(403, 'Acesso negado')
+  return async function tratar(req: IncomingMessage, res: ServerResponse, u: URL): Promise<void> {
     const p = u.pathname
     let m: RegExpExecArray | null
 
@@ -146,13 +143,23 @@ export function iniciarServidorFicha(deps: DepsFicha): Promise<ServidorFicha> {
 
     throw new ErroHttp(404, 'Não encontrado')
   }
+}
 
+/** Erro da rota vira resposta JSON com o status certo. */
+export function responderErro(res: ServerResponse, e: unknown): void {
+  if (res.headersSent) { res.destroy(); return }
+  if (e instanceof ErroHttp) json(res, e.status, { erro: e.message })
+  else json(res, 500, { erro: e instanceof Error ? e.message : String(e) })
+}
+
+/** Servidor da ficha de camisetas: só em 127.0.0.1, porta livre, e todo pedido precisa do token da sessão. */
+export function iniciarServidorFicha(deps: DepsFicha): Promise<ServidorFicha> {
+  const token = randomUUID()
+  const tratar = criarTratadorFicha(deps, token)
   const servidor = createServer((req, res) => {
-    tratar(req, res).catch((e: unknown) => {
-      if (res.headersSent) { res.destroy(); return }
-      if (e instanceof ErroHttp) json(res, e.status, { erro: e.message })
-      else json(res, 500, { erro: e instanceof Error ? e.message : String(e) })
-    })
+    const u = new URL(req.url ?? '/', 'http://127.0.0.1')
+    const feito = u.searchParams.get('t') !== token ? Promise.reject(new ErroHttp(403, 'Acesso negado')) : tratar(req, res, u)
+    feito.catch((e: unknown) => responderErro(res, e))
   })
 
   return new Promise((ok, falha) => {

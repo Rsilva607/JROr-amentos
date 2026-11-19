@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BarChart3, Calculator, FileText, Home, Layers, Package, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
+import { BarChart3, Calculator, FileText, Home, Layers, Menu, Package, Plus, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import logo from './assets/logo-jr.png'
 import logoEscuro from './assets/logo-jr-escuro.png'
@@ -74,6 +74,7 @@ function App(): React.JSX.Element {
   const [tela, setTela] = useState<Tela>('inicio')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [pendente, setPendente] = useState<(() => void) | null>(null)
+  const [mais, setMais] = useState(false)
   const sujo = useRef(false)
   const contador = useRef(0)
   const aoMudarSujo = useCallback((v: boolean) => { sujo.current = v }, [])
@@ -103,6 +104,8 @@ function App(): React.JSX.Element {
   })
 
   const ativa: Tela = editor ? 'orcamentos' : tela
+  const ABAS_CEL: Tela[] = ['inicio', 'orcamentos', 'clientes']
+  const item = (id: Tela): { nome: string; icone: LucideIcon } => GRUPOS.flatMap((g) => g.itens).find((i) => i.id === id)!
   return (
     <AvisoProvider>
       <AvisosDoSistema />
@@ -132,6 +135,29 @@ function App(): React.JSX.Element {
             : <Conteudo tela={tela} onNovo={() => abrir(null)} onNovoDe={(cliente) => abrir(null, { cliente })} onAbrir={abrir} onSujo={aoMudarSujo} />}
         </main>
       </div>
+      {/* Celular: barra de abas embaixo no lugar do menu lateral (o CSS só mostra em tela estreita) */}
+      <nav className="cel-abas" aria-label="Menu">
+        {ABAS_CEL.slice(0, 2).map((id) => { const { nome, icone: Ic } = item(id); return <button key={id} type="button" className={ativa === id && !mais ? 'ativo' : ''} onClick={() => { setMais(false); ir(id) }}><Ic aria-hidden />{nome}</button> })}
+        <button type="button" className="novo" onClick={() => { setMais(false); abrir(null) }}><span className="cel-mais"><Plus aria-hidden /></span>Novo</button>
+        {(() => { const { nome, icone: Ic } = item('clientes'); return <button type="button" className={ativa === 'clientes' && !mais ? 'ativo' : ''} onClick={() => { setMais(false); ir('clientes') }}><Ic aria-hidden />{nome}</button> })()}
+        <button type="button" className={mais || !ABAS_CEL.includes(ativa) ? 'ativo' : ''} aria-expanded={mais} onClick={() => setMais(!mais)}><Menu aria-hidden />Mais</button>
+      </nav>
+      {mais && (
+        <>
+          <div className="cel-folha-fundo" onClick={() => setMais(false)} />
+          <div className="cel-folha" role="dialog" aria-label="Mais telas">
+            <div className="alca" />
+            {GRUPOS.map((g) => (
+              <div key={g.grupo ?? 'topo'} style={{ display: 'contents' }}>
+                {g.grupo && <div className="grupo">{g.grupo}</div>}
+                {g.itens.filter((i) => !ABAS_CEL.includes(i.id)).map(({ id, nome, icone: Ic }) => (
+                  <button key={id} type="button" className={ativa === id ? 'ativo' : ''} onClick={() => { setMais(false); ir(id) }}><Ic aria-hidden />{nome}</button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       {pendente && (
         <Confirmar titulo="Sair sem salvar?" texto={`${editor ? 'Este orçamento tem' : 'Estas configurações têm'} alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.`}
           rotuloSim="Sair sem salvar" onNao={() => setPendente(null)} onSim={() => { const a = pendente; setPendente(null); a() }} />

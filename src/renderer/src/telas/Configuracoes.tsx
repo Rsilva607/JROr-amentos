@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Building2, Check, CheckCheck, Database, FileText, FolderOpen, MessageSquare, Plus, RotateCcw, Sun, X } from 'lucide-react'
+import { Building2, Check, CheckCheck, Database, FileText, FolderOpen, MessageSquare, Plus, RotateCcw, Smartphone, Sun, X } from 'lucide-react'
+import type { InfoCelular } from '@shared/api'
 import type { LucideIcon } from 'lucide-react'
 import { arredondarPreco, formatarReais, lerNumero } from '@shared/dinheiro'
 import { dataLocal, formatarData, hojeLocal, mensagemRetorno, mensagemWhatsapp } from '@shared/orcamento'
@@ -15,7 +16,7 @@ import { escolherTema, temaEscolhido } from '../tema'
 import type { Tema } from '../tema'
 import { Confirmar, Topo } from '../ui'
 
-type Aba = 'empresa' | 'orcamento' | 'mensagens' | 'aparencia' | 'banco'
+type Aba = 'empresa' | 'orcamento' | 'mensagens' | 'aparencia' | 'banco' | 'celular'
 /** [id, nome acessível, nome curto, descrição, ícone] */
 const ABAS: [Aba, string, string, string, LucideIcon][] = [
   ['empresa', 'Empresa e PDF', 'Empresa', 'logo, dados e condições', Building2],
@@ -23,7 +24,10 @@ const ABAS: [Aba, string, string, string, LucideIcon][] = [
   ['mensagens', 'Mensagens', 'Mensagens', 'textos do WhatsApp', MessageSquare],
   ['aparencia', 'Aparência', 'Aparência', 'claro ou escuro', Sun],
   ['banco', 'Banco de dados e backup', 'Banco de dados', 'local e backup', Database],
+  ['celular', 'Acesso pelo celular', 'Celular', 'Wi-Fi da loja e PIN', Smartphone],
 ]
+/** No navegador do celular: banco, backup e o próprio acesso pelo celular são coisas do computador. */
+const SO_NO_PC: Aba[] = ['banco', 'celular']
 const TEMAS: [Tema, string, string][] = [['claro', 'Claro', 'fundo branco, como hoje'], ['escuro', 'Escuro', 'descansa a vista à noite'], ['sistema', 'Igual ao Windows', 'troca sozinho com o Windows']]
 const MARCAS: [string, string][] = [['{cliente}', 'primeiro nome do cliente'], ['{os}', 'número da OS'], ['{total}', 'valor total do orçamento']]
 
@@ -33,7 +37,7 @@ interface Form {
   msgWhats: string; msgRetorno: string
 }
 /** Campos de cada aba: "Salvar" e "Descartar" valem só para a aba aberta. */
-const CAMPOS: Record<Exclude<Aba, 'aparencia' | 'banco'>, (keyof Form)[]> = {
+const CAMPOS: Record<Exclude<Aba, 'aparencia' | 'banco' | 'celular'>, (keyof Form)[]> = {
   empresa: ['empresa', 'condicoes'],
   orcamento: ['minimo', 'passo', 'validade', 'formas', 'prazo', 'parado', 'proximaOs'],
   mensagens: ['msgWhats', 'msgRetorno'],
@@ -123,6 +127,50 @@ function Texto({ rotulo, valor, onChange, classe }: { rotulo: string; valor: str
     <div className={`campo${classe ? ` ${classe}` : ''}`}>
       <label>{rotulo}<input type="text" value={valor} onChange={(e) => onChange(e.target.value)} /></label>
     </div>
+  )
+}
+
+/** Liga o acesso pelo celular neste computador, define o PIN e mostra o endereço para digitar no celular. */
+function SecaoCelular(): React.JSX.Element {
+  const { chamar, informar } = useAviso()
+  const [info, setInfo] = useState<InfoCelular | null>(null)
+  const [pin, setPin] = useState('')
+  useEffect(() => { void chamar(window.sistema.infoCelular()).then((i) => { if (i) setInfo(i) }) }, [chamar])
+  async function definir(c: { ligado?: boolean; pin?: string }): Promise<boolean> {
+    const i = await chamar(window.sistema.definirCelular(c))
+    if (i) setInfo(i)
+    return !!i
+  }
+  if (!info) return <section className="cartao" />
+  return (
+    <section className="cartao">
+      <div className="conf-cab"><div><h3>Acesso pelo celular</h3><span className="dica">o celular abre o programa pelo Wi-Fi da loja · este computador precisa estar ligado com o programa aberto</span></div></div>
+      <div className="conf-alt">
+        <label className={`chave${info.ligado ? ' on' : ''}`}>
+          <input type="checkbox" checked={info.ligado} disabled={!info.temPin} onChange={(e) => void definir({ ligado: e.target.checked })} />
+          <i aria-hidden />
+          <span>Permitir acesso pelo celular <b>neste computador</b></span>
+        </label>
+        <span className="dica">{info.temPin ? 'ligue só no PC do Josevaldo' : 'defina o PIN primeiro'}</span>
+      </div>
+      <form className="linha-acoes conf-pin" onSubmit={(e) => { e.preventDefault(); void definir({ pin }).then((ok) => { if (ok) { setPin(''); informar(info.temPin ? 'PIN trocado. Os celulares vão pedir o novo PIN.' : 'PIN salvo') } }) }}>
+        <label className="campo">
+          <span className="lbl">{info.temPin ? 'Trocar o PIN' : 'PIN (4 a 8 números)'}</span>
+          <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/D/g, ''))} aria-label="PIN do celular" />
+        </label>
+        <button type="submit" className="btn" disabled={pin.length < 4}>Salvar PIN</button>
+      </form>
+      {info.erro && <p className="conf-erro" role="alert">Não foi possível ligar: {info.erro}</p>}
+      {info.ligado && !info.erro && (
+        info.enderecos.length > 0
+          ? <div className="conf-celular">
+              <span className="lbl">No celular, abra o navegador e digite</span>
+              {info.enderecos.map((e) => <b key={e} className="conf-mono">{e}</b>)}
+              <small>Depois do PIN, use "Adicionar à tela inicial" para ficar com o ícone do programa.</small>
+            </div>
+          : <p className="conf-erro" role="alert">Este computador não está em nenhuma rede.</p>
+      )}
+    </section>
   )
 }
 
@@ -353,7 +401,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
       <Topo titulo="Configurações" />
       <div className="conf conf-grade">
         <nav className="cartao subnav" aria-label="Seções das configurações">
-          {ABAS.map(([id, nome, curto, desc, Icone]) => (
+          {ABAS.filter(([id]) => !(window.sistema?.celular && SO_NO_PC.includes(id))).map(([id, nome, curto, desc, Icone]) => (
             <button key={id} type="button" className={id === aba ? 'ativo' : ''} aria-label={nome} aria-current={id === aba ? 'page' : undefined} onClick={() => { setErro(''); setAba(id) }}>
               <span className="conf-ic"><Icone aria-hidden /></span>
               <span><b>{curto}</b><small>{desc}</small></span>
@@ -495,6 +543,8 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
               <p className="nota">Os PDFs continuam sempre claros, prontos para imprimir e mandar ao cliente.</p>
             </section>
           )}
+
+          {aba === 'celular' && <SecaoCelular />}
 
           {aba === 'banco' && (
             <>

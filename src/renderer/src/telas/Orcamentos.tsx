@@ -5,7 +5,7 @@ import { formatarData, formatarOs, hojeLocal, linkWhatsapp, ROTULO_STATUS } from
 import type { ItemListaOrcamento, ItemOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { rotuloDia } from '@shared/visual'
 import { useAviso } from '../aviso'
-import { CLASSE_ST } from '../comum'
+import { CLASSE_ST, ehCelular } from '../comum'
 import type { OpcoesAbrir } from '../comum'
 import { Avatar } from '../componentes/Visual'
 import { duplicarEAbrir } from '../duplicar'
@@ -115,7 +115,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
             <tbody>
               {visiveis.map((i, k) => (
                 <tr key={i.id} className={`clic${atual?.id === i.id ? ' sel' : ''}`} aria-selected={atual?.id === i.id}
-                  onClick={() => setSelecionado(i.id)} onDoubleClick={() => onAbrir(i.id)}>
+                  onClick={() => { if (ehCelular()) onAbrir(i.id); else setSelecionado(i.id) }} onDoubleClick={() => onAbrir(i.id)}>
                   <td className="orcs-num"><span className="os-tag">{formatarOs(i.os)}</span></td>
                   <td className="orcs-data">{formatarData(i.data).slice(0, 5)}<small>{rotuloDia(i.data, hoje)}</small></td>
                   <td className="orcs-cli-td">
