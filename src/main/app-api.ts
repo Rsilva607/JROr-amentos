@@ -13,6 +13,7 @@ import { temCamiseta } from '@shared/ficha'
 import { mesesAte, montarRelatorio, periodoDoMes, rotuloPeriodo } from '@shared/relatorios'
 import { variacaoPct } from '@shared/visual'
 import type { Repositorio } from './db/repositorio'
+import { rotaConsulta } from './app-consulta'
 
 /**
  * Telas do app Android já montadas pelo PC: o app só desenha. As contas (totais, parados, mensagens do WhatsApp)
@@ -242,5 +243,5 @@ export function rotaApp(repo: Repositorio, caminho: string, u: URL): unknown {
       orcamentos: lista.map((o) => item(o, hoje, cfg)),
     }
   }
-  return undefined
+  return rotaConsulta(repo, caminho)
 }

@@ -57,6 +57,10 @@ import br.com.jrcomunicacao.orcamentos.telas.ConectarTela
 import br.com.jrcomunicacao.orcamentos.telas.EditorTela
 import br.com.jrcomunicacao.orcamentos.telas.InicioTela
 import br.com.jrcomunicacao.orcamentos.telas.MaisTela
+import br.com.jrcomunicacao.orcamentos.telas.CadastrosTela
+import br.com.jrcomunicacao.orcamentos.telas.ConfiguracoesTela
+import br.com.jrcomunicacao.orcamentos.telas.MaterialConsultaTela
+import br.com.jrcomunicacao.orcamentos.telas.ProdutoConsultaTela
 import br.com.jrcomunicacao.orcamentos.telas.RelatoriosTela
 import br.com.jrcomunicacao.orcamentos.telas.SimuladorTela
 import br.com.jrcomunicacao.orcamentos.telas.OrcamentoTela
@@ -107,6 +111,8 @@ private fun App(api: Api) {
     }
 }
 
+private val ROTAS_MAIS = setOf("simulador", "relatorios", "cadastros", "configuracoes")
+
 private data class Aba(val rota: String, val nome: String, val icone: androidx.compose.ui.graphics.vector.ImageVector)
 private val ABAS = listOf(
     Aba("inicio", "Início", Icons.Outlined.Home),
@@ -135,7 +141,7 @@ private fun Principal(avisos: SnackbarHostState) {
                 ABAS.forEach { a ->
                     val ativa = rota == a.rota || (a.rota == "orcamentos" && rota?.startsWith("orcamento/") == true) ||
                         (a.rota == "clientes" && rota?.startsWith("cliente/") == true) ||
-                        (a.rota == "mais" && (rota == "simulador" || rota == "relatorios"))
+                        (a.rota == "mais" && (rota in ROTAS_MAIS || rota?.startsWith("cadastro/") == true))
                     NavigationBarItem(
                         selected = ativa,
                         onClick = { irPara(nav, a.rota) },
@@ -163,6 +169,14 @@ private fun Principal(avisos: SnackbarHostState) {
                 composable("clientes") { ClientesTela(abrir = { nav.navigate("cliente/$it") }) }
                 composable("mais") { MaisTela(abrir = { nav.navigate(it) }) }
                 composable("simulador") { SimuladorTela(voltar = { nav.popBackStack() }) }
+                composable("cadastros") { CadastrosTela(voltar = { nav.popBackStack() }, abrir = { nav.navigate(it) }) }
+                composable("cadastro/produto/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
+                    ProdutoConsultaTela(it.arguments!!.getInt("id"), voltar = { nav.popBackStack() })
+                }
+                composable("cadastro/material/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
+                    MaterialConsultaTela(it.arguments!!.getInt("id"), voltar = { nav.popBackStack() })
+                }
+                composable("configuracoes") { ConfiguracoesTela(voltar = { nav.popBackStack() }) }
                 composable("relatorios") { RelatoriosTela(voltar = { nav.popBackStack() }, abrir = { nav.navigate("orcamento/$it") }) }
                 composable("orcamento/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
                     val id = it.arguments!!.getInt("id")

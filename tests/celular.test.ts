@@ -104,6 +104,23 @@ describe('servidor do celular', () => {
     expect((await fetch(base + '/api/app/inicio')).status).toBe(401)
   })
 
+  test('cadastros e configurações para consultar: listas, detalhe e nada do PIN', async () => {
+    const c = await entrar()
+    const get = async (p: string) => fetch(base + p, { headers: { Cookie: c } })
+    const cad = await (await get('/api/app/cadastros')).json()
+    expect(cad.produtos.length).toBeGreaterThan(0)
+    expect(cad.materiais.length).toBeGreaterThan(0)
+    const prod = await (await get('/api/app/cadastro/produto/' + cad.produtos[0].id)).json()
+    expect(prod.nome).toBe(cad.produtos[0].nome)
+    expect(Array.isArray(prod.componentes)).toBe(true)
+    const mat = await (await get('/api/app/cadastro/material/' + cad.materiais[0].id)).json()
+    expect(mat.nome).toBe(cad.materiais[0].nome)
+    expect((await get('/api/app/cadastro/produto/99999')).status).toBe(404)
+    const cfg = await (await get('/api/app/configuracoes')).json()
+    expect(cfg.valorMinimo).toMatch(/^R\$/)
+    expect(JSON.stringify(cfg)).not.toMatch(/pin|sessoes|segredo/i)
+  })
+
   test('relatório do mês pelo app: 6 meses no gráfico, mês inválido 404', async () => {
     const c = await entrar()
     const r = await (await fetch(base + '/api/app/relatorio?mes=2026-03', { headers: { Cookie: c } })).json()
