@@ -22,7 +22,7 @@ export function CartaoNumero(props: {
   const { cor, suave } = COR[props.cor]
   const Icone = props.icone
   return (
-    <div className="cartao-num" style={{ '--cor': cor, '--cor-suave': suave } as CSSProperties}>
+    <div className={`cartao-num cor-${props.cor}`} style={{ '--cor': cor, '--cor-suave': suave } as CSSProperties}>
       <div className="lin1"><span className="ico"><Icone aria-hidden="true" /></span><span className="lbl">{props.rotulo}</span></div>
       <div className="rod"><span className={`valor${props.destaque ? ` ${props.destaque}` : ''}`}>{props.valor}</span>{props.lado}</div>
       {props.progresso !== undefined && <Progresso pct={props.progresso} cor={cor} />}

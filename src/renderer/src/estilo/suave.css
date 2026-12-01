@@ -24,7 +24,17 @@ body { background: var(--bandeja-macia, var(--sup2)); }
   border-radius: 18px; border-color: var(--fio-macio); box-shadow: var(--sombra-repouso);
 }
 .cartao-num { border-radius: 18px; border-color: var(--fio-macio); box-shadow: var(--sombra-repouso); }
-.cartao-num::before { height: 3px; left: 16px; right: 16px; border-radius: 0 0 3px 3px; }
+/* cor do cartão: véu que desce do alto e some no meio + fio no alto que some nas pontas */
+@property --veu { syntax: '<percentage>'; inherits: true; initial-value: 11%; }
+.cartao-num { --veu: 11%; background: linear-gradient(180deg, color-mix(in srgb, var(--cor) var(--veu), var(--bg)) 0%, var(--bg) 55%); transition: --veu .25s ease-out; }
+.cartao-num.cor-y { --veu: 22%; }                                  /* amarelo some no branco: precisa de mais tinta */
+:root[data-tema="escuro"] .cartao-num { --veu: 14%; }
+:root[data-tema="escuro"] .cartao-num.cor-y { --veu: 11%; }
+.cartao-num:hover { --veu: 17%; }
+.cartao-num.cor-y:hover { --veu: 28%; }
+:root[data-tema="escuro"] .cartao-num:hover { --veu: 20%; }
+:root[data-tema="escuro"] .cartao-num.cor-y:hover { --veu: 16%; }
+.cartao-num::before { height: 2px; left: 0; right: 0; border-radius: 0; opacity: .85; background: linear-gradient(90deg, transparent, var(--cor) 25%, var(--cor) 75%, transparent); }
 .cartao-num .ico { border-radius: 10px; }
 .cad-card:hover, .cli-cartao:hover { box-shadow: var(--sombra-erguida); }
 .cad-card, .cli-cartao { transition: box-shadow .18s cubic-bezier(.2, .8, .2, 1); }
