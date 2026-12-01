@@ -1,5 +1,6 @@
 import { formatarNumero, formatarReais } from './dinheiro'
 import type { ItemOrcamento } from './orcamento'
+import type { LinhaCusto } from './motor/componentes'
 import type { EncaixeBobina, EncaixeChapa, EncaixeFolha } from './motor/encaixe'
 import type { ItemCalculado, ItemEntrada } from './motor/item'
 
@@ -20,6 +21,31 @@ export function textoEncaixe(item: ItemOrcamento): string | null {
   return `${num(qtd)} de ${por} peças na ${e.tipo} · aproveitamento ${uso}%`
 }
 
+const mdc = (a: number, b: number): number => (b === 0 ? a : mdc(b, a % b))
+
+/** Peças ÷ peças por chapa em fração simples: "2/3 de chapa", "1 e 2/3 chapas", "1 chapa", "2 chapas". */
+export function fracaoChapa(pecas: number, porChapa: number): string {
+  const inteiras = Math.floor(pecas / porChapa)
+  const resto = pecas % porChapa
+  if (resto === 0) return `${inteiras} ${inteiras === 1 ? 'chapa' : 'chapas'}`
+  const d = mdc(resto, porChapa)
+  const f = `${resto / d}/${porChapa / d}`
+  return inteiras === 0 ? `${f} de chapa` : `${inteiras} e ${f} chapas`
+}
+
+/**
+ * Quantidade de uma linha de custo para exibir: a chapa do encaixe sai em fração ("2/3 de chapa");
+ * sem encaixe (orçamentos antigos, peça maior que a chapa) fica o número ("0,667 chapa").
+ */
+export function quantidadeLinha(l: LinhaCusto, encaixe: ItemCalculado['encaixe'] | undefined): string {
+  if (l.unidade === 'chapa' && encaixe?.tipo === 'chapa' && l.materialId === encaixe.material.id) {
+    const por = (encaixe.resultado as EncaixeChapa).porChapa
+    const pecas = Math.round(l.quantidade * por)
+    if (por > 0 && pecas > 0 && Math.abs(pecas / por - l.quantidade) < 1e-9) return fracaoChapa(pecas, por)
+  }
+  return `${num(l.quantidade)} ${l.unidade}`
+}
+
 /** Linhas de custo prontas para exibir (valor em centavos). Nunca recalcula: só descreve o que foi gravado. */
 export function linhasDetalhe(item: ItemOrcamento): LinhaDetalhe[] {
   const linhas = item.calculado.linhas ?? []
@@ -27,7 +53,7 @@ export function linhasDetalhe(item: ItemOrcamento): LinhaDetalhe[] {
   const idEncaixe = item.calculado.encaixe?.material.id
   return linhas.map((l) => {
     const unit = l.quantidade > 0 ? formatarReais(Math.round(l.custo / l.quantidade)) : null
-    const base = unit === null ? '' : `${num(l.quantidade)} ${l.unidade} × ${unit}`
+    const base = unit === null ? '' : `${quantidadeLinha(l, item.calculado.encaixe)} × ${unit}`
     const calculo = enc && l.materialId === idEncaixe && l.materialId !== null ? `${enc} · ${base}` : base
     return { rotulo: l.rotulo, calculo, valor: Math.round(l.custo) }
   })

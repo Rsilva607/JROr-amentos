@@ -1,3 +1,4 @@
+import { quantidadeLinha } from '@shared/detalhe'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import type { ItemCalculado } from '@shared/motor/item'
 
@@ -36,7 +37,7 @@ export function DetalheCusto({ item }: { item: ItemCalculado }): React.JSX.Eleme
           <tbody>
             {item.linhas.map((l, i) => (
               <tr key={i}>
-                <td>{l.rotulo} · {num(l.quantidade)} {l.unidade}</td>
+                <td>{l.rotulo} · {quantidadeLinha(l, item.encaixe)}</td>
                 <td className="n">{reais(Math.round(l.custo))}</td>
               </tr>
             ))}

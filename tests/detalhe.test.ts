@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { aproveitamentoPct, custoAcabamento, linhasDetalhe, precoPorM2, porcentagem, textoEncaixe, textoMaoDeObra } from '../src/shared/detalhe'
+import { aproveitamentoPct, custoAcabamento, fracaoChapa, linhasDetalhe, precoPorM2, porcentagem, quantidadeLinha, textoEncaixe, textoMaoDeObra } from '../src/shared/detalhe'
 import type { ItemCalculado, ItemEntrada } from '../src/shared/motor/item'
 import type { ItemOrcamento } from '../src/shared/orcamento'
 
@@ -27,7 +27,25 @@ describe('detalhe', () => {
   test('linha: quantidade × unitário e encaixe na linha do material do encaixe', () => {
     const [l] = linhasDetalhe(item())
     expect(l.valor).toBe(6400)
-    expect(l.calculo).toBe('4 de 6 peças na chapa · aproveitamento 72% · 0,667 chapa × R$ 96,00')
+    expect(l.calculo).toBe('4 de 6 peças na chapa · aproveitamento 72% · 2/3 de chapa × R$ 96,00')
+  })
+  test('fração da chapa: simplificada, com chapas inteiras e números inteiros', () => {
+    expect(fracaoChapa(4, 6)).toBe('2/3 de chapa')
+    expect(fracaoChapa(1, 4)).toBe('1/4 de chapa')
+    expect(fracaoChapa(10, 6)).toBe('1 e 2/3 chapas')
+    expect(fracaoChapa(6, 6)).toBe('1 chapa')
+    expect(fracaoChapa(12, 6)).toBe('2 chapas')
+  })
+  test('quantidade da linha: sem encaixe ou peça maior que a chapa fica o número; outras unidades não mudam', () => {
+    const l = { rotulo: 'Chapa PVC', materialId: 7, quantidade: 2 / 3, unidade: 'chapa', custo: 6400 }
+    const enc = item().calculado.encaixe
+    expect(quantidadeLinha(l, enc)).toBe('2/3 de chapa')
+    expect(quantidadeLinha({ ...l, quantidade: 1 }, enc)).toBe('1 chapa')
+    expect(quantidadeLinha(l, null)).toBe('0,667 chapa')
+    expect(quantidadeLinha(l, undefined)).toBe('0,667 chapa')
+    expect(quantidadeLinha({ ...l, quantidade: 2 }, { ...enc!, resultado: { ...enc!.resultado, porChapa: 0 } })).toBe('2 chapa')
+    expect(quantidadeLinha({ ...l, unidade: 'm²', quantidade: 0.24 }, enc)).toBe('0,24 m²')
+    expect(quantidadeLinha({ ...l, materialId: 9 }, enc)).toBe('0,667 chapa')
   })
   test('orçamento antigo sem linhas: lista vazia', () => {
     expect(linhasDetalhe(item({ linhas: undefined }))).toEqual([])
