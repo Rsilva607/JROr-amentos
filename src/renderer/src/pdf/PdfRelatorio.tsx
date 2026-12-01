@@ -46,7 +46,7 @@ export default function PdfRelatorio({ periodo, onPronto }: { periodo: Periodo; 
         <div><span className="pdf-lbl">Pedidos aprovados</span><b>{rel.aprovados}</b><small>de {rel.orcados} orçados · fechamento {rel.taxaFechamento}%</small></div>
         <div><span className="pdf-lbl">Faturamento</span><b>{formatarReais(rel.faturamento)}</b><small>orçado: {formatarReais(rel.orcadoValor)}</small></div>
         <div><span className="pdf-lbl">Gasto com material</span><b>{formatarReais(rel.material)}</b><small>+ {formatarReais(rel.instalacaoArte)} instalação e arte</small></div>
-        <div className="t-entrada"><span className="pdf-lbl">Lucro (mão de obra)</span><b>{formatarReais(rel.lucro)}</b><small>{porcentagem(rel.lucro, rel.faturamento)} do faturamento</small></div>
+        <div className="t-entrada"><span className="pdf-lbl">Lucro</span><b>{formatarReais(rel.lucro)}</b><small>{porcentagem(rel.lucro, rel.faturamento)} do faturamento</small></div>
       </div>
 
       <div className="secao">Gasto com material por fornecedor</div>

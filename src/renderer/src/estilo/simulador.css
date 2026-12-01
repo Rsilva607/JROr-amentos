@@ -74,9 +74,9 @@
 .acab-qtd { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px; }
 .acab-qtd .campo { width: 80px; }
 .acab-qtd .sub { margin: 0; }
-.fi-extras { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.5fr); gap: 12px; align-items: end; }
-.fi-extras.com-inst { grid-template-columns: 1fr 1fr; }
-.fi-extras.com-inst .fi-como { grid-column: 1 / -1; }
+.fi-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.fi-extras.com-inst { grid-template-columns: 1fr 1fr 1fr; }
+.fi-extras .fi-como { grid-column: 1 / -1; }
 .fi-como .seg { width: 100%; }
 .fi-como .seg button { flex: 1; white-space: nowrap; padding: 8px 10px; }
 .fi-mo { max-width: 220px; }

@@ -130,21 +130,22 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
         <span className="lbl"><span className="nn">{temAcabs ? 3 : 2}</span>Extras e preço</span>
         <div className={`fi-extras${produto.temInstalacao ? ' com-inst' : ''}`}>
           <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: v ?? 0 })} />
+          <CampoReais rotulo="Mão de obra (R$)" valor={valor.maoDeObraValor ?? 0} onChange={(v) => set({ maoDeObraValor: v ?? 0 })} />
           {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: v ?? 0 })} />}
           <div className="campo fi-como">
             <span className="rot" aria-hidden>Como definir o preço</span>
             <div className="seg" role="group" aria-label="Como definir o preço">
-              <button type="button" aria-pressed={!modoAlvo} onClick={() => trocarModo(false)}>Mão de obra %</button>
+              <button type="button" aria-pressed={!modoAlvo} onClick={() => trocarModo(false)}>Lucro %</button>
               <button type="button" aria-pressed={modoAlvo} onClick={() => trocarModo(true)}>Preço alvo (R$)</button>
             </div>
           </div>
         </div>
         <div className="campo fi-un fi-mo">
-          <span className="rot" aria-hidden>{modoAlvo ? 'Preço alvo (R$)' : 'Mão de obra'}</span>
+          <span className="rot" aria-hidden>{modoAlvo ? 'Preço alvo (R$)' : 'Lucro'}</span>
           {modoAlvo
             ? <CampoReais key="alvo" rotulo="Preço alvo (R$)" semRotuloVisivel valor={valor.precoAlvo} onChange={(v) => set({ precoAlvo: v })} />
-            : <CampoMedida key="mo" rotulo="Mão de obra (%)" semRotuloVisivel sufixo="%" valor={valor.maoDeObraPct} onChange={(v) => set({ maoDeObraPct: v })} dica={`automático: ${num(pctAuto)}`} />}
-          {modoAlvo && resultado?.total != null && <div className="sub">Equivale a {num(resultado.maoDeObraPct)}% de mão de obra.</div>}
+            : <CampoMedida key="mo" rotulo="Lucro (%)" semRotuloVisivel sufixo="%" valor={valor.maoDeObraPct} onChange={(v) => set({ maoDeObraPct: v })} dica={`automático: ${num(pctAuto)}`} />}
+          {modoAlvo && resultado?.total != null && <div className="sub">Equivale a {num(resultado.maoDeObraPct)}% de lucro.</div>}
         </div>
       </div>
 

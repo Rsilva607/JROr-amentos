@@ -229,20 +229,20 @@ export function EditorMaterial({ material, categorias, fornecedores, aoSalvar, a
           <div className="secao">
             <span className="lbl">Lotes</span>
             <table>
-              <thead><tr><th>Quantidade</th><th>Custo</th><th>Prazo (dias)</th><th>% mão de obra</th><th /></tr></thead>
+              <thead><tr><th>Quantidade</th><th>Custo</th><th>Prazo (dias)</th><th>% de lucro</th><th /></tr></thead>
               <tbody>
                 {r.lotes.map((l, i) => (
                   <tr key={i}>
                     <td><CampoMedida rotulo={`Quantidade do lote ${i + 1}`} semRotuloVisivel valor={l.quantidade} onChange={(v) => setLote(i, { quantidade: v })} /></td>
                     <td><CampoReais rotulo={`Custo do lote ${i + 1}`} semRotuloVisivel valor={l.custo} onChange={(v) => setLote(i, { custo: v })} /></td>
                     <td><CampoMedida rotulo={`Prazo do lote ${i + 1}`} semRotuloVisivel valor={l.prazoDias} onChange={(v) => setLote(i, { prazoDias: v })} /></td>
-                    <td><CampoMedida rotulo={`Mão de obra do lote ${i + 1}`} semRotuloVisivel sufixo="%" valor={l.maoDeObraPct} onChange={(v) => setLote(i, { maoDeObraPct: v })} /></td>
+                    <td><CampoMedida rotulo={`Lucro do lote ${i + 1}`} semRotuloVisivel sufixo="%" valor={l.maoDeObraPct} onChange={(v) => setLote(i, { maoDeObraPct: v })} /></td>
                     <td className="n"><button type="button" className="btn peq" aria-label={`Remover lote ${i + 1}`} onClick={() => set({ lotes: r.lotes.filter((_, j) => j !== i) })}><Trash2 /></button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="sub">Deixe a mão de obra em branco para usar a do produto.</div>
+            <div className="sub">Deixe o lucro em branco para usar o do produto.</div>
             <div><button type="button" className="btn peq" onClick={() => set({ lotes: [...r.lotes, { quantidade: null, custo: null, prazoDias: null, maoDeObraPct: null }] })}><Plus /> Adicionar lote</button></div>
           </div>
         )}

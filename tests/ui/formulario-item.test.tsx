@@ -55,6 +55,19 @@ describe('simulador de preço', () => {
     expect(novo).toBeGreaterThan(240)
   })
 
+  test('Mão de obra (R$) sempre aparece e soma ao preço; aparece no detalhe do custo', async () => {
+    instalarApi()
+    montar()
+    await escolher('Cavalete')
+    await waitFor(() => expect(preco()).toMatch(/R\$\s250,00/))
+    expect(screen.queryByText('Mão de obra')).toBeNull()
+    fireEvent.change(campo('Mão de obra (R$)'), { target: { value: '30' } })
+    await waitFor(() => expect(preco()).toMatch(/R\$\s280,00/))
+    const det = screen.getByRole('group', { name: 'Detalhe do custo' })
+    expect(det.textContent).toContain('Mão de obra30,00')
+    expect(det.textContent).toMatch(/Lucro \(\d+(,\d+)?%\)/)
+  })
+
   test('Cavalete: "Cobrar barra inteira" sobe o preço; placa (sem barra) não mostra a opção', async () => {
     instalarApi()
     montar()
@@ -145,7 +158,7 @@ describe('simulador de preço', () => {
     expect(screen.getByText('Cavalete')).toBeTruthy()
   })
 
-  test('coluna de preço: por m², mão de obra e selo de aproveitamento', async () => {
+  test('coluna de preço: por m², lucro e selo de aproveitamento', async () => {
     instalarApi()
     montar()
     await escolher('Placa PVC + adesivo impresso')
@@ -159,7 +172,7 @@ describe('simulador de preço', () => {
     expect(screen.getByRole('group', { name: 'Detalhe do custo' })).toBeTruthy()
   })
 
-  test('mão de obra: % rotulada "do preço"; preço alvo abaixo do material mostra alerta', async () => {
+  test('lucro: % rotulado "do preço"; preço alvo abaixo do material mostra alerta', async () => {
     instalarApi()
     montar()
     await escolher('Cavalete')

@@ -31,7 +31,7 @@ function tagMaterial(enc: ItemCalculado['encaixe']): string | null {
   return `Folha ${num(l)}×${num(a)} cm`
 }
 
-/** Coluna da direita: preço, por unidade / m², mão de obra, encaixe e detalhe. */
+/** Coluna da direita: preço, por unidade / m², lucro (com a mão de obra em R$), encaixe e detalhe. */
 function ColunaPreco({ valor, resultado }: { valor: ItemEntrada; resultado: ItemCalculado | null }): React.JSX.Element {
   const total = resultado?.total ?? null
   const porM2 = precoPorM2(valor, total)
@@ -51,10 +51,10 @@ function ColunaPreco({ valor, resultado }: { valor: ItemEntrada; resultado: Item
       </div>
       {resultado && mo !== null && total !== null && total > 0 && (
         <div className="sim-mo">
-          <div className="l1"><span>Mão de obra</span><b className={mo < 0 ? 'alerta' : undefined}>{formatarReais(mo)} · {Math.round((mo / total) * 100)}% do preço</b></div>
+          <div className="l1"><span>Lucro</span><b className={mo < 0 ? 'alerta' : undefined}>{formatarReais(mo)} · {Math.round((mo / total) * 100)}% do preço</b></div>
           {mo < 0 && <small className="alerta">abaixo do custo</small>}
           <BarraDivisao legenda partes={[
-            { rotulo: `Mão de obra ${reais(mo)}`, valor: Math.max(0, mo), cor: 'var(--lucro)' },
+            { rotulo: `Lucro ${reais(mo)}`, valor: Math.max(0, mo), cor: 'var(--lucro)' },
             { rotulo: `Material ${reais(resultado.material)}`, valor: resultado.material, cor: 'var(--c)' },
             ...(resultado.arte > 0 ? [{ rotulo: `Arte ${reais(resultado.arte)}`, valor: resultado.arte, cor: 'var(--y)' }] : []),
             ...(resultado.instalacao > 0 ? [{ rotulo: `Instalação ${reais(resultado.instalacao)}`, valor: resultado.instalacao, cor: 'var(--m)' }] : []),

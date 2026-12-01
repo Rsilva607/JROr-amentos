@@ -49,12 +49,12 @@ const montar = () => render(<AvisoProvider><Produtos /></AvisoProvider>)
 afterEach(() => { delete (window as unknown as { api?: unknown }).api })
 
 describe('editor de produto', () => {
-  test('prévia da Placa: R$ 60,00 e, com 300% de mão de obra, R$ 72,00', async () => {
+  test('prévia da Placa: R$ 60,00 e, com 300% de lucro, R$ 72,00', async () => {
     instalarApi()
     montar()
     fireEvent.click(await screen.findByText('Placa PVC + adesivo impresso'))
     await waitFor(() => expect(screen.getByTestId('previa-total').textContent).toMatch(/R\$\s60,00/))
-    fireEvent.change(screen.getByLabelText('Mão de obra (%)'), { target: { value: '300' } })
+    fireEvent.change(screen.getByLabelText('Lucro (%)'), { target: { value: '300' } })
     await waitFor(() => expect(screen.getByTestId('previa-total').textContent).toMatch(/R\$\s72,00/))
   })
 

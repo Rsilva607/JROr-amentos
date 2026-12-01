@@ -1,4 +1,5 @@
 export type Centavos = number
+// maoDeObraPct (produto, faixa, lote) é o % de LUCRO sobre o material; o nome ficou por causa do banco e dos orçamentos gravados.
 export type TipoMaterial = 'bobina' | 'chapa' | 'folha' | 'barra' | 'unidade' | 'area' | 'lote'
 export interface Lote { quantidade: number; custo: Centavos; prazoDias: number; maoDeObraPct: number | null }
 export interface Material {

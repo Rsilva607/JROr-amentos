@@ -53,7 +53,7 @@ function resumoTexto(o: Orcamento, repo: Repositorio): Record<string, unknown> {
   }
 }
 
-/** O que o Simulador do PC mostra ao lado do preço: por m² e para onde vai o dinheiro (mão de obra = o resto). */
+/** O que o Simulador do PC mostra ao lado do preço: por m² e para onde vai o dinheiro (lucro = o resto, com a mão de obra em R$). */
 function simulacao(e: ItemEntrada, c: ReturnType<typeof calcularItem>): Record<string, unknown> {
   const m2 = precoPorM2(e, c.total)
   if (c.total === null || c.total <= 0) return { porM2Texto: null, divisao: null }
@@ -97,7 +97,7 @@ function relatorioMes(repo: Repositorio, mes: string, hoje: string): Record<stri
     material: formatarReais(r.material), instalacaoArte: formatarReais(r.instalacaoArte),
     historico: rels.map((x, i) => ({ mes: MES_CURTO[Number(meses[i].de.slice(5, 7)) - 1], faturamento: x.faturamento, lucro: Math.max(0, Math.min(x.lucro, x.faturamento)) })),
     dinheiro: r.faturamento > 0 ? [
-      { rotulo: 'Mão de obra (lucro)', valor: formatarReais(r.lucro), pct: pctDe(r.lucro, r.faturamento) },
+      { rotulo: 'Lucro', valor: formatarReais(r.lucro), pct: pctDe(r.lucro, r.faturamento) },
       { rotulo: 'Material', valor: formatarReais(Math.max(0, r.material)), pct: pctDe(Math.max(0, r.material), r.faturamento) },
       { rotulo: 'Instalação e arte', valor: formatarReais(Math.max(0, r.instalacaoArte)), pct: pctDe(Math.max(0, r.instalacaoArte), r.faturamento) },
     ] : [],

@@ -101,14 +101,14 @@ fun ProdutoConsultaTela(id: Int, voltar: () -> Unit) {
                     Dado2("Categoria", p.optString("categoria"))
                     Dado2("Origem", p.optString("origem"))
                     Dado2("Medida", p.optString("medida"))
-                    Dado2("Mão de obra", p.optString("maoDeObra"))
+                    Dado2("Lucro", p.optString("maoDeObra"))
                     Dado2("Entrada", p.optString("entrada"))
                     Dado2("Prazo", p.optString("prazo"))
                     Dado2("Instalação", if (p.optBoolean("instalacao")) "cobra instalação" else "não tem")
                     if (!p.optBoolean("ativo")) Dado2("Situação", "inativo")
                 }
                 val faixas = p.getJSONArray("faixas").lista { it }
-                if (faixas.isNotEmpty()) Bloco2("Mão de obra por quantidade") { faixas.forEach { Dado2(it.optString("ate"), it.optString("pct")) } }
+                if (faixas.isNotEmpty()) Bloco2("Lucro por quantidade") { faixas.forEach { Dado2(it.optString("ate"), it.optString("pct")) } }
                 Bloco2("Materiais (componentes)") {
                     val comps = p.getJSONArray("componentes").lista { it }
                     if (comps.isEmpty()) Fraco("Sem componentes")
@@ -145,7 +145,7 @@ fun MaterialConsultaTela(id: Int, voltar: () -> Unit) {
                 val lotes = m.getJSONArray("lotes").lista { it }
                 if (lotes.isNotEmpty()) Bloco2("Lotes") {
                     lotes.forEach { l ->
-                        Dado2(l.optString("qtd"), "${l.optString("custo")} · ${l.optString("prazo")}" + if (l.isNull("maoDeObra")) "" else " · m.o. ${l.optString("maoDeObra")}")
+                        Dado2(l.optString("qtd"), "${l.optString("custo")} · ${l.optString("prazo")}" + if (l.isNull("maoDeObra")) "" else " · lucro ${l.optString("maoDeObra")}")
                     }
                 }
                 val precos = m.getJSONArray("precos").lista { it }

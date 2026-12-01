@@ -67,11 +67,12 @@ export function resumir(o: Orcamento, config: Config): Resumo {
     { desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct },
     { ...config, valorMinimo: o.valorMinimo ?? config.valorMinimo },
   )
-  const maoDeObra = validos.reduce((s, i) => s + i.calculado.maoDeObra, 0)
-  return { ...totais, lucro: maoDeObra - totais.desconto + totais.ajusteMinimo, itensValidos: validos.length }
+  // lucro = % sobre o material (maoDeObra) + mão de obra em R$ (fica com os donos)
+  const lucro = validos.reduce((s, i) => s + i.calculado.maoDeObra + (i.calculado.maoDeObraValor ?? 0), 0)
+  return { ...totais, lucro: lucro - totais.desconto + totais.ajusteMinimo, itensValidos: validos.length }
 }
 
-/** Para onde vai o total: material, instalação + arte e o resto (mão de obra, com mínimo, arredondamento e desconto). */
+/** Para onde vai o total: material, instalação + arte e o resto (lucro + mão de obra, com mínimo, arredondamento e desconto). */
 export function divisaoValor(o: Orcamento, r: Resumo): { maoDeObra: Centavos; material: Centavos; extras: Centavos } {
   const validos = o.itens.filter((i) => i.calculado.total !== null)
   const material = Math.round(validos.reduce((s, i) => s + i.calculado.material, 0))

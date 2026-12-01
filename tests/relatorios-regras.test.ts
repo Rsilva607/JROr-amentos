@@ -65,6 +65,16 @@ describe('relatórios: regras', () => {
     expect(r.material).toBeGreaterThan(0)
   })
 
+  test('mão de obra em R$ do item vai para o lucro, não para instalação e arte', () => {
+    const semMo = montarRelatorio(dados([pedido({ cliente: cliente('Erika') }, [banner()], ['Banners'])])).pedidos[0]
+    const b = item('Banner', { ...banner().entrada, maoDeObraValor: 4000 })
+    const comMo = montarRelatorio(dados([pedido({ cliente: cliente('Erika') }, [b], ['Banners'])])).pedidos[0]
+    expect(comMo.instalacaoArte).toBe(5000)
+    expect(comMo.material).toBe(semMo.material)
+    expect(comMo.lucro - semMo.lucro).toBe(comMo.total - semMo.total)
+    expect(comMo.total).toBe(comMo.material + comMo.instalacaoArte + comMo.lucro)
+  })
+
   test('pedido com desconto e com ajuste de mínimo fecha a identidade e usa o valorMinimo congelado', () => {
     const peq = pedido({ id: 4, valorMinimo: 20000, cliente: cliente('Dani') }, [livre(1000)], [null])
     const antigo = pedido({ id: 5, cliente: cliente('Edu') }, [livre(1000)], [null])

@@ -35,7 +35,7 @@
 
 .adc-det { display: flex; flex-direction: column; padding: 14px 16px; gap: 10px; min-height: 0; background: var(--sup2); }
 .adc-form { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px; margin: -2px; }
-.adc-form .fi-extras { grid-template-columns: 1fr 1fr; }
+.adc-form .fi-extras, .adc-form .fi-extras.com-inst { grid-template-columns: 1fr 1fr; }
 .adc-form .fi-como { grid-column: 1 / -1; }
 .adc-form .seg button { padding: 5px 4px; font-size: 11px; }
 .adc-form .encaixe { flex: none; }

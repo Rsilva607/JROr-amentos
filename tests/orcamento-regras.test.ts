@@ -57,6 +57,22 @@ describe('orçamento: regras', () => {
     expect(d.maoDeObra).toBe(r.total - d.material - d.extras)
     expect(d.maoDeObra).toBeGreaterThan(0)
   })
+  test('mão de obra em R$ entra no lucro e não em instalação/arte', () => {
+    const cav = item('Cavalete', { larguraCm: 70, alturaCm: 100, instalacao: 5000, arte: 3000, maoDeObraValor: 4000 })
+    const o: Orcamento = { ...base(), itens: [cav] }
+    const r = resumir(o, cad.config)
+    expect(cav.calculado.maoDeObraValor).toBe(4000)
+    expect(r.lucro).toBe(cav.calculado.maoDeObra + 4000 + r.ajusteMinimo)
+    const d = divisaoValor(o, r)
+    expect(d.extras).toBe(8000)
+    expect(d.maoDeObra).toBe(r.total - d.material - 8000)
+  })
+  test('resumir: item gravado antes da mão de obra em R$ (sem o campo) conta 0', () => {
+    const velho = orcCamisetas.itens[0]
+    const { maoDeObraValor: _, ...calc } = velho.calculado
+    const o: Orcamento = { ...base(), itens: [{ ...velho, calculado: calc }] }
+    expect(resumir(o, cad.config).lucro).toBe(velho.calculado.maoDeObra)
+  })
   test('divisaoValor: desconto grande zera a mão de obra (nunca negativa)', () => {
     const o: Orcamento = { ...orcCamisetas, desconto: { tipo: 'pct', valor: 90 } }
     expect(divisaoValor(o, resumir(o, cad.config)).maoDeObra).toBe(0)

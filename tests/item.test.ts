@@ -82,6 +82,24 @@ describe('calcularItem', () => {
     const semInst = calcularItem(a, cad)
     expect(calcularItem({ ...a, instalacao: 3000 }, cad).total).toBe(semInst.total! + 3000)
   })
+  it('mão de obra em R$ soma ao total como fixo e o lucro (maoDeObra) não muda', () => {
+    const r = calcularItem({ ...pl, maoDeObraValor: 2500 }, cad)
+    // 1789 × 3,35 = 5993 + 2500 = 8493 → 8500
+    expect(r.total).toBe(8500); expect(r.maoDeObraValor).toBe(2500); expect(r.maoDeObraPct).toBe(235)
+    expect(r.maoDeObra).toBe(8500 - 2500 - r.material)
+  })
+  it('item antigo sem maoDeObraValor = 0', () => {
+    const r = calcularItem(pl, cad)
+    expect(r.maoDeObraValor).toBe(0); expect(r.total).toBe(6000)
+  })
+  it('preço alvo com mão de obra em R$: o % desconta a mão de obra (fixo)', () => {
+    const r = calcularItem({ ...pl, maoDeObraValor: 2500, instalacao: 1000, precoAlvo: 9500 }, cad)
+    expect(r.total).toBe(9500)
+    expect(r.maoDeObraPct).toBeCloseTo(Math.round(((9500 - 3500) / 1789 - 1) * 1000) / 10, 5)
+    expect(r.maoDeObra).toBe(9500 - 3500 - 1789)
+    // o mesmo % volta ao mesmo preço
+    expect(calcularItem({ ...pl, maoDeObraValor: 2500, instalacao: 1000, maoDeObraPct: r.maoDeObraPct }, cad).total).toBe(9500)
+  })
   it('faixas e sugestão', () => {
     expect(calcularItem({ ...cart, quantidade: 100 }, cad).total).toBe(8000)
     expect(calcularItem({ ...cart, quantidade: 101 }, cad).total!).toBe(8000)

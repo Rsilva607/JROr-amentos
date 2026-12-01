@@ -67,7 +67,7 @@ export default function Produtos(): React.JSX.Element {
           </div>
         </div>
         <table className="cad-tab">
-          <thead><tr><th style={{ width: 36 }} /><th>Produto</th><th>Categoria</th><th>Origem</th><th>Mão de obra</th><th /></tr></thead>
+          <thead><tr><th style={{ width: 36 }} /><th>Produto</th><th>Categoria</th><th>Origem</th><th>Lucro</th><th /></tr></thead>
           <tbody>
             {visiveis.map((p) => {
               const Ic = iconeDe(p.categoria)

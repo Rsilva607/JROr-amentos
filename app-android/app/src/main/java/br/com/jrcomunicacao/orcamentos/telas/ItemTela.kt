@@ -340,15 +340,15 @@ private fun FormularioProduto(p: JSONObject, e: JSONObject, res: JSONObject?, mo
             if (p.optBoolean("temInstalacao")) CampoReais("Instalação", e.centOu("instalacao")?.takeIf { it > 0 }, { v -> muda { put("instalacao", v ?: 0L) } }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Escolha("Mão de obra %", !modoAlvo) { if (modoAlvo) trocarModo(false) }
+            Escolha("Lucro %", !modoAlvo) { if (modoAlvo) trocarModo(false) }
             Escolha("Preço alvo", modoAlvo) { if (!modoAlvo) trocarModo(true) }
         }
         if (modoAlvo) {
             CampoReais("Preço alvo (R$)", e.centOu("precoAlvo"), { v -> muda { poe("precoAlvo", v) } }, Modifier.fillMaxWidth())
-            if (res != null && !res.isNull("totalTexto")) Text("Equivale a ${res.optString("maoDeObraPct")}% de mão de obra.", color = c.texto3, style = MaterialTheme.typography.bodySmall)
+            if (res != null && !res.isNull("totalTexto")) Text("Equivale a ${res.optString("maoDeObraPct")}% de lucro.", color = c.texto3, style = MaterialTheme.typography.bodySmall)
         } else {
             val auto = res?.takeIf { !it.isNull("totalTexto") }?.optString("maoDeObraPct") ?: p.optString("maoDeObraPct")
-            CampoNumero("Mão de obra (vazio = automático $auto%)", e.numOu("maoDeObraPct"), { v -> muda { poe("maoDeObraPct", v) } }, Modifier.fillMaxWidth(), sufixo = "%")
+            CampoNumero("Lucro (vazio = automático $auto%)", e.numOu("maoDeObraPct"), { v -> muda { poe("maoDeObraPct", v) } }, Modifier.fillMaxWidth(), sufixo = "%")
         }
     }
 
@@ -365,7 +365,7 @@ private fun FormularioProduto(p: JSONObject, e: JSONObject, res: JSONObject?, mo
     }
 }
 
-/** Simulador: para onde vai o preço (mesma divisão do PC: mão de obra é o que sobra). */
+/** Simulador: para onde vai o preço (mesma divisão do PC: lucro é o que sobra). */
 @Composable
 private fun Divisao(d: JSONObject, descricao: String) {
     val c = JR.cores
@@ -375,7 +375,7 @@ private fun Divisao(d: JSONObject, descricao: String) {
             Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(c.okFundo).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Mão de obra", color = c.texto2, modifier = Modifier.weight(1f))
+            Text("Lucro", color = c.texto2, modifier = Modifier.weight(1f))
             Text("${d.optString("maoDeObra")} · ${d.optInt("maoDeObraPct")}%", color = if (d.optBoolean("abaixoDoCusto")) c.alerta else c.lucro, fontWeight = FontWeight.SemiBold)
         }
         if (d.optBoolean("abaixoDoCusto")) Text("abaixo do custo", color = c.alerta, style = MaterialTheme.typography.bodySmall)
