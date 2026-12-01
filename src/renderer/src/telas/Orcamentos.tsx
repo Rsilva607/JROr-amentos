@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Copy, FolderOpen, MessageCircle, Plus, Search } from 'lucide-react'
 import { formatarNumero, formatarReais, normalizarBusca } from '@shared/dinheiro'
-import { formatarData, formatarOs, hojeLocal, linkWhatsapp, ROTULO_STATUS } from '@shared/orcamento'
+import { buscaCasaOs, formatarData, formatarOs, hojeLocal, linkWhatsapp, ROTULO_STATUS } from '@shared/orcamento'
 import type { ItemListaOrcamento, ItemOrcamento, StatusOrcamento } from '@shared/orcamento'
 import { rotuloDia } from '@shared/visual'
 import { useAviso } from '../aviso'
@@ -30,7 +30,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
   const q = normalizarBusca(busca)
   const visiveis = useMemo(
     () => lista.filter((i) => (filtro === 'todos' || i.status === filtro)
-      && (q === '' || normalizarBusca(i.clienteNome).includes(q) || (String(i.os).includes(q) || formatarOs(i.os).includes(q)))),
+      && (q === '' || normalizarBusca(i.clienteNome).includes(q) || buscaCasaOs(i.os, q))),
     [lista, q, filtro],
   )
   // sem seleção válida na lista filtrada, vale a primeira linha

@@ -566,5 +566,8 @@ describe('busca por OS com três dígitos', () => {
     fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '12' } })
     expect(linhas()).toHaveLength(1)
     expect(linhas()[0]).toContain('Bruno')
+    // "0" não acha toda OS abaixo de 100 por causa do zero da frente
+    fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '0' } })
+    expect(linhas()).toHaveLength(0)
   })
 })

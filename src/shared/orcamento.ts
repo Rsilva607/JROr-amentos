@@ -123,6 +123,16 @@ export function formatarOs(os: number): string {
   return String(os).padStart(3, '0')
 }
 
+/**
+ * Busca pelo número da OS como número, não como texto: "87" e "087" acham a 87; "8" acha 8, 80–89, 800…;
+ * só zeros ("0", "00") não acha nada (antes "0" achava toda OS abaixo de 100 por causa do "087").
+ */
+export function buscaCasaOs(os: number, busca: string): boolean {
+  const q = busca.trim()
+  if (!/^\d+$/.test(q) || Number(q) === 0) return false
+  return String(os).startsWith(q) || formatarOs(os).startsWith(q) || Number(q) === os
+}
+
 /** Aprovado (em produção ou entregue), o orçamento vira Ordem de Serviço com o mesmo número. */
 export function ehOs(status: StatusOrcamento): boolean {
   return status === 'producao' || status === 'entregue'
