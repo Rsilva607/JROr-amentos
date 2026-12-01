@@ -467,6 +467,17 @@ describe('tela de orçamento', () => {
     expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull()
   })
 
+  test('nome do cliente: campo que cresce (textarea) e sem quebra de linha', async () => {
+    instalarApi([], [])
+    await montar(null)
+    const nome = campo('Nome')
+    expect(nome.tagName).toBe('TEXTAREA')
+    fireEvent.change(nome, { target: { value: 'Associação dos Moradores\ndo Jardim Paulista' } })
+    expect(campo('Nome').value).toBe('Associação dos Moradores do Jardim Paulista')
+    const enter = fireEvent.keyDown(nome, { key: 'Enter' })
+    expect(enter).toBe(false)   // preventDefault: Enter não cria linha nova
+  })
+
   test('cliente: sugestões ao digitar, escolher preenche tudo e mudar o nome vira cliente novo', async () => {
     const erika: Cliente = { id: 7, nome: 'Erika Vilhalva', documento: '123', telefone: '(67) 99812-4410', rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Campo Grande' }
     instalarApi([], [erika])

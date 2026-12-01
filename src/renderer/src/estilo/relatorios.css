@@ -53,7 +53,7 @@
 .rel-rank li:last-child { border-bottom: 0; }
 .rel-rank .pos { font-size: 12px; font-weight: 700; color: var(--texto3); text-align: center; }
 .rel-rank li:first-child .pos { color: var(--estrela); }
-.rel-rank .nome b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-rank .nome b { display: block; font-size: 13.5px; overflow-wrap: anywhere; }
 .rel-rank .nome small { color: var(--texto3); font-size: 12px; }
 .rel-rank .v { font-weight: 700; font-variant-numeric: tabular-nums; }
 

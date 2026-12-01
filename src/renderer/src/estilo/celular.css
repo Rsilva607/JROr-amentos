@@ -62,10 +62,10 @@
     padding: 12px 4px !important; border-bottom: 1px solid var(--borda); align-items: center; }
   .lista-orc td { padding: 0 !important; border: 0 !important; background: none !important; min-width: 0; }
   .lista-orc td.orcs-num { grid-area: num; align-self: start; }
-  .lista-orc td.orcs-cli-td { grid-area: cli; overflow: hidden; }
+  .lista-orc td.orcs-cli-td { grid-area: cli; }
   .lista-orc td.orcs-cli-td .orcs-cli { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .lista-orc td.orcs-cli-td .avatar { display: none; }
-  .lista-orc td.orcs-cli-td b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lista-orc td.orcs-cli-td b { min-width: 0; overflow-wrap: anywhere; }
   .busca-grande, .busca-grande input { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
   .barra-status .etapas { scrollbar-width: none; }
   .lista-orc td.orcs-data { grid-area: data; font-size: 13px; color: var(--texto2); }

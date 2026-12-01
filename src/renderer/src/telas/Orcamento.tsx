@@ -252,6 +252,15 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     else if (e.key === 'Enter') { e.preventDefault(); escolherCliente(sugestoes[destaque] ?? sugestoes[0]) }
     else if (e.key === 'Escape') { setSugestoes([]); setTermo('') }
   }
+  // Nome do cliente nunca é cortado: o campo (textarea de 1 linha) cresce com o nome
+  const nomeRef = useRef<HTMLTextAreaElement>(null)
+  const nomeCliente = o?.cliente.nome
+  useLayoutEffect(() => {
+    const el = nomeRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+  }, [nomeCliente])
   const campoCliente = (k: keyof Cliente) => (v: string): void => atualizar((p) => ({ ...p, cliente: { ...p.cliente, [k]: v } }))
 
   // ---------- salvar ----------
@@ -509,8 +518,9 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               <div className={`campo nome-cli${o.cliente.nome.trim() ? ' com-avatar' : ''}`}>
                 <label htmlFor="orc-nome">Nome</label>
                 {o.cliente.nome.trim() && <Avatar nome={o.cliente.nome} indice={0} tamanho={28} />}
-                <input id="orc-nome" type="text" autoComplete="off" role="combobox" aria-expanded={sugestoes.length > 0} aria-controls="orc-sugestoes"
-                  aria-autocomplete="list" value={o.cliente.nome} onChange={(e) => digitarNome(e.target.value)} onKeyDown={teclaNome}
+                <textarea ref={nomeRef} id="orc-nome" rows={1} spellCheck={false} autoComplete="off" role="combobox" aria-expanded={sugestoes.length > 0} aria-controls="orc-sugestoes"
+                  aria-autocomplete="list" value={o.cliente.nome} onChange={(e) => digitarNome(e.target.value.replace(/[\r\n]+/g, ' '))}
+                  onKeyDown={(e) => { teclaNome(e); if (e.key === 'Enter') e.preventDefault() }}
                   onBlur={() => void procurarSemelhante()} />
                 {sugestoes.length > 0 && (
                   <ul id="orc-sugestoes" role="listbox" className="sugestoes">
