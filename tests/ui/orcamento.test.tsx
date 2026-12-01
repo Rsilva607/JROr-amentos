@@ -239,7 +239,7 @@ describe('tela de orçamento', () => {
   test('PDF sem itens avisa e não chama salvarPdfCliente', async () => {
     instalarApi()
     await montar(null)
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     expect((await screen.findByRole('status')).textContent).toContain('Adicione pelo menos um item')
     expect(pdf).not.toHaveBeenCalled()
     expect(salvar).not.toHaveBeenCalled()
@@ -249,7 +249,7 @@ describe('tela de orçamento', () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
     fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     const st = await screen.findByText('PDF salvo')
     expect(st).toBeTruthy()
     expect(salvar).toHaveBeenCalledTimes(1)
@@ -262,12 +262,12 @@ describe('tela de orçamento', () => {
   test('PDF interno: não aparece em orçamento novo; com alterações salva antes e não registra envio', async () => {
     instalarApi()
     await montar(null)
-    expect(screen.queryByRole('button', { name: 'PDF interno' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^PDF interno/ })).toBeNull()
     cleanup()
     instalarApi([salvo([cavalete()])])
     await montar(1)
     fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
-    fireEvent.click(botao('PDF interno'))
+    fireEvent.click(botao(/^PDF interno/))
     expect(await screen.findByText('PDF interno salvo e aberto')).toBeTruthy()
     expect(salvar).toHaveBeenCalledTimes(1)
     expect(pdfInterno).toHaveBeenCalledWith(1)
@@ -361,7 +361,7 @@ describe('tela de orçamento', () => {
     const ruim: ItemOrcamento = { ...cavalete(), calculado: { ...cavalete().calculado, total: null } }
     instalarApi([salvo([ruim], { cliente: { ...cli, nome: 'Erika', telefone: '(67) 99812-4410' } })])
     await montar(1)
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     expect((await screen.findByRole('status')).textContent).toContain('Há itens sem preço — revise antes de enviar')
     expect(pdf).not.toHaveBeenCalled()
     fireEvent.click(botao('WhatsApp'))
@@ -416,6 +416,31 @@ describe('tela de orçamento', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
+  })
+
+  test('Ctrl+P gera o PDF do cliente e Ctrl+Shift+P o interno (sem imprimir); com janela aberta, nada', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    expect(botao(/^PDF do cliente/).textContent).toContain('Ctrl+P')
+    expect(botao(/^PDF interno/).textContent).toContain('Ctrl+Shift+P')
+    expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false)
+    await waitFor(() => expect(pdf).toHaveBeenCalledWith(1))
+    expect(fireEvent.keyDown(window, { key: 'P', ctrlKey: true, shiftKey: true })).toBe(false)
+    await waitFor(() => expect(pdfInterno).toHaveBeenCalledWith(1))
+    fireEvent.keyDown(window, { key: 'F2' })
+    await screen.findByRole('dialog', { name: 'Adicione um produto ao orçamento' })
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true })
+    expect(pdf).toHaveBeenCalledTimes(1)
+  })
+
+  test('Ctrl+Shift+P em orçamento novo (sem PDF interno) não gera nada', async () => {
+    instalarApi()
+    await montar(null)
+    fireEvent.keyDown(window, { key: 'P', ctrlKey: true, shiftKey: true })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(pdfInterno).not.toHaveBeenCalled()
+    expect(salvar).not.toHaveBeenCalled()
   })
 
   test('recalcular mostra a diferença do cavalete e Aplicar troca o total', async () => {

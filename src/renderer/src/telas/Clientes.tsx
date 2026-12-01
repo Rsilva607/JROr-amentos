@@ -159,7 +159,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
           <div className="cli-busca">
             <div className="busca-grande">
               <Search aria-hidden />
-              <input type="search" autoFocus placeholder="Nome, telefone ou CPF/CNPJ" aria-label="Buscar cliente"
+              <input type="search" autoFocus placeholder="Nome, telefone ou CPF/CNPJ" aria-label="Buscar cliente" title="Ctrl+F"
                 value={busca} onChange={(e) => { setBusca(e.target.value); setSelecionado(null) }} />
             </div>
           </div>

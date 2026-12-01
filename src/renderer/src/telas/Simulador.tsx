@@ -114,7 +114,7 @@ export default function Simulador(): React.JSX.Element {
           <div className="barra sim-barra">
             <div className="busca-grande">
               <Search aria-hidden />
-              <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" autoFocus value={busca}
+              <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" title="Ctrl+F" autoFocus value={busca}
                 onChange={(e) => setBusca(e.target.value)} onKeyDown={tecla} />
             </div>
             <div className="filtros sim-filtros">

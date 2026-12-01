@@ -17,7 +17,7 @@ export function BuscaCadastro({ placeholder, rotulo, valor, onChange }: {
   return (
     <div className="busca-grande">
       <Search aria-hidden="true" />
-      <input type="search" placeholder={placeholder} aria-label={rotulo} value={valor} onChange={(e) => onChange(e.target.value)} />
+      <input type="search" placeholder={placeholder} aria-label={rotulo} title="Ctrl+F" value={valor} onChange={(e) => onChange(e.target.value)} />
     </div>
   )
 }

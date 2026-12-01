@@ -178,7 +178,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
       <div className="adc-lista">
         <div className="adc-busca">
           <Search aria-hidden />
-          <input ref={campoBusca} type="search" autoFocus={!editar} placeholder="Digite o produto que deseja buscar" aria-label="Buscar produto"
+          <input ref={campoBusca} type="search" autoFocus={!editar} placeholder="Digite o produto que deseja buscar" aria-label="Buscar produto" title="Ctrl+F"
             value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={tecla} />
         </div>
         <div className="adc-rolagem">

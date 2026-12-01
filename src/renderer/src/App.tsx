@@ -13,6 +13,7 @@ import Inicio from './telas/Inicio'
 import Materiais from './telas/Materiais'
 import Orcamento from './telas/Orcamento'
 import Orcamentos from './telas/Orcamentos'
+import { focarBusca } from './comum'
 import type { OpcoesAbrir } from './comum'
 import Produtos from './telas/Produtos'
 import Relatorios from './telas/Relatorios'
@@ -92,11 +93,14 @@ function App(): React.JSX.Element {
   }
 
   // Ctrl+N: novo orçamento de qualquer tela (o aviso de alterações não salvas vale igual)
+  // Ctrl+F: vai para a busca da tela; com uma janela aberta, só a busca dela (ex.: Adicionar produto)
   useEffect(() => {
     function tecla(e: KeyboardEvent): void {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         if (document.querySelector('[role="dialog"]')) return // janela aberta: não perde o que foi digitado
         e.preventDefault(); abrir(null)
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault(); focarBusca()
       }
     }
     window.addEventListener('keydown', tecla)

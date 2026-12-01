@@ -8,6 +8,15 @@ export function mostrarNoCelular(seletor: string): void {
   if (ehCelular()) requestAnimationFrame(() => document.querySelector(seletor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
+/** Ctrl+F: foca e seleciona a busca da tela; com uma janela aberta, só a busca dela (sem busca, não faz nada). */
+export function focarBusca(): void {
+  const janelas = document.querySelectorAll('[role="dialog"]')
+  const onde: ParentNode = janelas.length > 0 ? janelas[janelas.length - 1] : document
+  const busca = onde.querySelector<HTMLInputElement>('input[type="search"]')
+  busca?.focus()
+  busca?.select()
+}
+
 export interface OpcoesAbrir { copiaVencida?: boolean; /** Novo orçamento já com este cliente. */ cliente?: Cliente }
 
 /** Classe do selo de situação (`.st`) de cada status. */

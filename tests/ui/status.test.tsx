@@ -200,7 +200,7 @@ describe('status na tela de orçamento', () => {
   test('PDF salvo chama registrarEnvio', async () => {
     instalarApi(salvo())
     await montar()
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     await screen.findByText('PDF salvo')
     expect(registrarEnvio).toHaveBeenCalledWith(1)
   })

@@ -95,7 +95,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
           <div className="orcs-barra">
             <div className="busca-grande">
               <Search aria-hidden />
-              <input type="search" autoFocus placeholder="Buscar por cliente ou número da OS" aria-label="Buscar orçamento"
+              <input type="search" autoFocus placeholder="Buscar por cliente ou número da OS" aria-label="Buscar orçamento" title="Ctrl+F"
                 value={busca} onChange={(e) => { setBusca(e.target.value); setSelecionado(null) }} />
             </div>
             <div className="filtros" role="group" aria-label="Filtrar por status">

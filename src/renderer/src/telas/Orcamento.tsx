@@ -401,10 +401,19 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   }
 
   // ---------- atalhos ----------
+  const pdfRef = useRef({ cliente: gerarPdf, interno: gerarPdfInterno })
+  pdfRef.current = { cliente: gerarPdf, interno: gerarPdfInterno }
   useEffect(() => {
     const tecla = (e: KeyboardEvent): void => {
       if (document.querySelector('[role="dialog"]')) return
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void salvarRef.current() }
+      const ctrl = e.ctrlKey || e.metaKey
+      if (ctrl && e.key.toLowerCase() === 's') { e.preventDefault(); void salvarRef.current() }
+      else if (ctrl && e.key.toLowerCase() === 'p') {
+        e.preventDefault()   // sem o "imprimir" do Electron
+        // Ctrl+Shift+P = PDF interno, só de orçamento já salvo (igual ao botão, que só aparece depois de salvar)
+        if (!e.shiftKey) void pdfRef.current.cliente()
+        else if (oRef.current?.id != null) void pdfRef.current.interno()
+      }
       else if (e.key === 'F2') { e.preventDefault(); setEditar(null); setAdicionar(true) }
     }
     window.addEventListener('keydown', tecla)
@@ -439,8 +448,8 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
           {(sujo || o.id !== null) && (
             <span className={`estado${sujo ? ' sujo' : ' salvo'}`}>{sujo ? 'Alterações não salvas' : <><Check aria-hidden /> Tudo salvo</>}</span>
           )}
-          <button type="button" className="btn" onClick={() => void gerarPdf()}><FileText /> PDF do cliente</button>
-          {o.id !== null && <button type="button" className="btn" onClick={() => void gerarPdfInterno()}><FileText /> PDF interno</button>}
+          <button type="button" className="btn" onClick={() => void gerarPdf()}><FileText /> PDF do cliente <span className="kbd">Ctrl+P</span></button>
+          {o.id !== null && <button type="button" className="btn" onClick={() => void gerarPdfInterno()}><FileText /> PDF interno <span className="kbd">Ctrl+Shift+P</span></button>}
           {ficha !== null && <span className="dica">{textoFicha(ficha)}</span>}
           {(ficha !== null || temCamiseta(o.itens)) && (
             <button type="button" className="btn" disabled={o.id === null} title={o.id === null ? 'Salve o orçamento primeiro' : 'Abre a ficha no navegador'}
