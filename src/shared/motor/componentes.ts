@@ -2,7 +2,11 @@ import { encaixeBobina, encaixeChapa, encaixeFolha } from './encaixe'
 import type { EncaixeBobina, EncaixeChapa, EncaixeFolha, Peca } from './encaixe'
 import type { Cadastro, Componente, Material, Produto } from './tipos'
 
-export interface LinhaCusto { rotulo: string; materialId: number | null; quantidade: number; unidade: string; custo: number /* centavos, fracionário */ }
+export interface LinhaCusto {
+  rotulo: string; materialId: number | null; quantidade: number; unidade: string; custo: number /* centavos, fracionário */
+  /** Linha do material terceirizado do item (o relatório soma no fornecedor dele, não em Acabamentos). */
+  terceirizado?: true
+}
 export interface ResultadoComponentes {
   linhas: LinhaCusto[]
   material: number

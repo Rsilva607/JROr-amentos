@@ -7,7 +7,7 @@ import { seedParaCadastro } from '@shared/seed'
 import type { SeedJson } from '@shared/seed'
 import {
   divisaoValor, ehOs, formatarData, itemDoCalculo, linkWhatsapp, mensagemWhatsapp, nomeArquivoPdf, orcamentoVazio, prazoPadrao,
-  formatarOs, recalcular, resumir, telefoneWhatsapp, validadeAte,
+  buscaCasaOs, formatarOs, recalcular, resumir, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
 import type { Cliente, ItemOrcamento, Orcamento } from '@shared/orcamento'
 
@@ -57,6 +57,22 @@ describe('orçamento: regras', () => {
     expect(d.maoDeObra).toBe(r.total - d.material - d.extras)
     expect(d.maoDeObra).toBeGreaterThan(0)
   })
+  test('mão de obra em R$ entra no lucro e não em instalação/arte', () => {
+    const cav = item('Cavalete', { larguraCm: 70, alturaCm: 100, instalacao: 5000, arte: 3000, maoDeObraValor: 4000 })
+    const o: Orcamento = { ...base(), itens: [cav] }
+    const r = resumir(o, cad.config)
+    expect(cav.calculado.maoDeObraValor).toBe(4000)
+    expect(r.lucro).toBe(cav.calculado.maoDeObra + 4000 + r.ajusteMinimo)
+    const d = divisaoValor(o, r)
+    expect(d.extras).toBe(8000)
+    expect(d.maoDeObra).toBe(r.total - d.material - 8000)
+  })
+  test('resumir: item gravado antes da mão de obra em R$ (sem o campo) conta 0', () => {
+    const velho = orcCamisetas.itens[0]
+    const { maoDeObraValor: _, ...calc } = velho.calculado
+    const o: Orcamento = { ...base(), itens: [{ ...velho, calculado: calc }] }
+    expect(resumir(o, cad.config).lucro).toBe(velho.calculado.maoDeObra)
+  })
   test('divisaoValor: desconto grande zera a mão de obra (nunca negativa)', () => {
     const o: Orcamento = { ...orcCamisetas, desconto: { tipo: 'pct', valor: 90 } }
     expect(divisaoValor(o, resumir(o, cad.config)).maoDeObra).toBe(0)
@@ -88,6 +104,21 @@ describe('orçamento: regras', () => {
     const o = { ...base(), os: 981, cliente: { ...cli, nome: 'Erika Vilhalva' } }
     expect(mensagemWhatsapp('Olá, {cliente}! OS {os}: {total}', o, 58000)).toBe('Olá, Erika! OS 981: R$ 580,00')
     expect(mensagemWhatsapp('Olá, {cliente}!', { ...o, cliente: cli }, 0)).toBe('Olá, tudo bem!')
+  })
+  test('buscaCasaOs: compara como número; só zeros não acha nada', () => {
+    const achadas = (q: string): number[] => [1, 8, 12, 80, 87, 89, 100, 800, 870, 981].filter((os) => buscaCasaOs(os, q))
+    expect(achadas('0')).toEqual([])
+    expect(achadas('000')).toEqual([])
+    expect(achadas('87')).toEqual([87, 870])
+    expect(achadas('087')).toEqual([87])
+    expect(achadas('8')).toEqual([8, 80, 87, 89, 800, 870])
+    expect(achadas('1')).toEqual([1, 12, 100])
+    expect(achadas('01')).toEqual([1, 12])
+    expect(achadas('001')).toEqual([1])
+    expect(achadas(' 981 ')).toEqual([981])
+    expect(achadas('81')).toEqual([])   // não acha pelo meio do número
+    expect(achadas('ana')).toEqual([])
+    expect(achadas('')).toEqual([])
   })
   test('formatarOs: no mínimo 3 dígitos', () => {
     expect([1, 42, 999, 1000].map(formatarOs)).toEqual(['001', '042', '999', '1000'])

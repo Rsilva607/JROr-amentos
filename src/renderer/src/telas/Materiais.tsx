@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Pencil, Plus, TrendingUp, TriangleAlert } from 'lucide-react'
+import { Layers, ListFilter, Pencil, Plus, TrendingUp, TriangleAlert } from 'lucide-react'
 import { normalizarBusca } from '@shared/dinheiro'
 import type { Material, TipoMaterial } from '@shared/motor/tipos'
 import { CampoMedida } from '../CampoMedida'
@@ -9,6 +9,7 @@ import { BuscaCadastro, ChaveInativos, FiltroChips, TopoCadastro, plural } from 
 import { NOMES_TIPO, descreverCusto } from '../custo'
 import { Dialogo, Selo } from '../ui'
 import { useLista } from '../useLista'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 import { EditorMaterial, MATERIAL_VAZIO } from './EditorMaterial'
 
 interface Forn { id: number; nome: string; ativo: boolean }
@@ -29,7 +30,7 @@ function separarCusto(texto: string | null): { valor: string; sufixo: string } {
 function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
   categorias: string[]; materiais: Material[]; aoFechar: () => void; aoConcluir: () => Promise<void>
 }): React.JSX.Element {
-  const { chamar, informar } = useAviso()
+  const { chamar, avisar } = useAviso()
   const [categoria, setCategoria] = useState(categorias[0] ?? '')
   const [pct, setPct] = useState<number | null>(null)
   const [confirmando, setConfirmando] = useState(false)
@@ -39,7 +40,7 @@ function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
     if (pct === null) return
     const n = await chamar(window.api.reajustarCategoria(categoria, pct))
     if (n === undefined) return
-    informar(`${n} ${n === 1 ? 'material reajustado' : 'materiais reajustados'} em ${categoria}.`)
+    avisar('ok', `${n} ${n === 1 ? 'material reajustado' : 'materiais reajustados'} em ${categoria}.`)
     await aoConcluir()
   }
 
@@ -147,7 +148,14 @@ export default function Materiais(): React.JSX.Element {
             })}
           </tbody>
         </table>
-        {!carregando && visiveis.length === 0 && <div className="vazio">Nenhum material encontrado</div>}
+        {carregando && <Carregando />}
+        {!carregando && visiveis.length === 0 && (
+          busca.trim() !== ''
+            ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')}><button type="button" className="btn" onClick={() => setEditId(0)}><Plus /> Cadastrar material</button></NadaEncontrado>
+            : lista.length === 0
+              ? <Vazio icone={Layers} titulo="Nenhum material cadastrado" texto="Cadastre os materiais com o preço de compra para calcular os produtos."><button type="button" className="btn prim" onClick={() => setEditId(0)}><Plus /> Cadastrar material</button></Vazio>
+              : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros materiais." />
+        )}
         <div className="cad-rod"><span><b className="cad-est-texto">estimado</b> = valor ainda não confirmado com o fornecedor</span><span>clique na linha para editar e ver o histórico de preço</span></div>
       </section>
 

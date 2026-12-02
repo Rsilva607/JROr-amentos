@@ -155,6 +155,70 @@ describe('status na tela de orçamento', () => {
     expect(document.querySelector('.pilula-canc')?.textContent).toBe('Cancelado')
   })
 
+  test('com animação: o pedido vai ao banco na confirmação, o botão queima e só depois a tela mostra cancelado', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    try {
+      instalarApi(salvo())
+      await montar()
+      fireEvent.click(botao('Cancelar pedido'))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
+      expect(document.querySelector('.fogo.queimando')).toBeTruthy()
+      await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'cancelado', 1))
+      // durante a queima os outros status ficam travados
+      expect(botao(/Aprovado — iniciar produção/).disabled).toBe(true)
+      fireEvent.click(botao(/Aprovado — iniciar produção/))
+      await new Promise((r) => setTimeout(r, 800))
+      expect(screen.queryByRole('button', { name: 'Reabrir' })).toBeNull()
+      expect(mudarStatus).toHaveBeenCalledTimes(1)
+      expect(await screen.findByRole('button', { name: 'Reabrir' }, { timeout: 2000 })).toBeTruthy()
+      expect(mudarStatus).toHaveBeenCalledTimes(1)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  test('cancelar com alterações salva na confirmação; sair da tela durante a queima não grava mais nada', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    try {
+      instalarApi(salvo())
+      await montar()
+      fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+      fireEvent.click(botao('Cancelar pedido'))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
+      await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'cancelado', 2))
+      expect(salvar).toHaveBeenCalledTimes(1)
+      cleanup()   // ex.: Ctrl+N e "Sair sem salvar" no meio da queima
+      await new Promise((r) => setTimeout(r, 1800))
+      expect(salvar).toHaveBeenCalledTimes(1)
+      expect(mudarStatus).toHaveBeenCalledTimes(1)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  test('erro ao cancelar com animação: a queima para, o aviso aparece e o botão volta', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    try {
+      instalarApi(salvo())
+      await montar()
+      mudarStatus.mockImplementationOnce(async () => ({ ok: false, erro: msgConflito }))
+      fireEvent.click(botao('Cancelar pedido'))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
+      expect((await screen.findByRole('alert')).textContent).toContain(msgConflito)
+      await waitFor(() => expect(document.querySelector('.fogo.queimando')).toBeNull())
+      expect(botao(/Aprovado — iniciar produção/).disabled).toBe(false)
+      expect(screen.getByText('Aguardando')).toBeTruthy()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  test('orçamento que não carregou: mostra o erro (não o "carregando") e "Tentar de novo" carrega', async () => {
+    instalarApi(salvo())
+    const api = (window as unknown as { api: { lerOrcamento: ReturnType<typeof vi.fn> } }).api
+    api.lerOrcamento.mockImplementationOnce(async () => ({ ok: false, erro: 'SQLITE_BUSY: database is locked' }))
+    render(<AvisoProvider><Orcamento_ id={1} /></AvisoProvider>)
+    expect(await screen.findByText('O orçamento não abriu')).toBeTruthy()
+    expect(document.querySelector('.carregando')).toBeNull()
+    fireEvent.click(within(screen.getByText('O orçamento não abriu').closest('.erro-bloco') as HTMLElement).getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByLabelText('Nome')).toBeTruthy()
+    expect(screen.queryByText('O orçamento não abriu')).toBeNull()
+  })
+
   test('Entregue pede confirmação antes de mudar o status', async () => {
     instalarApi(salvo({ status: 'producao' }))
     await montar()
@@ -200,7 +264,7 @@ describe('status na tela de orçamento', () => {
   test('PDF salvo chama registrarEnvio', async () => {
     instalarApi(salvo())
     await montar()
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     await screen.findByText('PDF salvo')
     expect(registrarEnvio).toHaveBeenCalledWith(1)
   })

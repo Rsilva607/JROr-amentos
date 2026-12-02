@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Clock, MessageCircle, Plus, SquareCheck, TriangleAlert, Truck } from 'lucide-react'
+import { Check, CircleCheck, Clock, MessageCircle, Plus, SquareCheck, TriangleAlert, Truck } from 'lucide-react'
 import { formatarReais } from '@shared/dinheiro'
 import {
   dataLocal, diasParado, estaParado, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemRetorno, numerosInicio,
@@ -8,12 +8,14 @@ import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
 import { diasEntre, haQuanto } from '@shared/visual'
 import { useAviso } from '../aviso'
 import { CartaoNumero } from '../componentes/Visual'
+import { Numero } from '../movimento'
+import { Vazio } from '../componentes/Estados'
 import { Dialogo } from '../ui'
 
 const dm = (iso: string): string => formatarData(dataLocal(iso)).slice(0, 5)
 
 export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number) => void }): React.JSX.Element {
-  const { chamar, tentar, informar } = useAviso()
+  const { chamar, tentar, avisar } = useAviso()
   const [lista, setLista] = useState<ItemListaOrcamento[]>([])
   const [cfg, setCfg] = useState<ConfigOrcamento | null>(null)
   const [carregado, setCarregado] = useState(false)
@@ -46,7 +48,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   }
   async function chamarWhatsapp(o: ItemListaOrcamento, cfg: ConfigOrcamento): Promise<void> {
     const url = linkWhatsapp(o.telefone, mensagemRetorno(cfg.mensagemRetorno, o))
-    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
+    if (url === null) { avisar('atencao', 'Informe o WhatsApp do cliente com DDD'); return }
     if (!(await tentar(window.sistema.abrirWhatsapp(url)))) return
     // o contato já aconteceu; se o registro falhar, só o aviso de parado fica sem zerar
     try { await window.api.registrarEnvio(o.id) } catch { /* segue */ }
@@ -76,17 +78,17 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
       </div>
       {numeros && cfg && (
         <div className="kpis">
-          <CartaoNumero cor="c" icone={Clock} rotulo="Aguardando resposta" valor={numeros.aguardando}
-            lado={<span className="variacao neutro">{formatarReais(numeros.valorAguardando)}</span>}
+          <CartaoNumero cor="c" icone={Clock} rotulo="Aguardando resposta" valor={<Numero valor={numeros.aguardando} />}
+            lado={<span className="variacao neutro"><Numero valor={numeros.valorAguardando} formatar={formatarReais} /></span>}
             rodape={<small>orçamentos enviados ao cliente</small>} />
-          <CartaoNumero cor="m" icone={TriangleAlert} rotulo={`Parados há mais de ${cfg.diasParado} dias`} valor={numeros.parados}
+          <CartaoNumero cor="m" icone={TriangleAlert} rotulo={`Parados há mais de ${cfg.diasParado} dias`} valor={<Numero valor={numeros.parados} />}
             destaque={numeros.parados > 0 ? 'alerta' : undefined}
-            lado={<span className="variacao desce">{formatarReais(numeros.valorParados)}</span>}
+            lado={<span className="variacao desce"><Numero valor={numeros.valorParados} formatar={formatarReais} /></span>}
             rodape={<small>para recuperar com uma mensagem</small>} />
-          <CartaoNumero cor="y" icone={Truck} rotulo="Em produção" valor={numeros.producao}
+          <CartaoNumero cor="y" icone={Truck} rotulo="Em produção" valor={<Numero valor={numeros.producao} />}
             lado={maisAntigo !== null && <span className="variacao neutro">o mais antigo: {haQuanto(maisAntigo)}</span>}
             rodape={<small>aguardando entrega</small>} />
-          <CartaoNumero cor="lucro" icone={SquareCheck} rotulo="Aprovados no mês" valor={numeros.aprovadosMes}
+          <CartaoNumero cor="lucro" icone={SquareCheck} rotulo="Aprovados no mês" valor={<Numero valor={numeros.aprovadosMes} />}
             lado={<span className="variacao sobe">{numeros.taxaFechamentoMes}%</span>} progresso={numeros.taxaFechamentoMes}
             rodape={<small>taxa de fechamento de {mes}</small>} />
         </div>
@@ -98,7 +100,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             {numeros && numeros.valorParados > 0 && <span className="ini-total"><b>{formatarReais(numeros.valorParados)}</b> parados</span>}
           </div>
           {carregado && parados.length === 0
-            ? <div className="vazio">Nenhum orçamento parado</div>
+            ? <Vazio pequeno icone={CircleCheck} titulo="Nenhum orçamento parado" texto="Todos os orçamentos enviados tiveram retorno recente." />
             : (
               <ul className="ini-lista">
                 {parados.map((o) => {
@@ -122,7 +124,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
         <section className="cartao ini-cartao">
           <div className="ini-cab"><div><h3>Em produção</h3></div></div>
           {carregado && producao.length === 0
-            ? <div className="vazio">Nada em produção</div>
+            ? <Vazio pequeno icone={Check} titulo="Tudo entregue" texto="Nenhum pedido em produção agora." />
             : (
               <ul className="ini-lista prod">
                 {producao.map((o) => {

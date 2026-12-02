@@ -56,6 +56,12 @@ private val FILTROS = listOf(null to "Todos", "aguardando" to "Aguardando", "pro
 
 internal fun sem(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
 
+/** Mesma regra do PC (buscaCasaOs): "87" e "087" acham a 87, "8" acha 8, 80–89, 800…; só zeros não acha nada. */
+private fun buscaCasaOs(os: Int, q: String): Boolean {
+    if (q.isEmpty() || !q.all { it in '0'..'9' } || q.trimStart('0').isEmpty()) return false
+    return os.toString().startsWith(q) || os.toString().padStart(3, '0').startsWith(q) || q.trimStart('0') == os.toString()
+}
+
 @Composable
 fun OrcamentosTela(abrir: (Int) -> Unit) {
     val carga = rememberCarga("orcamentos") { orcamentos(obj("/api/app/orcamentos")) }
@@ -66,7 +72,7 @@ fun OrcamentosTela(abrir: (Int) -> Unit) {
         val termo = sem(busca.trim())
         val lista = d.lista.filter { o ->
             (filtro == null || o.status == filtro) &&
-                (termo.isEmpty() || sem(o.cliente).contains(termo) || o.os.toString().padStart(3, '0').contains(termo))
+                (termo.isEmpty() || sem(o.cliente).contains(termo) || buscaCasaOs(o.os, termo))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Topo("Orçamentos", "${d.lista.size} orçamentos") }

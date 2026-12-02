@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Package, Printer, Sheet, Tag, TrendingUp } from 'lucide-react'
+import { Banknote, ChartColumn, ChartNoAxesColumn, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Hourglass, Package, PackageCheck, Printer, Sheet, Tag, TrendingUp, UserRound, Users, Wallet } from 'lucide-react'
 import { porcentagem } from '@shared/detalhe'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { formatarData, formatarOs, hojeLocal, ROTULO_STATUS } from '@shared/orcamento'
-import { mesesAte, montarRelatorio, periodoDoMes, rotuloPeriodo } from '@shared/relatorios'
-import type { Periodo, Relatorio } from '@shared/relatorios'
+import { mesesAte, montarCaixa, montarRelatorio, periodoDoMes, rotuloPeriodo } from '@shared/relatorios'
+import type { Caixa, MovimentoCaixa, Periodo, Relatorio } from '@shared/relatorios'
 import { variacaoPct } from '@shared/visual'
 import { useAviso } from '../aviso'
 import { CLASSE_ST } from '../comum'
 import { Avatar, BarraDivisao, CartaoNumero, MiniGrafico, Progresso, Variacao } from '../componentes/Visual'
 import { ICONES } from '../ui'
 import { useLista } from '../useLista'
+import { Numero, usePilula } from '../movimento'
+import { Carregando, Vazio } from '../componentes/Estados'
 
 type Filtro = 'todos' | 'producao' | 'entregue'
 const FILTROS: { id: Filtro; rotulo: string }[] = [{ id: 'todos', rotulo: 'Todos' }, { id: 'producao', rotulo: 'Em produção' }, { id: 'entregue', rotulo: 'Entregues' }]
@@ -20,6 +22,13 @@ const MESES_GRAFICO = 6
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const MES_LONGO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const COR_FORNECEDOR = ['var(--c)', 'var(--m)', 'var(--y)', 'var(--texto2)', 'var(--apagado)']
+type Aba = 'servicos' | 'caixa'
+const ABAS: { id: Aba; rotulo: string; explica: string }[] = [
+  { id: 'servicos', rotulo: 'Serviços', explica: 'O valor inteiro de cada pedido conta no mês em que ele foi aprovado. Mostra lucro, material e o que mais vende.' },
+  { id: 'caixa', rotulo: 'Caixa', explica: 'O dinheiro que entrou de verdade: a entrada no dia em que o pedido foi aprovado e o restante no dia em que foi entregue.' },
+]
+/** Entradas no gráfico do caixa: o mesmo ciano, mais claro que os restantes. */
+const COR_ENTRADA = 'color-mix(in srgb, var(--c) 45%, var(--bg))'
 
 const semSimbolo = (c: number): string => formatarNumero(c / 100, 2)
 const dm = (iso: string): string => formatarData(iso).slice(0, 5)
@@ -49,16 +58,19 @@ function passoRedondo(x: number): number {
   return [1, 2, 5, 10].map((f) => f * p).find((v) => v >= x) as number
 }
 
-function Colunas({ meses, rels }: { meses: Periodo[]; rels: Relatorio[] }): React.JSX.Element {
+/** Colunas por mês: `total` é a altura da coluna e `base` a parte de baixo (cores: [topo, base]). */
+function Colunas({ meses, rels, cores, frase }: {
+  meses: Periodo[]; rels: { total: number; base: number }[]; cores: [string, string]; frase: [string, string]
+}): React.JSX.Element {
   const W = 640, H = 210, ml = 44, mr = 8, mt = 22, mb = 26
-  const maior = Math.max(...rels.map((r) => r.faturamento))
+  const maior = Math.max(...rels.map((r) => r.total))
   const passo = passoRedondo(maior / 2)
   const max = maior * 1.12
   const n = rels.length, slot = (W - ml - mr) / n, bw = slot * 0.5
   const y = (v: number): number => mt + (H - mt - mb) * (1 - v / max)
   const linhas = Array.from({ length: Math.floor(max / passo) + 1 }, (_, k) => k * passo)
-  const melhor = rels.reduce((m, r, i) => (r.faturamento > rels[m].faturamento ? i : m), 0)
-  const resumo = `Faturamento e lucro de ${MES_LONGO[mesDe(meses[0])]} a ${MES_LONGO[mesDe(meses[n - 1])]}; o melhor mês foi ${MES_LONGO[mesDe(meses[melhor])]}, com ${emMil(rels[melhor].faturamento)} faturados`
+  const melhor = rels.reduce((m, r, i) => (r.total > rels[m].total ? i : m), 0)
+  const resumo = `${frase[0]} de ${MES_LONGO[mesDe(meses[0])]} a ${MES_LONGO[mesDe(meses[n - 1])]}; o melhor mês foi ${MES_LONGO[mesDe(meses[melhor])]}, com ${emMil(rels[melhor].total)} ${frase[1]}`
   return (
     <svg className="rel-colunas" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={resumo}>
       {linhas.map((v) => (
@@ -69,13 +81,16 @@ function Colunas({ meses, rels }: { meses: Periodo[]; rels: Relatorio[] }): Reac
       ))}
       {rels.map((r, i) => {
         const x = ml + slot * i + (slot - bw) / 2, ult = i === n - 1
-        const lucro = Math.max(0, Math.min(r.lucro, r.faturamento))
+        const base = Math.max(0, Math.min(r.base, r.total))
         return (
-          <g key={meses[i].de}>
-            <rect x={x} y={y(r.faturamento)} width={bw} height={y(lucro) - y(r.faturamento)} rx="4" style={{ fill: 'var(--c)', opacity: ult ? 0.9 : 0.35 }} />
-            <rect x={x} y={y(lucro)} width={bw} height={y(0) - y(lucro)} style={{ fill: 'var(--lucro)', opacity: ult ? 1 : 0.45 }} />
+          <g key={i}>
+            {/* cresce do chão ao abrir a tela; chave pela posição: ao trocar o período a coluna muda de altura em vez de nascer de novo */}
+            <g className="col" style={{ animationDelay: `${i * 40}ms` }}>
+              <rect x={x} y={y(r.total)} width={bw} height={y(base) - y(r.total)} rx="4" style={{ fill: cores[0], opacity: ult ? 0.9 : 0.35 }} />
+              <rect x={x} y={y(base)} width={bw} height={y(0) - y(base)} style={{ fill: cores[1], opacity: ult ? 1 : 0.45 }} />
+            </g>
             <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="11.5" fontWeight={ult ? 700 : 500} style={{ fill: ult ? 'var(--texto)' : 'var(--texto3)' }}>{MES_CURTO[mesDe(meses[i])]}</text>
-            {ult && r.faturamento > 0 && <text x={x + bw / 2} y={y(r.faturamento) - 7} textAnchor="middle" fontSize="11.5" fontWeight="700" style={{ fill: 'var(--texto)' }}>{emMil(r.faturamento)}</text>}
+            {ult && r.total > 0 && <text x={x + bw / 2} y={y(r.total) - 7} textAnchor="middle" fontSize="11.5" fontWeight="700" style={{ fill: 'var(--texto)' }}>{emMil(r.total)}</text>}
           </g>
         )
       })}
@@ -95,11 +110,17 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
   const [hist, setHist] = useState<{ meses: Periodo[]; rels: Relatorio[] } | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [gravando, setGravando] = useState(false)
   const ocupado = useRef(false)
   const pedido = useRef(0)
   const { lista: categorias } = useLista<{ nome: string; icone: string }>(() => window.api.listarCategorias())
+  const [aba, setAba] = useState<Aba>('servicos')
+  const [caixa, setCaixa] = useState<Caixa | null>(null)
+  const [erroCaixa, setErroCaixa] = useState(false)
+  const pedidoCaixa = useRef(0)
+  const abasRef = usePilula<HTMLDivElement>()
 
   const personalizado = escolha === PERSONALIZADO
   const invalido = personalizado && (!diaValido(de) || !diaValido(ate) || de > ate)
@@ -118,7 +139,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
     void (async () => {
       const montados = await Promise.all(periodos.map(async (p) => {
         try {
-          const d = await chamar(window.api.dadosRelatorio(p))
+          const d = await chamar(window.api.dadosRelatorio(p), { leitura: true, tentarDeNovo: () => setTentativa((n) => n + 1) })
           return d ? montarRelatorio(d) : null
         } catch { return null }
       }))
@@ -130,7 +151,28 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
       setCarregando(false)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave, chamar])
+  }, [chave, tentativa, chamar])
+
+  // o caixa só é lido com a aba aberta; a resposta de um período antigo também não sobrescreve a do atual
+  useEffect(() => {
+    const minha = ++pedidoCaixa.current
+    if (aba !== 'caixa') return
+    // período novo (ou datas inválidas): não deixa os números do período anterior na tela
+    setCaixa(null)
+    setErroCaixa(false)
+    if (!periodo) return
+    void (async () => {
+      let novo: Caixa | null = null
+      try {
+        const d = await chamar(window.api.dadosCaixa(periodo), { leitura: true, tentarDeNovo: () => setTentativa((n) => n + 1) })
+        novo = d ? montarCaixa(d) : null
+      } catch { /* fica null e mostra o erro */ }
+      if (minha !== pedidoCaixa.current) return
+      setCaixa(novo)
+      setErroCaixa(novo === null)
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, tentativa, chamar, aba])
 
   async function salvar(acao: (p: Periodo) => Promise<{ ok: true; valor: string | null } | { ok: false; erro: string }>): Promise<void> {
     if (ocupado.current || !periodo) return
@@ -156,7 +198,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
     : []
   const dinheiro = rel
     ? [
-        { rotulo: 'Mão de obra (lucro)', valor: rel.lucro, cor: 'var(--lucro)' },
+        { rotulo: 'Lucro', valor: rel.lucro, cor: 'var(--lucro)' },
         { rotulo: 'Material', valor: Math.max(0, rel.material), cor: 'var(--c)' },
         { rotulo: 'Instalação e arte', valor: Math.max(0, rel.instalacaoArte), cor: 'var(--y)' },
       ]
@@ -193,34 +235,62 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
         </div>
       </div>
 
+      <div className="rel-abas">
+      <div ref={abasRef} className="seg" role="tablist" aria-label="Relatórios">
+        {ABAS.map((a) => (
+          <button key={a.id} type="button" role="tab" id={`aba-${a.id}`} aria-controls={`painel-${a.id}`} aria-selected={aba === a.id}
+            tabIndex={aba === a.id ? 0 : -1} className={aba === a.id ? 'ativo' : undefined} onClick={() => setAba(a.id)}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+              const outra = ABAS.find((b) => b.id !== a.id) as (typeof ABAS)[number]
+              setAba(outra.id)
+              document.getElementById(`aba-${outra.id}`)?.focus()
+            }}>
+            {a.rotulo}
+          </button>
+        ))}
+      </div>
+      <p className="dica">{ABAS.find((a) => a.id === aba)?.explica}</p>
+      </div>
+
       {invalido && <div className="rel-aviso" role="status">A data inicial precisa ser igual ou anterior à data final.</div>}
-      {carregando && !rel && !invalido && <div className="rel-aviso" role="status">Carregando…</div>}
-      {erro && !carregando && <div className="rel-erro" role="alert">Não foi possível carregar o relatório. Troque o período para tentar de novo.</div>}
+
+      {aba === 'caixa' && (
+        <div className="rel-painel" role="tabpanel" id="painel-caixa" aria-labelledby="aba-caixa">
+          {!caixa && !erroCaixa && !invalido && <section className="cartao"><Carregando linhas={5} /></section>}
+          {erroCaixa && <ErroLeitura titulo={`O caixa ${personalizado ? 'do período' : `de ${MES_LONGO[mesDe(periodo as Periodo)]}`} não carregou`} onTentar={() => setTentativa((n) => n + 1)} />}
+          {caixa && periodo && <AbaCaixa caixa={caixa} personalizado={personalizado} onAbrir={onAbrir} />}
+        </div>
+      )}
+
+      {aba === 'servicos' && <div className="rel-painel" role="tabpanel" id="painel-servicos" aria-labelledby="aba-servicos">
+      {carregando && !rel && !invalido && <section className="cartao"><Carregando linhas={5} /></section>}
+      {erro && !carregando && <ErroLeitura titulo={`O relatório ${personalizado ? 'do período' : `de ${MES_LONGO[mesDe(periodo as Periodo)]}`} não carregou`} onTentar={() => setTentativa((n) => n + 1)} />}
 
       {rel && (
         <>
           <div className="kpis">
             <CartaoNumero
-              cor="c" icone={Banknote} rotulo="Faturamento" valor={formatarReais(rel.faturamento)}
+              cor="c" icone={Banknote} rotulo="Faturamento" valor={<Numero valor={rel.faturamento} formatar={formatarReais} />}
               lado={historico && <MiniGrafico valores={historico.map((h) => h.faturamento)} cor="var(--c)" />}
               rodape={anterior
                 ? <><small>vs {formatarReais(anterior.faturamento)} em {nomeAnterior}</small><Variacao pct={variacaoPct(rel.faturamento, anterior.faturamento)} /></>
                 : <small>orçado no período: {formatarReais(rel.orcadoValor)}</small>}
             />
             <CartaoNumero
-              cor="lucro" icone={TrendingUp} rotulo="Lucro (mão de obra)" valor={formatarReais(rel.lucro)} destaque={rel.lucro < 0 ? 'alerta' : 'lucro'}
+              cor="lucro" icone={TrendingUp} rotulo="Lucro" valor={<Numero valor={rel.lucro} formatar={formatarReais} />} destaque={rel.lucro < 0 ? 'alerta' : 'lucro'}
               lado={historico && <MiniGrafico valores={historico.map((h) => h.lucro)} cor="var(--lucro)" />}
               rodape={<><small>{porcentagem(rel.lucro, rel.faturamento)} do faturamento</small>{anterior && <Variacao pct={variacaoPct(rel.lucro, anterior.lucro)} />}</>}
             />
             <CartaoNumero
               cor="m" icone={ClipboardCheck} rotulo="Pedidos aprovados"
-              valor={<>{rel.aprovados} <small className="rel-de">de {rel.orcados}</small></>}
+              valor={<><Numero valor={rel.aprovados} /> <small className="rel-de">de {rel.orcados}</small></>}
               lado={anterior && <Pontos dif={rel.taxaFechamento - anterior.taxaFechamento} />}
               progresso={rel.taxaFechamento}
               rodape={<small>{rel.taxaFechamento}% de fechamento{anterior && ` · ${nomeAnterior} foi ${anterior.taxaFechamento}%`}</small>}
             />
             <CartaoNumero
-              cor="y" icone={Package} rotulo="Gasto com material" valor={formatarReais(rel.material)}
+              cor="y" icone={Package} rotulo="Gasto com material" valor={<Numero valor={rel.material} formatar={formatarReais} />}
               lado={<span className="tag est">estimado</span>}
               rodape={<><small>+ {formatarReais(rel.instalacaoArte)} instalação e arte</small>{anterior && <Variacao pct={variacaoPct(rel.material, anterior.material)} neutro />}</>}
             />
@@ -235,8 +305,8 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                 </div>
                 <div className="rel-corpo">
                   {historico.some((h) => h.faturamento > 0)
-                    ? <Colunas meses={mesesGrafico} rels={historico} />
-                    : <p className="vazio">Sem faturamento nos últimos 6 meses.</p>}
+                    ? <Colunas meses={mesesGrafico} rels={historico.map((h) => ({ total: h.faturamento, base: h.lucro }))} cores={['var(--c)', 'var(--lucro)']} frase={['Faturamento e lucro', 'faturados']} />
+                    : <Vazio pequeno icone={ChartColumn} titulo="Sem faturamento nos últimos 6 meses" />}
                 </div>
               </section>
             )}
@@ -250,10 +320,10 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                       <ul className="rel-itens">
                         {dinheiro.map((d) => <li key={d.rotulo}><i style={{ background: d.cor }} /><span>{d.rotulo}</span><span className="pc">{pct(d.valor, rel.faturamento)}%</span><span className="v">{formatarReais(d.valor)}</span></li>)}
                       </ul>
-                      <div className="rel-frase">{rel.lucro < 0 ? 'Neste período o desconto passou da mão de obra: o lucro ficou negativo.' : <>De cada <b className="forte">R$ 100</b> que entraram {noPeriodo}, <b>R$ {pct(rel.lucro, rel.faturamento)}</b> ficaram de mão de obra.</>}</div>
+                      <div className="rel-frase">{rel.lucro < 0 ? 'Neste período o desconto passou do lucro, que ficou negativo.' : <>De cada <b className="forte">R$ 100</b> que entraram {noPeriodo}, <b>R$ {pct(rel.lucro, rel.faturamento)}</b> ficaram de lucro.</>}</div>
                     </>
                   )
-                  : <p className="vazio">Sem faturamento neste período.</p>}
+                  : <Vazio pequeno icone={Banknote} titulo="Sem faturamento neste período" />}
               </div>
             </section>
           </div>
@@ -276,11 +346,11 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     )
                   })}
                 </ul>
-                {rel.servicos.length === 0 && <p className="vazio">Nenhum serviço vendido neste período.</p>}
+                {rel.servicos.length === 0 && <Vazio pequeno icone={Tag} titulo="Nenhum serviço vendido neste período" />}
               </div>
             </section>
             <section className="cartao rel-cartao" aria-label="Gasto com material por fornecedor">
-              <div className="rel-cab"><div><h3>Gasto com material por fornecedor</h3><span className="dica">estimado pelos pedidos aprovados · total {formatarReais(rel.material)}</span></div></div>
+              <div className="rel-cab"><div><h3>Gasto com material por fornecedor</h3><span className="dica">estimado pelos pedidos aprovados · total {formatarReais(rel.material)}{rel.porFornecedor.some((f) => f.terceirizado !== 0) && ' · inclui terceirizado'}</span></div></div>
               <div className="rel-corpo">
                 {fornecedores.length > 0
                   ? (
@@ -291,7 +361,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                       </ul>
                     </>
                   )
-                  : <p className="vazio">Sem material nos pedidos deste período.</p>}
+                  : <Vazio pequeno icone={Package} titulo="Sem material nos pedidos deste período" />}
               </div>
             </section>
           </div>
@@ -309,7 +379,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     </li>
                   ))}
                 </ol>
-                {rel.clientes.length === 0 && <p className="vazio">Nenhum pedido aprovado neste período.</p>}
+                {rel.clientes.length === 0 && <Vazio pequeno icone={Users} titulo="Nenhum pedido aprovado neste período" />}
               </div>
             </section>
             <section className="cartao rel-cartao" aria-label="Por atendente">
@@ -328,7 +398,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     </div>
                   ))}
                 </div>
-                {rel.atendentes.length === 0 && <p className="vazio">Nenhum orçamento neste período.</p>}
+                {rel.atendentes.length === 0 && <Vazio pequeno icone={UserRound} titulo="Nenhum orçamento neste período" />}
               </div>
             </section>
           </div>
@@ -363,7 +433,145 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
           </section>
         </>
       )}
+      </div>}
     </>
+  )
+}
+
+function ErroLeitura({ titulo, onTentar }: { titulo: string; onTentar: () => void }): React.JSX.Element {
+  return (
+    <div className="erro-bloco" role="alert">
+      <span className="ico" aria-hidden><ChartNoAxesColumn /></span>
+      <div>
+        <b>{titulo}</b>
+        <p>Nada foi perdido, foi só a leitura que falhou. Tente de novo ou troque o período.</p>
+        <button type="button" className="btn peq prim" onClick={onTentar}>Tentar de novo</button>
+      </div>
+    </div>
+  )
+}
+
+const tipoCaixa = (m: MovimentoCaixa): string => (m.tipo === 'entrada' ? `Entrada ${m.entradaPct}%` : 'Restante')
+
+/** Aba Caixa: o dinheiro que entrou de verdade no período (montarCaixa) e o que fica para depois. */
+function AbaCaixa({ caixa, personalizado, onAbrir }: { caixa: Caixa; personalizado: boolean; onAbrir: (id: number) => void }): React.JSX.Element {
+  const p = caixa.periodo
+  const noMes = personalizado ? 'no período' : `em ${MES_LONGO[mesDe(p)]}`
+  // uma bolinha por pedido que esperava o restante: cheia = restante recebido no período, vazia = ainda falta
+  const pagos = caixa.movimentos.filter((m) => m.tipo === 'restante')
+  const abrir = (id: number) => ({ className: 'clic', tabIndex: 0, onClick: () => onAbrir(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') onAbrir(id) } })
+  return (
+    <>
+      <div className="kpis">
+        <CartaoNumero cor="c" icone={Wallet} rotulo={personalizado ? 'Recebido no período' : `Recebido em ${MES_LONGO[mesDe(p)]}`}
+          valor={<Numero valor={caixa.recebido} formatar={formatarReais} />} rodape={<small>dinheiro que entrou de verdade</small>} />
+        <CartaoNumero cor="lucro" icone={Banknote} rotulo="Entradas" valor={<Numero valor={caixa.entradas.valor} formatar={formatarReais} />}
+          rodape={<small>{plural(caixa.entradas.pedidos, 'pedido aprovado', 'pedidos aprovados')}</small>} />
+        <CartaoNumero cor="m" icone={PackageCheck} rotulo="Restantes" valor={<Numero valor={caixa.restantes.valor} formatar={formatarReais} />}
+          rodape={<small>{plural(caixa.restantes.pedidos, 'pedido entregue', 'pedidos entregues')}</small>} />
+        <CartaoNumero cor="y" icone={Hourglass} rotulo={personalizado ? 'Fica para depois' : 'Fica para o mês que vem'} valor={<Numero valor={caixa.aReceberTotal} formatar={formatarReais} />}
+          rodape={<small>restante de {plural(caixa.aReceber.length, 'pedido', 'pedidos')} em produção</small>} />
+      </div>
+
+      <div className="rel-linha caixa">
+        <section className="cartao rel-cartao" aria-label="Dinheiro que entrou">
+          <div className="rel-cab"><div><h3>Dinheiro que entrou</h3><span className="dica">a entrada conta no dia da aprovação e o restante no dia da entrega</span></div></div>
+          <div className="rel-corpo">
+            {caixa.movimentos.length > 0
+              ? (
+                <>
+                  {!personalizado && <DiasCaixa periodo={p} movimentos={caixa.movimentos} />}
+                  <table className="rel-tab" aria-label="Dinheiro que entrou">
+                    <thead><tr><th>Dia</th><th>OS</th><th>Cliente</th><th>O que entrou</th><th className="n">Valor</th></tr></thead>
+                    <tbody>
+                      {caixa.movimentos.map((m) => (
+                        <tr key={`${m.id}-${m.tipo}`} {...abrir(m.id)}>
+                          <td>{dm(m.dia)}</td><td><span className="os-tag">{formatarOs(m.os)}</span></td><td><b>{m.clienteNome}</b></td>
+                          <td><span className={`tag${m.tipo === 'restante' ? ' rs' : ''}`}>{tipoCaixa(m)}</span></td><td className="n total">{formatarReais(m.valor)}</td>
+                        </tr>
+                      ))}
+                      <tr className="tot"><td colSpan={4}>Total recebido</td><td className="n">{formatarReais(caixa.recebido)}</td></tr>
+                    </tbody>
+                  </table>
+                </>
+              )
+              : <Vazio pequeno icone={Wallet} titulo={`Nenhum dinheiro entrou ${noMes}`} />}
+          </div>
+        </section>
+
+        <div className="rel-coluna">
+          {!personalizado && (
+            <section className="cartao rel-cartao" aria-label="Últimos 6 meses">
+              <div className="rel-cab">
+                <div><h3>Últimos 6 meses</h3><span className="dica">quanto entrou em cada mês</span></div>
+                <div className="divisao-legenda"><span><i style={{ background: COR_ENTRADA }} />Entradas</span><span><i style={{ background: 'var(--c)' }} />Restantes</span></div>
+              </div>
+              <div className="rel-corpo">
+                {caixa.historico.some((h) => h.entradas + h.restantes > 0)
+                  ? <Colunas meses={caixa.historico.map((h) => h.periodo)} rels={caixa.historico.map((h) => ({ total: h.entradas + h.restantes, base: h.restantes }))}
+                      cores={[COR_ENTRADA, 'var(--c)']} frase={['Dinheiro que entrou', 'recebidos']} />
+                  : <Vazio pequeno icone={ChartColumn} titulo="Nenhum dinheiro entrou nos últimos 6 meses" />}
+              </div>
+            </section>
+          )}
+          <section className="cartao rel-cartao" aria-label="Fica para o mês que vem">
+            <div className="rel-cab"><div><h3>{personalizado ? 'Fica para depois' : 'Fica para o mês que vem'}</h3><span className="dica">pedidos em produção: a entrada já veio, falta o restante</span></div></div>
+            <div className="rel-corpo">
+              {pagos.length + caixa.aReceber.length > 0 && (
+                <div className="rel-bolinhas">
+                  <div role="img" aria-label={`${pagos.length} de ${pagos.length + caixa.aReceber.length} restantes já recebidos ${noMes}`}>
+                    {pagos.map((m) => <i key={`p${m.id}`} className="cheia" title={`OS ${formatarOs(m.os)} · recebido ${dm(m.dia)}`} />)}
+                    {caixa.aReceber.map((a) => <i key={`a${a.id}`} title={`OS ${formatarOs(a.os)} · falta ${formatarReais(a.falta)}`} />)}
+                  </div>
+                  <small aria-hidden>{plural(pagos.length, 'recebido', 'recebidos')} · {caixa.aReceber.length} esperando</small>
+                </div>
+              )}
+              {caixa.aReceber.length > 0
+                ? (
+                  <table className="rel-tab" aria-label="Fica para o mês que vem">
+                    <thead><tr><th>OS</th><th>Cliente</th><th>Aprovado</th><th className="n">Falta receber</th></tr></thead>
+                    <tbody>
+                      {caixa.aReceber.map((a) => (
+                        <tr key={a.id} {...abrir(a.id)}>
+                          <td><span className="os-tag">{formatarOs(a.os)}</span></td><td><b>{a.clienteNome}</b></td><td>{dm(a.aprovado)}</td><td className="n total">{formatarReais(a.falta)}</td>
+                        </tr>
+                      ))}
+                      <tr className="tot"><td colSpan={3}>Total a receber</td><td className="n">{formatarReais(caixa.aReceberTotal)}</td></tr>
+                    </tbody>
+                  </table>
+                )
+                : <Vazio pequeno icone={Hourglass} titulo="Nenhum restante esperando" />}
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Barras por dia do mês; a barra sob o mouse (ou com foco) acende e o valor do dia aparece em cima. */
+function DiasCaixa({ periodo, movimentos }: { periodo: Periodo; movimentos: MovimentoCaixa[] }): React.JSX.Element {
+  const [ativo, setAtivo] = useState<number | null>(null)
+  const mes = periodo.de.slice(5, 7)
+  const porDia = Array.from({ length: Number(periodo.ate.slice(8, 10)) }, (_, k) =>
+    movimentos.filter((m) => Number(m.dia.slice(8, 10)) === k + 1).reduce((s, m) => s + m.valor, 0))
+  const maior = Math.max(1, ...porDia)
+  const nome = (k: number): string => `${String(k + 1).padStart(2, '0')}/${mes}`
+  return (
+    <div className="rel-dias">
+      <div className="rel-dias-valor" aria-live="polite">
+        {ativo === null ? <span>Passe o mouse num dia para ver quanto entrou</span> : <><b>{nome(ativo)}</b> {formatarReais(porDia[ativo])}</>}
+      </div>
+      <div className={`rel-dias-barras${ativo === null ? '' : ' acesa'}`} onMouseLeave={() => setAtivo(null)}>
+        {porDia.map((v, k) => (
+          <div key={k} className={`d${ativo === k ? ' on' : ''}`} onMouseEnter={() => setAtivo(k)}
+            {...(v > 0 && { tabIndex: 0, role: 'img', 'aria-label': `${nome(k)}: ${formatarReais(v)}`, onFocus: () => setAtivo(k), onBlur: () => setAtivo(null) })}>
+            <i style={{ height: v > 0 ? `${Math.max(4, (v / maior) * 100)}%` : 0 }} />
+            <span aria-hidden>{k === 0 || (k + 1) % 5 === 0 ? k + 1 : ''}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

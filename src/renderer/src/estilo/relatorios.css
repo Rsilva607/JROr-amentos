@@ -53,7 +53,7 @@
 .rel-rank li:last-child { border-bottom: 0; }
 .rel-rank .pos { font-size: 12px; font-weight: 700; color: var(--texto3); text-align: center; }
 .rel-rank li:first-child .pos { color: var(--estrela); }
-.rel-rank .nome b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-rank .nome b { display: block; font-size: 13.5px; overflow-wrap: anywhere; }
 .rel-rank .nome small { color: var(--texto3); font-size: 12px; }
 .rel-rank .v { font-weight: 700; font-variant-numeric: tabular-nums; }
 
@@ -73,4 +73,43 @@ tbody tr.clic:focus-visible { outline: 2px solid var(--c); outline-offset: -2px;
 
 @media (max-width: 1100px) {
   .rel-linha, .rel-linha.meio, .rel-linha.so { grid-template-columns: 1fr; }
+}
+
+/* abas Serviços / Caixa: o .seg com a pílula (usePilula acha o button.ativo); sem pílula (menos movimento) o fundo fica no próprio botão */
+.rel-abas { display: flex; flex-direction: column; gap: 6px; }
+.rel-abas .dica { margin: 0; }
+.rel-abas .seg button[aria-selected=true] { color: var(--texto); }
+.rel-abas .seg:not(:has(> .pilula)) button[aria-selected=true] { background: var(--bg); box-shadow: var(--sombra-repouso); }
+.rel-painel { display: flex; flex-direction: column; gap: inherit; }
+
+/* aba Caixa */
+.rel-linha.caixa { grid-template-columns: 1.15fr 1fr; align-items: start; }
+.rel-coluna { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rel-tab tr.tot td { font-weight: 700; border-top: 1px solid var(--borda); }
+.tag.rs { background: var(--ok-bg); color: var(--ok); }
+.rel-tab .tag { margin-left: 0; }
+
+/* barras por dia: a do mouse (ou do foco) acende e as outras apagam um pouco */
+.rel-dias { margin-bottom: 14px; }
+.rel-dias-valor { font-size: 13px; min-height: 20px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.rel-dias-valor span { color: var(--texto3); font-size: 12px; }
+.rel-dias-barras { display: flex; align-items: stretch; gap: 3px; height: 96px; }
+.rel-dias-barras .d { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-width: 0; border-radius: 4px; outline: none; }
+.rel-dias-barras .d i { display: block; border-radius: 3px 3px 0 0; background: var(--c); border-bottom: 2px solid var(--borda); }
+.rel-dias-barras .d span { height: 16px; font-size: 10.5px; color: var(--texto3); text-align: center; line-height: 16px; }
+.rel-dias-barras.acesa .d i { opacity: .35; }
+.rel-dias-barras .d.on i { opacity: 1; }
+.rel-dias-barras .d:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rel-dias-barras .d i { transition: opacity .15s ease-out; }
+}
+
+/* fileira de bolinhas: cheia = restante já recebido, vazia = ainda esperando */
+.rel-bolinhas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.rel-bolinhas > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.rel-bolinhas i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; }
+.rel-bolinhas i.cheia { background: var(--c); }
+.rel-bolinhas small { color: var(--texto3); font-size: 12px; white-space: nowrap; }
+@media (max-width: 1100px) {
+  .rel-linha.caixa { grid-template-columns: 1fr; }
 }

@@ -71,7 +71,7 @@ describe('PdfInterno', () => {
     expect(t).toContain('Erika Vilhalva · (67) 99812-4410')
     expect(t).toContain('Chapa PVC 2x1 m')
     expect(t).toContain('Material')
-    expect(t).toContain('Mão de obra (lucro)')
+    expect(t).toContain('Lucro')
     expect(t).toMatch(/\d+(,\d)?% sobre o material/)
   })
 
@@ -97,6 +97,21 @@ describe('PdfInterno', () => {
     expect(t).toContain('Instalação')
     expect(t).toContain('Arte')
     expect(t).toContain(`Instalação e arte${reais(6500)}`)
+  })
+
+  test('mão de obra em R$ vira linha própria e entra no lucro, não em instalação e arte', async () => {
+    const i = placa({ quantidade: 1, instalacao: 4000, maoDeObraValor: 3000 })
+    const o = pedido([i])
+    const { container } = await montar(o)
+    const t = texto(container)
+    expect(t).toContain('Mão de obra30,00')
+    expect(t).toContain(`Instalação e arte${reais(4000)}`)
+    expect(t).toContain(`Lucro · ${Math.round((resumir(o, { ...seed.config, valorMinimo: 0 }).lucro / i.calculado.total!) * 100)}% da venda${reais(i.calculado.maoDeObra + 3000)}`)
+  })
+
+  test('sem mão de obra em R$ a linha não aparece', async () => {
+    const { container } = await montar(pedido([placa()]))
+    expect(texto(container)).not.toContain('Mão de obra')
   })
 
   test('resumo com desconto: total = material + instalação e arte + lucro', async () => {
@@ -128,7 +143,7 @@ describe('PdfInterno', () => {
     const antigo = { ...i, calculado: { ...i.calculado, linhas: undefined, encaixe: undefined, maoDeObraPct: undefined } } as unknown as ItemOrcamento
     const { container } = await montar(pedido([antigo]))
     const t = texto(container)
-    expect(t).toContain('Mão de obra (lucro)')
+    expect(t).toContain('Lucro')
     expect(t).not.toContain('sobre o material')
     expect(t).not.toContain('peças na chapa')
   })

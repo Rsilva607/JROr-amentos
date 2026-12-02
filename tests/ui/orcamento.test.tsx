@@ -58,7 +58,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
   ;(window as unknown as { api: unknown }).api = {
     listarProdutos: ok(() => produtos), listarMateriais: vi.fn(async () => ({ ok: true, valor: materiais })),
     listarAcabamentos: ok(() => seed.acabamentos),
-    listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
+    listarFornecedores: ok(() => []), listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
     lerConfig: ok(() => seed.config), lerConfigOrcamento: ok(() => seed.configOrcamento), listarEquipe: ok(() => equipe),
     buscarClientes: vi.fn(async (t: string) => ({ ok: true, valor: clientes.filter((c) => c.nome.toLowerCase().includes(t.toLowerCase())) })),
     salvarOrcamento: salvar,
@@ -162,26 +162,95 @@ describe('tela de orçamento', () => {
     expect((salvar.mock.calls[0][0] as Orcamento).pagamento).toEqual(['PIX'])
   })
 
-  test('caixa de lucro mostra % do total e a divisão do valor', async () => {
+  test('anel de lucro: % do preço e, ao clicar, o detalhamento (aria-expanded)', async () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
     await waitFor(() => expect(linhasItens().length).toBe(1))
     const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
-    expect(caixa.textContent).toMatch(/· \d+% do preço/)
-    expect(within(caixa).getByText('Mão de obra')).toBeTruthy()
-    expect(within(caixa).getByText('Material')).toBeTruthy()
+    expect(caixa.textContent).toMatch(/\d+% do preço/)
+    const anel = within(caixa).getByRole('button', { name: /Lucro estimado/ })
+    expect(anel.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(anel)
+    expect(anel.getAttribute('aria-expanded')).toBe('true')
+    expect(caixa.classList.contains('aberto')).toBe(true)
+    for (const r of ['Material', 'Instalação e arte', 'Desconto dado', 'Lucro']) expect(within(caixa).getByText(r)).toBeTruthy()
+    expect(within(caixa).queryByText('Terceirizado')).toBeNull()
   })
 
-  test('desconto maior que a mão de obra: lucro negativo em alerta com o aviso', async () => {
+  test('anel de lucro: terceirizado aparece à parte e sai do material', async () => {
+    const t = { fornecedorId: 3, fornecedorNome: 'Gráfica Parceira', custo: 4000 }
+    const entrada = { ...vazio, descricaoLivre: 'Cartão de visita', precoManual: 10000, terceirizado: t }
+    const it = itemDoCalculo(entrada, calcularItem(entrada, cad), null)
+    instalarApi([salvo([it])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
+    const valor = (r: string): string => (within(caixa).getByText(r).nextElementSibling?.textContent ?? '').replace(/ /g, ' ')
+    expect(valor('Terceirizado')).toBe('R$ 40,00')
+    expect(valor('Material')).toBe('R$ 0,00')
+  })
+
+  test('lucro abaixo de 30% do preço fica vermelho com a frase', async () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
     await waitFor(() => expect(linhasItens().length).toBe(1))
     const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
-    expect(caixa.querySelector('.alerta')).toBeNull()
+    expect(caixa.classList.contains('baixo')).toBe(false)
     fireEvent.change(campo('Desconto'), { target: { value: '240' } })
     await waitFor(() => expect(txt('lucro')).toMatch(/-/))
-    expect(screen.getByTestId('lucro').closest('b')?.classList.contains('alerta')).toBe(true)
-    expect(caixa.textContent).toContain('abaixo do custo: o desconto passou da mão de obra')
+    expect(caixa.classList.contains('baixo')).toBe(true)
+    expect(caixa.textContent).toContain('Lucro baixo: menos de 30% do preço. Confira o desconto.')
+  })
+
+  test('Salvar mostra as etapas, o verde "Salvo R$ …" e volta; erro volta direto', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    const b = botao('Salvar')
+    const vis = (): string => b.querySelector('.rotulo .etapa.vis')?.textContent ?? ''
+    fireEvent.click(b)
+    expect(vis()).toBe('Conferindo os itens')
+    expect(b.getAttribute('aria-busy')).toBe('true')
+    await waitFor(() => expect(vis()).toBe('Calculando o total'))
+    await waitFor(() => expect(vis()).toBe('Gravando no banco'))
+    await waitFor(() => expect(vis().replace(/ /g, ' ')).toBe(' Salvo R$ 250,00'), { timeout: 2000 })
+    expect(b.getAttribute('aria-busy')).toBeNull()
+    await waitFor(() => expect(vis()).toMatch(/Salvar/), { timeout: 3000 })
+    expect(salvar).toHaveBeenCalledTimes(1)
+
+    salvar.mockImplementationOnce(async () => ({ ok: false, erro: 'falhou' }))
+    fireEvent.click(b)
+    await screen.findByRole('alert')
+    await waitFor(() => expect(vis()).toMatch(/Salvar/))
+    expect(b.classList.contains('feito')).toBe(false)
+  })
+
+  test('PDF e status salvam sem as etapas do Salvar', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+    fireEvent.click(botao(/^PDF do cliente/))
+    await screen.findByText('PDF salvo', { selector: '.titulo' })
+    expect(salvar).toHaveBeenCalledTimes(1)
+    expect(botao('Salvar').classList.contains('ocupado')).toBe(false)
+  })
+
+  test('aguardando que vence em até 2 dias: aviso de atenção com "Chamar" (o WhatsApp da tela)', async () => {
+    const data = new Date(); data.setDate(data.getDate() - 6)
+    const iso = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`
+    instalarApi([salvo([cavalete()], { data: iso, validadeDias: 7, cliente: { ...cli, nome: 'Erika', telefone: '(67) 99812-4410' } })])
+    await montar(1)
+    const aviso = await screen.findByRole('status')
+    expect(aviso.classList.contains('atencao')).toBe(true)
+    expect(aviso.textContent).toContain('Orçamento vence em 1 dia')
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Chamar' }))
+    await waitFor(() => expect(zap).toHaveBeenCalledTimes(1))
+  })
+
+  test('aguardando com validade longe: sem aviso de vencimento', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   test('ocultar unitário mostra ••••• na linha', async () => {
@@ -239,7 +308,7 @@ describe('tela de orçamento', () => {
   test('PDF sem itens avisa e não chama salvarPdfCliente', async () => {
     instalarApi()
     await montar(null)
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     expect((await screen.findByRole('status')).textContent).toContain('Adicione pelo menos um item')
     expect(pdf).not.toHaveBeenCalled()
     expect(salvar).not.toHaveBeenCalled()
@@ -249,7 +318,7 @@ describe('tela de orçamento', () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
     fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     const st = await screen.findByText('PDF salvo')
     expect(st).toBeTruthy()
     expect(salvar).toHaveBeenCalledTimes(1)
@@ -262,12 +331,12 @@ describe('tela de orçamento', () => {
   test('PDF interno: não aparece em orçamento novo; com alterações salva antes e não registra envio', async () => {
     instalarApi()
     await montar(null)
-    expect(screen.queryByRole('button', { name: 'PDF interno' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^PDF interno/ })).toBeNull()
     cleanup()
     instalarApi([salvo([cavalete()])])
     await montar(1)
     fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
-    fireEvent.click(botao('PDF interno'))
+    fireEvent.click(botao(/^PDF interno/))
     expect(await screen.findByText('PDF interno salvo e aberto')).toBeTruthy()
     expect(salvar).toHaveBeenCalledTimes(1)
     expect(pdfInterno).toHaveBeenCalledWith(1)
@@ -361,7 +430,7 @@ describe('tela de orçamento', () => {
     const ruim: ItemOrcamento = { ...cavalete(), calculado: { ...cavalete().calculado, total: null } }
     instalarApi([salvo([ruim], { cliente: { ...cli, nome: 'Erika', telefone: '(67) 99812-4410' } })])
     await montar(1)
-    fireEvent.click(botao('PDF do cliente'))
+    fireEvent.click(botao(/^PDF do cliente/))
     expect((await screen.findByRole('status')).textContent).toContain('Há itens sem preço — revise antes de enviar')
     expect(pdf).not.toHaveBeenCalled()
     fireEvent.click(botao('WhatsApp'))
@@ -418,6 +487,31 @@ describe('tela de orçamento', () => {
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1))
   })
 
+  test('Ctrl+P gera o PDF do cliente e Ctrl+Shift+P o interno (sem imprimir); com janela aberta, nada', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    expect(botao(/^PDF do cliente/).textContent).toContain('Ctrl+P')
+    expect(botao(/^PDF interno/).textContent).toContain('Ctrl+Shift+P')
+    expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false)
+    await waitFor(() => expect(pdf).toHaveBeenCalledWith(1))
+    expect(fireEvent.keyDown(window, { key: 'P', ctrlKey: true, shiftKey: true })).toBe(false)
+    await waitFor(() => expect(pdfInterno).toHaveBeenCalledWith(1))
+    fireEvent.keyDown(window, { key: 'F2' })
+    await screen.findByRole('dialog', { name: 'Adicione um produto ao orçamento' })
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true })
+    expect(pdf).toHaveBeenCalledTimes(1)
+  })
+
+  test('Ctrl+Shift+P em orçamento novo (sem PDF interno) não gera nada', async () => {
+    instalarApi()
+    await montar(null)
+    fireEvent.keyDown(window, { key: 'P', ctrlKey: true, shiftKey: true })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(pdfInterno).not.toHaveBeenCalled()
+    expect(salvar).not.toHaveBeenCalled()
+  })
+
   test('recalcular mostra a diferença do cavalete e Aplicar troca o total', async () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
@@ -467,6 +561,17 @@ describe('tela de orçamento', () => {
     expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull()
   })
 
+  test('nome do cliente: campo que cresce (textarea) e sem quebra de linha', async () => {
+    instalarApi([], [])
+    await montar(null)
+    const nome = campo('Nome')
+    expect(nome.tagName).toBe('TEXTAREA')
+    fireEvent.change(nome, { target: { value: 'Associação dos Moradores\ndo Jardim Paulista' } })
+    expect(campo('Nome').value).toBe('Associação dos Moradores do Jardim Paulista')
+    const enter = fireEvent.keyDown(nome, { key: 'Enter' })
+    expect(enter).toBe(false)   // preventDefault: Enter não cria linha nova
+  })
+
   test('cliente: sugestões ao digitar, escolher preenche tudo e mudar o nome vira cliente novo', async () => {
     const erika: Cliente = { id: 7, nome: 'Erika Vilhalva', documento: '123', telefone: '(67) 99812-4410', rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Campo Grande' }
     instalarApi([], [erika])
@@ -490,7 +595,7 @@ describe('lista de orçamentos', () => {
   const lista: ItemListaOrcamento[] = [
     { id: 3, os: 983, data: '2026-10-27', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: 'Erika Vilhalva', atendente: 'Josevaldo', status: 'aguardando', total: 58000 },
     { id: 2, os: 982, data: '2026-10-26', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: 'Grupo Gaúcho', atendente: 'Maria', status: 'producao', total: 248500 },
-    { id: 1, os: 981, data: '2026-10-20', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: 'Mercado Sol', atendente: 'Josevaldo', status: 'entregue', total: 5000 },
+    { id: 1, os: 981, data: '2026-10-20', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 36500, clienteNome: 'Mercado Sol', atendente: 'Josevaldo', status: 'entregue', total: 5000 },
   ]
   function instalarLista(): { duplicar: ReturnType<typeof vi.fn> } {
     const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))
@@ -555,5 +660,8 @@ describe('busca por OS com três dígitos', () => {
     fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '12' } })
     expect(linhas()).toHaveLength(1)
     expect(linhas()[0]).toContain('Bruno')
+    // "0" não acha toda OS abaixo de 100 por causa do zero da frente
+    fireEvent.change(screen.getByLabelText('Buscar orçamento'), { target: { value: '0' } })
+    expect(linhas()).toHaveLength(0)
   })
 })

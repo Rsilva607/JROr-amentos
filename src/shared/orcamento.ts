@@ -67,11 +67,12 @@ export function resumir(o: Orcamento, config: Config): Resumo {
     { desconto: o.desconto, aplicarMinimo: o.aplicarMinimo, entradaPct: o.entradaPct },
     { ...config, valorMinimo: o.valorMinimo ?? config.valorMinimo },
   )
-  const maoDeObra = validos.reduce((s, i) => s + i.calculado.maoDeObra, 0)
-  return { ...totais, lucro: maoDeObra - totais.desconto + totais.ajusteMinimo, itensValidos: validos.length }
+  // lucro = % sobre o material (maoDeObra) + mão de obra em R$ (fica com os donos)
+  const lucro = validos.reduce((s, i) => s + i.calculado.maoDeObra + (i.calculado.maoDeObraValor ?? 0), 0)
+  return { ...totais, lucro: lucro - totais.desconto + totais.ajusteMinimo, itensValidos: validos.length }
 }
 
-/** Para onde vai o total: material, instalação + arte e o resto (mão de obra, com mínimo, arredondamento e desconto). */
+/** Para onde vai o total: material, instalação + arte e o resto (lucro + mão de obra, com mínimo, arredondamento e desconto). */
 export function divisaoValor(o: Orcamento, r: Resumo): { maoDeObra: Centavos; material: Centavos; extras: Centavos } {
   const validos = o.itens.filter((i) => i.calculado.total !== null)
   const material = Math.round(validos.reduce((s, i) => s + i.calculado.material, 0))
@@ -120,6 +121,16 @@ export function telefoneWhatsapp(telefone: string): string | null {
 /** OS com no mínimo 3 dígitos (1 → "001"); no banco continua inteira. */
 export function formatarOs(os: number): string {
   return String(os).padStart(3, '0')
+}
+
+/**
+ * Busca pelo número da OS como número, não como texto: "87" e "087" acham a 87; "8" acha 8, 80–89, 800…;
+ * só zeros ("0", "00") não acha nada (antes "0" achava toda OS abaixo de 100 por causa do "087").
+ */
+export function buscaCasaOs(os: number, busca: string): boolean {
+  const q = busca.trim()
+  if (!/^\d+$/.test(q) || Number(q) === 0) return false
+  return String(os).startsWith(q) || formatarOs(os).startsWith(q) || Number(q) === os
 }
 
 /** Aprovado (em produção ou entregue), o orçamento vira Ordem de Serviço com o mesmo número. */

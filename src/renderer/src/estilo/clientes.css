@@ -17,8 +17,9 @@
 .cli-lista tbody tr.sel td, .cli-lista tbody tr.sel:hover td { background: var(--c-suave); }
 .cli-lista tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--c); }
 .cli-nome { max-width: 0; width: 100%; }
-.cli-nome .nome, .cli-nome .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cli-nome .nome { font-size: 13.5px; font-weight: 600; }
+.cli-nome .nome, .cli-nome .sub { display: block; }
+.cli-nome .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-nome .nome { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
 .cli-nome .sub { color: var(--texto3); font-size: 12px; }
 .cli-qtd { font-size: 11.5px; font-weight: 700; color: var(--texto2); background: var(--sup); border-radius: 999px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
 
@@ -26,7 +27,7 @@
 .cli-perfil { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .cli-l1 { display: flex; align-items: center; gap: 14px; }
 .cli-titulo { min-width: 0; }
-.cli-titulo h2 { margin: 0; font-size: 20px; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-titulo h2 { margin: 0; font-size: 20px; letter-spacing: -.2px; overflow-wrap: anywhere; }
 .cli-desde { font-size: 12.5px; color: var(--texto3); margin-top: 2px; }
 .cli-acoes { margin-left: auto; display: flex; gap: 8px; flex: none; }
 .btn.cli-zap { background: var(--ok-bg); border-color: transparent; color: var(--ok); }

@@ -8,7 +8,7 @@
 .pdf-itens.mes tr.tot td { font-weight: 700; border-top: 2px solid #0b0f19 }
 .pdf-itens.mes .l { color: #1f7a3d; font-weight: 600 }
 .secao { font-size: 13px; font-weight: 700; margin: 4px 0 -4px }
-.mes-pedido { break-before: page }
+.mes-pedido, .mes-caixa { break-before: page }
 .mes-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; border-bottom: 2px solid #0b0f19; padding-bottom: 6px }
 .mes-cab span { font-size: 11px; color: #4a5160 }
 .mes-pedido .pdf-tot { break-inside: avoid }

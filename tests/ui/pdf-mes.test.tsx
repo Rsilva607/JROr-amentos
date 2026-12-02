@@ -14,7 +14,7 @@ let logoBanco: string | null = null
 function instalar(d: DadosRelatorio): void {
   const ok = (v: unknown) => vi.fn(async () => ({ ok: true, valor: v }))
   ;(window as unknown as { api: unknown }).api = {
-    dadosRelatorio: ok(d), lerEmpresa: ok(seed.empresa), lerLogo: vi.fn(async () => ({ ok: true, valor: logoBanco })),
+    dadosRelatorio: ok(d), dadosCaixa: ok({ periodo: d.periodo, pedidos: d.aprovados, config: d.config }), lerEmpresa: ok(seed.empresa), lerLogo: vi.fn(async () => ({ ok: true, valor: logoBanco })),
   }
 }
 Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, configurable: true })

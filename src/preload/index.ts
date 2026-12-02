@@ -25,6 +25,7 @@ const sistema: SistemaApi = {
   definirTema: (tema) => ipcRenderer.send('sistema:definirTema', tema),
   estadoBanco: () => ipcRenderer.invoke('sistema:estadoBanco'),
   tentarDeNovo: () => ipcRenderer.invoke('sistema:tentarDeNovo'),
+  bancoAlcancavel: () => ipcRenderer.invoke('sistema:bancoAlcancavel'),
   escolherBanco: () => ipcRenderer.invoke('sistema:escolherBanco'),
   criarBanco: () => ipcRenderer.invoke('sistema:criarBanco'),
   infoBanco: () => ipcRenderer.invoke('sistema:infoBanco'),

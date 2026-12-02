@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, Tag } from 'lucide-react'
+import { Calculator, ListFilter, Search, Tag } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { aproveitamentoPct, precoPorM2 } from '@shared/detalhe'
 import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
@@ -13,6 +13,7 @@ import { BarraDivisao } from '../componentes/Visual'
 import { ICONES, Topo } from '../ui'
 import { useBuscaProdutos, useCalculoItem } from '../useBuscaProdutos'
 import { useLista } from '../useLista'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 import { mostrarNoCelular } from '../comum'
 
 interface Categoria { nome: string; icone: string; ordem: number; ativo: boolean }
@@ -31,7 +32,7 @@ function tagMaterial(enc: ItemCalculado['encaixe']): string | null {
   return `Folha ${num(l)}×${num(a)} cm`
 }
 
-/** Coluna da direita: preço, por unidade / m², mão de obra, encaixe e detalhe. */
+/** Coluna da direita: preço, por unidade / m², lucro (com a mão de obra em R$), encaixe e detalhe. */
 function ColunaPreco({ valor, resultado }: { valor: ItemEntrada; resultado: ItemCalculado | null }): React.JSX.Element {
   const total = resultado?.total ?? null
   const porM2 = precoPorM2(valor, total)
@@ -51,10 +52,10 @@ function ColunaPreco({ valor, resultado }: { valor: ItemEntrada; resultado: Item
       </div>
       {resultado && mo !== null && total !== null && total > 0 && (
         <div className="sim-mo">
-          <div className="l1"><span>Mão de obra</span><b className={mo < 0 ? 'alerta' : undefined}>{formatarReais(mo)} · {Math.round((mo / total) * 100)}% do preço</b></div>
+          <div className="l1"><span>Lucro</span><b className={mo < 0 ? 'alerta' : undefined}>{formatarReais(mo)} · {Math.round((mo / total) * 100)}% do preço</b></div>
           {mo < 0 && <small className="alerta">abaixo do custo</small>}
           <BarraDivisao legenda partes={[
-            { rotulo: `Mão de obra ${reais(mo)}`, valor: Math.max(0, mo), cor: 'var(--lucro)' },
+            { rotulo: `Lucro ${reais(mo)}`, valor: Math.max(0, mo), cor: 'var(--lucro)' },
             { rotulo: `Material ${reais(resultado.material)}`, valor: resultado.material, cor: 'var(--c)' },
             ...(resultado.arte > 0 ? [{ rotulo: `Arte ${reais(resultado.arte)}`, valor: resultado.arte, cor: 'var(--y)' }] : []),
             ...(resultado.instalacao > 0 ? [{ rotulo: `Instalação ${reais(resultado.instalacao)}`, valor: resultado.instalacao, cor: 'var(--m)' }] : []),
@@ -114,7 +115,7 @@ export default function Simulador(): React.JSX.Element {
           <div className="barra sim-barra">
             <div className="busca-grande">
               <Search aria-hidden />
-              <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" autoFocus value={busca}
+              <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" title="Ctrl+F" autoFocus value={busca}
                 onChange={(e) => setBusca(e.target.value)} onKeyDown={tecla} />
             </div>
             <div className="filtros sim-filtros">
@@ -147,13 +148,16 @@ export default function Simulador(): React.JSX.Element {
                 })}
               </tbody>
             </table>
-            {!carregando && visiveis.length === 0 && <div className="vazio">Nenhum produto encontrado</div>}
+            {carregando && <Carregando linhas={6} />}
+            {!carregando && visiveis.length === 0 && (
+              busca.trim() !== '' ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')} /> : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros produtos." />
+            )}
           </div>
           <div className="rodlista"><span><b>↑↓</b> navegar</span><span><b>Enter</b> escolher</span></div>
         </section>
 
         {!produto || !valor
-          ? <div className="cartao vazio sim-vazio">Escolha um produto na lista para simular o preço</div>
+          ? <div className="cartao sim-vazio"><Vazio icone={Calculator} titulo="Escolha um produto" texto="Clique num produto da lista para simular o preço com as medidas e a quantidade." /></div>
           : (
             <>
               <section className="cartao sim-form" aria-label="Item">

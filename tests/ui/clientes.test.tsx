@@ -79,7 +79,9 @@ describe('Clientes', () => {
     fireEvent.change(busca, { target: { value: '123.456' } })
     expect(nomesLista()).toEqual(['Érika Vilhalva'])
     fireEvent.change(busca, { target: { value: 'zzz' } })
-    expect(screen.getByText('Nenhum cliente encontrado.')).toBeTruthy()
+    expect(screen.getByText('Nada encontrado para “zzz”')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect((busca as HTMLInputElement).value).toBe('')
   })
 
   test('ficha e números do cliente selecionado', async () => {

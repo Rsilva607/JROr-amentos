@@ -8,6 +8,7 @@ import { CampoMedida } from '../CampoMedida'
 import { useAviso } from '../aviso'
 import { itemVazio, montarCadastro } from '../cadastro'
 import { Confirmar, Dialogo, Selo } from '../ui'
+import { usePilula } from '../movimento'
 
 type TipoRegra = RegraQtd['tipo']
 
@@ -126,7 +127,7 @@ export function montarProduto(r: Rascunho, estrito: boolean): { produto: Produto
     if (r.comps.length === 0 || r.comps.some((c) => c.materialId === 0)) {
       return { erro: r.origem === 'terceirizado' ? 'Escolha o material do fornecedor.' : 'Escolha o material de cada componente (ou remova os vazios).' }
     }
-    if (r.mo === null) return { erro: 'Informe o % de mão de obra.' }
+    if (r.mo === null) return { erro: 'Informe o % de lucro.' }
     if (r.faixas.some((f) => f.pct === null)) return { erro: 'Preencha o % de cada faixa de quantidade.' }
   }
   const componentes: Componente[] = []
@@ -204,7 +205,7 @@ function Previa({ r, materiais, acabamentos, produtos, config }: {
         <div className="grande" data-testid="previa-total">{res?.total != null ? formatarReais(res.total) : '—'}</div>
         <div className="linha"><span>por unidade</span><span data-testid="previa-unitario">{res?.unitario != null ? formatarReais(res.unitario) : '—'}</span></div>
         <div className="linha"><span>Material</span><span data-testid="previa-material">{res ? formatarReais(res.material) : '—'}</span></div>
-        <div className="linha"><span>Mão de obra{res ? ` (${num(res.maoDeObraPct)}%)` : ''}</span><span data-testid="previa-mo">{res?.total != null ? formatarReais(res.maoDeObra) : '—'}</span></div>
+        <div className="linha"><span>Lucro{res ? ` (${num(res.maoDeObraPct)}%)` : ''}</span><span data-testid="previa-mo">{res?.total != null ? formatarReais(res.maoDeObra) : '—'}</span></div>
       </div>
       {res && res.avisos.map((a) => <div key={a} className="aviso" role="note">{a}</div>)}
       {res?.descricao && <div className="sub">{res.descricao}</div>}
@@ -222,6 +223,7 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
   const [r, setR] = useState<Rascunho>(() => doProduto(produto))
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const segRef = usePilula<HTMLDivElement>()
   const existente = produto.id !== 0
   const set = (p: Partial<Rascunho>): void => setR((x) => ({ ...x, ...p }))
   const porId = useMemo(() => new Map(materiais.map((m) => [m.id, m])), [materiais])
@@ -300,7 +302,7 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
 
             <div className="campo">
               <span className="rot">Origem</span>
-              <div className="seg" role="group" aria-label="Origem">
+              <div ref={segRef} className="seg" role="group" aria-label="Origem">
                 <button type="button" aria-pressed={r.origem === 'terceirizado'} onClick={() => mudarOrigem('terceirizado')}>Terceirizado</button>
                 <button type="button" aria-pressed={r.origem === 'propria'} onClick={() => mudarOrigem('propria')}>Própria</button>
               </div>
@@ -366,7 +368,7 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
               )}
 
             <div className="grade3">
-              <CampoMedida rotulo="Mão de obra (%)" sufixo="%" valor={r.mo} onChange={(v) => set({ mo: v })} />
+              <CampoMedida rotulo="Lucro (%)" sufixo="%" valor={r.mo} onChange={(v) => set({ mo: v })} />
               <CampoMedida rotulo="Entrada (%)" sufixo="%" valor={r.entrada} onChange={(v) => set({ entrada: v })} />
               <CampoMedida rotulo="Prazo (dias)" valor={r.prazo} onChange={(v) => set({ prazo: v })} />
             </div>
@@ -374,18 +376,18 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
             <div className="secao">
               <span className="lbl">Faixas de quantidade</span>
               <table>
-                <thead><tr><th>Até (qtd)</th><th>Mão de obra (%)</th><th /></tr></thead>
+                <thead><tr><th>Até (qtd)</th><th>Lucro (%)</th><th /></tr></thead>
                 <tbody onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) set({ faixas: ordenar(r.faixas) }) }}>
                   {r.faixas.map((f, i) => (
                     <tr key={i}>
                       <td><CampoMedida rotulo={`Faixa ${i + 1}: até (qtd)`} semRotuloVisivel valor={f.ate} onChange={(v) => setFaixa(i, { ate: v })} /></td>
-                      <td><CampoMedida rotulo={`Faixa ${i + 1}: mão de obra`} semRotuloVisivel sufixo="%" valor={f.pct} onChange={(v) => setFaixa(i, { pct: v })} /></td>
+                      <td><CampoMedida rotulo={`Faixa ${i + 1}: lucro`} semRotuloVisivel sufixo="%" valor={f.pct} onChange={(v) => setFaixa(i, { pct: v })} /></td>
                       <td className="n"><button type="button" className="btn peq" aria-label={`Remover faixa ${i + 1}`} onClick={() => set({ faixas: r.faixas.filter((_, j) => j !== i) })}><Trash2 /></button></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <div className="sub">Deixe o &quot;até&quot; em branco para valer sem limite. Sem faixas, vale o % de mão de obra do produto.</div>
+              <div className="sub">Deixe o &quot;até&quot; em branco para valer sem limite. Sem faixas, vale o % de lucro do produto.</div>
               <div><button type="button" className="btn peq" onClick={() => set({ faixas: [...r.faixas, { ate: null, pct: null }] })}><Plus /> Adicionar faixa</button></div>
             </div>
 

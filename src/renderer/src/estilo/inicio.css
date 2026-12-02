@@ -20,7 +20,7 @@
 .ini-lista li:hover { background: var(--sup2); }
 .ini-lista.prod li { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
 .ini-lista .quem { min-width: 0; }
-.ini-lista .quem b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ini-lista .quem b { display: block; font-size: 13.5px; overflow-wrap: anywhere; }
 .ini-lista .quem small { display: block; color: var(--texto3); font-size: 12px; }
 .ini-lista .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .ini-num { font-size: 11px; font-weight: 700; color: var(--texto3); margin-right: 6px; font-variant-numeric: tabular-nums; }

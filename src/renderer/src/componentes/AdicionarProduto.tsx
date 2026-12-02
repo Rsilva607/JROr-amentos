@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import { ListFilter, Search } from 'lucide-react'
 import { formatarReais } from '@shared/dinheiro'
 import { precoPorM2 } from '@shared/detalhe'
 import { calcularItem } from '@shared/motor/item'
-import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
+import type { ItemCalculado, ItemEntrada, Terceirizado } from '@shared/motor/item'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { itemDoCalculo } from '@shared/orcamento'
 import type { ItemOrcamento } from '@shared/orcamento'
@@ -15,20 +15,27 @@ import { custoBase } from '../custo'
 import { Dialogo, Icone } from '../ui'
 import { useBuscaProdutos, useCalculoItem } from '../useBuscaProdutos'
 import { useLista } from '../useLista'
+import { NadaEncontrado, Vazio } from './Estados'
 import { CaixaPreco } from './DetalheCusto'
 import { EncaixeSvg } from './EncaixeSvg'
 import { FormularioItem } from './FormularioItem'
 import { mostrarNoCelular } from '../comum'
+import { usePilula } from '../movimento'
+import { CampoTerceirizado } from './Terceirizado'
 
 interface Categoria { id: number; nome: string; icone: string; ordem: number; ativo: boolean }
 type Filtro = { tipo: 'cat'; nome: string } | { tipo: 'fav' } | null
-interface Avulso { descricao: string; quantidade: number | null; total: number | null }
+/** modoPct só vale com terceirizado: aí o total sai do custo + Lucro % (precoManual null); senão é o Valor total digitado. */
+interface Avulso { descricao: string; quantidade: number | null; total: number | null; terceirizado: Terceirizado | null; pct: number | null; modoPct: boolean }
+const AVULSO_VAZIO: Avulso = { descricao: '', quantidade: 1, total: null, terceirizado: null, pct: null, modoPct: true }
 
 function entradaAvulso(a: Avulso): ItemEntrada {
+  const pct = a.modoPct && a.terceirizado !== null
   return {
     produtoId: null, quantidade: a.quantidade, larguraCm: null, alturaCm: null, loteQtd: null,
-    acabamentos: [], instalacao: 0, arte: 0, maoDeObraPct: null, precoAlvo: null, precoManual: a.total,
+    acabamentos: [], instalacao: 0, arte: 0, maoDeObraPct: pct ? a.pct : null, precoAlvo: null, precoManual: pct ? null : a.total,
     cobrarChapaInteira: false, descricaoLivre: a.descricao.trim(),
+    ...(a.terceirizado ? { terceirizado: a.terceirizado } : {}),
   }
 }
 
@@ -55,10 +62,11 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
   const [modo, setModo] = useState<'produto' | 'avulso'>('produto')
   const [produto, setProduto] = useState<Produto | null>(null)
   const [valor, setValor] = useState<ItemEntrada | null>(null)
-  const [avulso, setAvulso] = useState<Avulso>({ descricao: '', quantidade: 1, total: null })
+  const [avulso, setAvulso] = useState<Avulso>(AVULSO_VAZIO)
   const [foco, setFoco] = useState(0)
   const painel = useRef<HTMLDivElement>(null)
   const campoBusca = useRef<HTMLInputElement>(null)
+  const segRef = usePilula<HTMLDivElement>()
   const iniciado = useRef(false)
 
   useEffect(() => { void chamar(window.api.lerConfig()).then((c) => { if (c) setConfig(c) }) }, [chamar])
@@ -90,7 +98,8 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
     const e = editar.entrada
     if (e.produtoId === null) {
       setModo('avulso')
-      setAvulso({ descricao: e.descricaoLivre ?? editar.descricao, quantidade: e.quantidade, total: e.precoManual })
+      const t = e.terceirizado ?? null
+      setAvulso({ descricao: e.descricaoLivre ?? editar.descricao, quantidade: e.quantidade, total: e.precoManual, terceirizado: t, pct: e.maoDeObraPct, modoPct: t === null || e.precoManual === null })
     } else {
       const p = produtos.find((x) => x.id === e.produtoId)
       if (!p) return
@@ -111,17 +120,20 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
   }
 
   const entradaAtual = modo === 'avulso' ? entradaAv : valor
+  const usaPct = avulso.modoPct && avulso.terceirizado !== null
   const temItem = modo === 'avulso' || (produto !== null && valor !== null)
   const total = resultado?.total ?? null
   const porM2 = modo === 'produto' && valor ? precoPorM2(valor, total) : null
   const semDescricao = modo === 'avulso' && avulso.descricao.trim() === ''
+  const terc = entradaAtual?.terceirizado ?? null
+  const faltaTerc = terc === null ? null : terc.fornecedorId === 0 ? 'Escolha o fornecedor' : terc.custo > 0 ? null : 'Informe quanto o fornecedor cobrou'
   const motivo = !temItem ? null
     : semDescricao ? 'Informe a descrição'
-      : total === null && resultado ? (resultado.avisos[0] ?? 'Preencha os dados do item') : null
-  const podeAdicionar = temItem && !semDescricao && total !== null
+      : total === null && resultado ? (resultado.avisos[0] ?? 'Preencha os dados do item') : faltaTerc
+  const podeAdicionar = temItem && !semDescricao && total !== null && faltaTerc === null
 
   function adicionar(): void {
-    if (!temItem || !entradaAtual || semDescricao) return
+    if (!temItem || !entradaAtual || semDescricao || faltaTerc) return
     let calc: ItemCalculado
     try { calc = calcularItem(entradaAtual, cadastro) } catch (e) { calc = itemVazio([e instanceof Error ? e.message : String(e)]) }
     if (calc.total === null) { setResultado(calc); return }
@@ -133,7 +145,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
     // editar é uma operação de um item só: fecha; novo continua aberto e volta para a busca
     if (editar) { onFechar(); return }
     setProduto(null); setValor(null); setModo('produto'); setResultado(null); setBusca('')
-    setAvulso({ descricao: '', quantidade: 1, total: null })
+    setAvulso(AVULSO_VAZIO)
     campoBusca.current?.focus()
   }
 
@@ -178,7 +190,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
       <div className="adc-lista">
         <div className="adc-busca">
           <Search aria-hidden />
-          <input ref={campoBusca} type="search" autoFocus={!editar} placeholder="Digite o produto que deseja buscar" aria-label="Buscar produto"
+          <input ref={campoBusca} type="search" autoFocus={!editar} placeholder="Digite o produto que deseja buscar" aria-label="Buscar produto" title="Ctrl+F"
             value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={tecla} />
         </div>
         <div className="adc-rolagem">
@@ -201,7 +213,11 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
               ))}
             </tbody>
           </table>
-          {visiveis.length === 0 && <div className="vazio">Nenhum produto encontrado</div>}
+          {visiveis.length === 0 && (
+            busca.trim() !== ''
+              ? <NadaEncontrado termo={busca} onLimpar={() => { setBusca(''); campoBusca.current?.focus() }}><button type="button" className="btn" onClick={abrirAvulso}>Item avulso</button></NadaEncontrado>
+              : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros produtos." />
+          )}
         </div>
         <div className="adc-rodlista">
           <span><b>↑↓</b> navegar</span><span><b>Enter</b> escolher</span><span><b>Esc</b> fechar</span>
@@ -222,9 +238,24 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
               <input id="adc-desc" type="text" value={avulso.descricao} placeholder="Ex.: Arte do logotipo"
                 onChange={(e) => setAvulso({ ...avulso, descricao: e.target.value })} />
             </div>
+            <CampoTerceirizado valor={avulso.terceirizado} onChange={(t) => setAvulso((a) => ({
+              ...a, terceirizado: t,
+              // ao ligar num avulso que já tem valor digitado, mantém o Valor total (não troca o preço sem avisar)
+              modoPct: a.terceirizado === null && t !== null ? a.total === null : a.modoPct,
+            }))} />
+            {avulso.terceirizado && (
+              <div className="campo fi-como">
+                <span className="rot" aria-hidden>Como definir o preço</span>
+                <div ref={segRef} className="seg" role="group" aria-label="Como definir o preço">
+                  <button type="button" aria-pressed={avulso.modoPct} onClick={() => setAvulso((a) => ({ ...a, modoPct: true }))}>Lucro %</button>
+                  <button type="button" aria-pressed={!avulso.modoPct} onClick={() => setAvulso((a) => ({ ...a, modoPct: false }))}>Valor total</button>
+                </div>
+              </div>
+            )}
             <div className="grade2">
               <CampoMedida rotulo="Quantidade" valor={avulso.quantidade} onChange={(v) => setAvulso((a) => ({ ...a, quantidade: v }))} />
-              <CampoReais rotulo="Valor total" valor={avulso.total} onChange={(v) => setAvulso((a) => ({ ...a, total: v }))} />
+              {!usaPct && <CampoReais rotulo="Valor total" valor={avulso.total} onChange={(v) => setAvulso((a) => ({ ...a, total: v }))} />}
+              {usaPct && <CampoMedida rotulo="Lucro (%)" sufixo="%" valor={avulso.pct} dica="100" onChange={(v) => setAvulso((a) => ({ ...a, pct: v }))} />}
             </div>
           </>
         )}
@@ -244,7 +275,7 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
         </div>
         {temItem && (
           <div className="precobox">
-            {modo === 'produto'
+            {modo === 'produto' || entradaAv.terceirizado
               ? (
                 <>
                   <CaixaPreco item={resultado} />

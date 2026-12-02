@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { formatarReais } from '../../src/shared/dinheiro'
 import { hojeLocal } from '../../src/shared/orcamento'
-import { mesesAte, montarRelatorio, periodoDoMes } from '../../src/shared/relatorios'
+import { mesesAte, montarCaixa, montarRelatorio, periodoDoMes } from '../../src/shared/relatorios'
 import { variacaoPct } from '../../src/shared/visual'
 import type { Periodo } from '../../src/shared/relatorios'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
@@ -19,6 +19,7 @@ const OUT = periodoDoMes(2026, 10)
 const fmt = (c: number): string => formatarReais(c).replace('R$ ', '')
 
 let dadosRelatorio = vi.fn()
+let dadosCaixa = vi.fn()
 let salvarPdfMes = vi.fn()
 let salvarPdfRelatorio = vi.fn()
 let salvarCsv = vi.fn()
@@ -26,10 +27,11 @@ function instalar(falha = false): void {
   // sempre devolve os dados de outubro: os testes não dependem do dia em que rodam
   dadosRelatorio = vi.fn(async () => (falha ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: dados }))
   salvarPdfMes = vi.fn(async () => ({ ok: true, valor: 'C:\\x.pdf' }))
+  dadosCaixa = vi.fn(async () => (falha ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: { periodo: dados.periodo, pedidos: dados.aprovados, config: dados.config } }))
   salvarPdfRelatorio = vi.fn(async () => ({ ok: true, valor: 'C:\\y.pdf' }))
   salvarCsv = vi.fn(async () => ({ ok: true, valor: 'C:\\z.csv' }))
   ;(window as unknown as { api: unknown }).api = {
-    dadosRelatorio, listarCategorias: vi.fn(async () => ({ ok: true, valor: [] })), lerEmpresa: vi.fn(async () => ({ ok: true, valor: seed.empresa })), lerLogo: vi.fn(async () => ({ ok: true, valor: null })),
+    dadosRelatorio, dadosCaixa, listarCategorias: vi.fn(async () => ({ ok: true, valor: [] })), lerEmpresa: vi.fn(async () => ({ ok: true, valor: seed.empresa })), lerLogo: vi.fn(async () => ({ ok: true, valor: null })),
   }
   ;(window as unknown as { sistema: unknown }).sistema = { salvarPdfMes, salvarPdfRelatorio, salvarCsv }
 }
@@ -66,6 +68,32 @@ describe('Relatórios (tela)', () => {
     expect(kpis).toContain(formatarReais(rel.material))
     expect(kpis).toContain(`+ ${formatarReais(rel.instalacaoArte)} instalação e arte`)
     expect(texto(document.querySelectorAll('.cartao-num')[2])).toContain(`Pedidos aprovados${rel.aprovados} de ${rel.orcados}`)
+  })
+
+  test('aba Caixa: lê o caixa do período e mostra recebido, dinheiro que entrou, bolinhas e o que fica para depois', async () => {
+    await montar()
+    expect(dadosCaixa).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('tab', { name: 'Caixa' }))
+    expect(screen.getByRole('tab', { name: 'Caixa' }).getAttribute('aria-selected')).toBe('true')
+    await screen.findByRole('table', { name: 'Dinheiro que entrou' })
+    expect(dadosCaixa).toHaveBeenCalledWith(mesAtual())
+    const c = montarCaixa({ periodo: dados.periodo, pedidos: dados.aprovados, config: dados.config })
+    const kpis = texto(document.querySelector('.kpis') as HTMLElement)
+    for (const v of [c.recebido, c.entradas.valor, c.restantes.valor, c.aReceberTotal]) expect(kpis).toContain(formatarReais(v))
+    const entrou = screen.getByRole('table', { name: 'Dinheiro que entrou' })
+    expect(within(entrou).getAllByRole('row')).toHaveLength(c.movimentos.length + 2)
+    expect(texto(entrou)).toContain('Entrada 50%')
+    expect(texto(entrou)).toContain(`Total recebido${formatarReais(c.recebido)}`)
+    const falta = screen.getByRole('table', { name: 'Fica para o mês que vem' })
+    expect(texto(falta)).toContain(`Total a receber${formatarReais(c.aReceberTotal)}`)
+    // uma bolinha por pedido que esperava o restante: 1 recebido (cheia) e 2 esperando
+    expect(document.querySelectorAll('.rel-bolinhas i')).toHaveLength(3)
+    expect(document.querySelectorAll('.rel-bolinhas i.cheia')).toHaveLength(1)
+    // a barra do dia com foco mostra o valor do dia
+    fireEvent.focus(screen.getByRole('img', { name: `10/10: ${formatarReais(110000)}` }))
+    expect(texto(document.querySelector('.rel-dias-valor') as HTMLElement)).toBe(`10/10 ${formatarReais(110000)}`)
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Caixa' }), { key: 'ArrowLeft' })
+    expect(await screen.findByText('Pedidos aprovados no período')).toBeTruthy()
   })
 
   test('mostra os quadros: fornecedor com total, serviços, clientes e atendentes', async () => {
@@ -173,7 +201,7 @@ describe('Relatórios (tela)', () => {
   test('falha de carga mostra o erro e nenhum quadro', async () => {
     instalar(true)
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText(/Não foi possível carregar o relatório/)).toBeTruthy()
+    expect(await screen.findByText(/O relatório de .+ não carregou/)).toBeTruthy()
     expect(screen.queryByText('Pedidos aprovados no período')).toBeNull()
     expect(screen.queryByText('Gasto com material por fornecedor')).toBeNull()
     expect(document.querySelector('.kpis')).toBeNull()
@@ -183,11 +211,11 @@ describe('Relatórios (tela)', () => {
     instalar()
     dadosRelatorio.mockImplementation(async (p: Periodo) => (p.de === mesAtual().de ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: dados }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    await screen.findByText(/Não foi possível carregar o relatório/)
+    await screen.findByText(/não carregou/)
     const seletor = screen.getByLabelText('Período') as HTMLSelectElement
     fireEvent.change(seletor, { target: { value: seletor.options[1].value } })
     expect(await screen.findByText('Pedidos aprovados no período')).toBeTruthy()
-    expect(screen.queryByText(/Não foi possível carregar o relatório/)).toBeNull()
+    expect(screen.queryByText(/não carregou/)).toBeNull()
   })
 
   test('compara com o mês anterior: ▲ e a % certa no faturamento', async () => {
@@ -209,31 +237,31 @@ describe('Relatórios (tela)', () => {
     expect(texto(document.querySelector('.kpis') as HTMLElement)).not.toMatch(/NaN|Infinity/)
   })
 
-  test('lucro negativo: cartão em alerta, mão de obra real na lista e frase sem "R$ -"', async () => {
+  test('lucro negativo: cartão em alerta, lucro real na lista e frase sem "R$ -"', async () => {
     const neg = { ...dados, aprovados: dados.aprovados.map((a) => ({ ...a, orcamento: { ...a.orcamento, desconto: { tipo: 'pct' as const, valor: 90 } } })) }
     const relNeg = montarRelatorio(neg)
     expect(relNeg.lucro).toBeLessThan(0)
     dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: neg }))
     await montar()
     const q = texto(quadro('Para onde foi o dinheiro'))
-    expect(q).toContain('Neste período o desconto passou da mão de obra: o lucro ficou negativo.')
+    expect(q).toContain('Neste período o desconto passou do lucro, que ficou negativo.')
     expect(q).not.toContain('R$ -')
     expect(q).toContain(formatarReais(relNeg.lucro))
     expect(document.querySelectorAll('.cartao-num')[1].querySelector('.valor')?.className).toContain('alerta')
   })
 
-  test('mês atual sem faturamento: "Sem faturamento neste período."', async () => {
+  test('mês atual sem faturamento: "Sem faturamento neste período"', async () => {
     const zerado = { ...dados, aprovados: [], orcados: [] }
     dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: zerado }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText('Sem faturamento neste período.')).toBeTruthy()
+    expect(await screen.findByText('Sem faturamento neste período')).toBeTruthy()
   })
 
-  test('6 meses sem faturamento: "Sem faturamento nos últimos 6 meses."', async () => {
+  test('6 meses sem faturamento: "Sem faturamento nos últimos 6 meses"', async () => {
     const zerado = { ...dados, aprovados: [], orcados: [] }
     dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: zerado }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText('Sem faturamento nos últimos 6 meses.')).toBeTruthy()
+    expect(await screen.findByText('Sem faturamento nos últimos 6 meses')).toBeTruthy()
   })
 
   test('personalizado não mostra Últimos 6 meses nem comparação', async () => {
@@ -275,6 +303,20 @@ describe('PdfMes', () => {
     expect(celulas).toEqual([fmt(rel.faturamento), fmt(rel.material), fmt(rel.instalacaoArte), fmt(rel.lucro)])
     expect(rel.pedidos.reduce((s, p) => s + p.total, 0)).toBe(rel.faturamento)
     for (const f of rel.porFornecedor) expect(t).toContain(f.nome)
+    expect(t).toContain('Gasto com fornecedor')
+  })
+
+  test('depois da página 1 vem a página do caixa, antes das páginas dos pedidos', async () => {
+    const { container } = await montarMes()
+    const c = montarCaixa({ periodo: dados.periodo, pedidos: dados.aprovados, config: dados.config })
+    const pagina = container.querySelector('.mes-caixa') as HTMLElement
+    expect(pagina.previousElementSibling?.classList.contains('mes-pedido')).toBe(false)
+    expect(pagina.nextElementSibling?.classList.contains('mes-pedido')).toBe(true)
+    const t = texto(pagina)
+    expect(t).toContain('Caixa do mês · Outubro de 2026')
+    expect(t).toContain(`Total recebido${fmt(c.recebido)}`)
+    expect(t).toContain(`Total a receber${fmt(c.aReceberTotal)}`)
+    expect(pagina.querySelectorAll('tbody tr')).toHaveLength(c.movimentos.length + 1 + c.aReceber.length + 1)
   })
 
   test('uma seção por pedido, com um DetalheItem por item', async () => {

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Copy, Pencil, Plus, Tag, TriangleAlert } from 'lucide-react'
+import { Copy, ListFilter, Package, Pencil, Plus, Tag, TriangleAlert } from 'lucide-react'
 import { formatarNumero, normalizarBusca } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
 import { BuscaCadastro, ChaveInativos, FiltroChips, TopoCadastro, plural } from '../componentes/Cadastros'
 import { ICONES, Selo } from '../ui'
 import { useLista } from '../useLista'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 import { PRODUTO_VAZIO, ProdutoEditor } from './ProdutoEditor'
 
 interface Cat { id: number; nome: string; icone: string; ativo: boolean }
@@ -67,7 +68,7 @@ export default function Produtos(): React.JSX.Element {
           </div>
         </div>
         <table className="cad-tab">
-          <thead><tr><th style={{ width: 36 }} /><th>Produto</th><th>Categoria</th><th>Origem</th><th>Mão de obra</th><th /></tr></thead>
+          <thead><tr><th style={{ width: 36 }} /><th>Produto</th><th>Categoria</th><th>Origem</th><th>Lucro</th><th /></tr></thead>
           <tbody>
             {visiveis.map((p) => {
               const Ic = iconeDe(p.categoria)
@@ -102,7 +103,14 @@ export default function Produtos(): React.JSX.Element {
             })}
           </tbody>
         </table>
-        {!carregando && visiveis.length === 0 && <div className="vazio">Nenhum produto encontrado</div>}
+        {carregando && <Carregando />}
+        {!carregando && visiveis.length === 0 && (
+          busca.trim() !== ''
+            ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')}><button type="button" className="btn" onClick={() => setEditId(0)}><Plus /> Cadastrar produto</button></NadaEncontrado>
+            : lista.length === 0
+              ? <Vazio icone={Package} titulo="Nenhum produto cadastrado" texto="Cadastre os produtos que a loja vende para usar nos orçamentos."><button type="button" className="btn prim" onClick={() => setEditId(0)}><Plus /> Cadastrar produto</button></Vazio>
+              : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros produtos." />
+        )}
         <div className="cad-rod"><span>★ favoritos aparecem primeiro ao montar o orçamento</span><span>clique na linha para editar</span></div>
       </section>
 

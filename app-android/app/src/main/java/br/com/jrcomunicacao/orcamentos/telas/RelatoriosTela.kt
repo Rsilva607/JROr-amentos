@@ -99,7 +99,7 @@ fun RelatoriosTela(voltar: () -> Unit, abrir: (Int) -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Kpi(Modifier.weight(1f), c.ciano, "Faturamento", d.getString("faturamento"), "$ant: ${d.getString("faturamentoAnterior")}", variacao(d, "varFaturamento"))
-                            Kpi(Modifier.weight(1f), c.lucro, "Lucro (mão de obra)", d.getString("lucro"), "${d.getInt("lucroPct")}% do faturamento", variacao(d, "varLucro"), d.optBoolean("lucroNegativo"))
+                            Kpi(Modifier.weight(1f), c.lucro, "Lucro", d.getString("lucro"), "${d.getInt("lucroPct")}% do faturamento", variacao(d, "varLucro"), d.optBoolean("lucroNegativo"))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Kpi(Modifier.weight(1f), c.magenta, "Pedidos aprovados", "${d.getInt("aprovados")} de ${d.getInt("orcados")}", "${d.getInt("taxa")}% · $ant ${d.getInt("taxaAnterior")}%", null)

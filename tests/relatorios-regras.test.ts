@@ -8,7 +8,7 @@ import type { SeedJson } from '@shared/seed'
 import { itemDoCalculo, orcamentoVazio, resumir } from '@shared/orcamento'
 import type { ItemOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import {
-  csvRelatorio, dataAprovacao, mesesAte, montarRelatorio, noPeriodo, periodoDoMes, rotuloPeriodo,
+  csvRelatorio, dataAprovacao, mesesAte, montarCaixa, montarRelatorio, noPeriodo, periodoDoMes, rotuloPeriodo,
 } from '@shared/relatorios'
 import type { DadosRelatorio, OrcadoRelatorio, PedidoRelatorio } from '@shared/relatorios'
 
@@ -63,6 +63,16 @@ describe('relatórios: regras', () => {
     expect(r.faturamento).toBe(r.pedidos.reduce((s, p) => s + p.total, 0))
     expect(r.instalacaoArte).toBe(5000)
     expect(r.material).toBeGreaterThan(0)
+  })
+
+  test('mão de obra em R$ do item vai para o lucro, não para instalação e arte', () => {
+    const semMo = montarRelatorio(dados([pedido({ cliente: cliente('Erika') }, [banner()], ['Banners'])])).pedidos[0]
+    const b = item('Banner', { ...banner().entrada, maoDeObraValor: 4000 })
+    const comMo = montarRelatorio(dados([pedido({ cliente: cliente('Erika') }, [b], ['Banners'])])).pedidos[0]
+    expect(comMo.instalacaoArte).toBe(5000)
+    expect(comMo.material).toBe(semMo.material)
+    expect(comMo.lucro - semMo.lucro).toBe(comMo.total - semMo.total)
+    expect(comMo.total).toBe(comMo.material + comMo.instalacaoArte + comMo.lucro)
   })
 
   test('pedido com desconto e com ajuste de mínimo fecha a identidade e usa o valorMinimo congelado', () => {
@@ -201,5 +211,73 @@ describe('relatórios: regras', () => {
     expect(seis[5]).toEqual({ de: '2026-10-01', ate: '2026-10-31' })
     expect(seis.map((p) => p.de)).toEqual(['2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'])
     expect(mesesAte(periodoDoMes(2026, 2), 3).map((p) => p.de)).toEqual(['2025-12-01', '2026-01-01', '2026-02-01'])
+  })
+})
+
+describe('relatórios: terceirizado por fornecedor', () => {
+  test('o terceirizado conta no fornecedor dele, separado do material comprado, e a identidade fecha', () => {
+    const t = { fornecedorId: 99, fornecedorNome: 'Gráfica Sul', custo: 2500 }
+    const comT = item('Banner', { larguraCm: 200, alturaCm: 100, terceirizado: t })
+    const avulsoE: ItemEntrada = { ...vazio, descricaoLivre: 'Fachada', precoManual: 20000, terceirizado: { ...t, custo: 8000 } }
+    const avulso = itemDoCalculo(avulsoE, calcularItem(avulsoE, cad), null)
+    const matBanner = comT.calculado.linhas.find((l) => l.materialId !== null)!.materialId as number
+    const r = montarRelatorio(dados([pedido({ cliente: cliente('X') }, [comT, avulso], ['Banners', null])], [], {
+      fornecedorDoMaterial: { [matBanner]: 'Gráfica Sul' },
+    }))
+    const sul = r.porFornecedor.find((f) => f.nome === 'Gráfica Sul')!
+    expect(sul.terceirizado).toBe(10500)
+    expect(sul.material).toBeGreaterThan(0)
+    expect(sul.valor).toBe(sul.material + sul.terceirizado)
+    expect(r.porFornecedor.find((f) => f.nome === 'Acabamentos')).toBeUndefined()
+    expect(r.porFornecedor.reduce((s, f) => s + f.valor, 0)).toBe(r.material)
+    expect(r.material + r.instalacaoArte + r.lucro).toBe(r.faturamento)
+    expect(r.material).toBe(comT.calculado.material + 8000)
+  })
+})
+
+describe('caixa', () => {
+  const OUT = periodoDoMes(2026, 10)
+  const p = (id: number, valor: number, extra: Partial<PedidoRelatorio>, o: Partial<Orcamento> = {}): PedidoRelatorio =>
+    pedido({ id, os: 900 + id, cliente: cliente(`C${id}`), entradaPct: 50, ...o }, [livre(valor)], [null], extra)
+  const caixa = (ps: PedidoRelatorio[]) => montarCaixa({ periodo: OUT, pedidos: ps, config: cad.config })
+
+  test('entrada no dia da aprovação e restante no dia da entrega, mesmo em meses diferentes', () => {
+    const ps = [p(1, 10000, { aprovadoEm: '2026-09-28T10:00:00', entregueEm: '2026-10-05T10:00:00' }, { status: 'entregue' })]
+    const c = caixa(ps)
+    expect(c.movimentos).toEqual([{ dia: '2026-10-05', id: 1, os: 901, clienteNome: 'C1', tipo: 'restante', entradaPct: 50, valor: 5000 }])
+    expect(c.recebido).toBe(5000)
+    expect(c.entradas).toEqual({ valor: 0, pedidos: 0 }); expect(c.restantes).toEqual({ valor: 5000, pedidos: 1 })
+    expect(c.historico.map((h) => h.periodo.de)).toEqual(['2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'])
+    expect(c.historico[4]).toMatchObject({ entradas: 5000, restantes: 0 })
+    expect(c.historico[5]).toMatchObject({ entradas: 0, restantes: 5000 })
+    expect(c.aReceber).toEqual([])
+  })
+
+  test('entrada 100% não gera restante nem fica a receber; cancelado fica fora', () => {
+    const c = caixa([
+      p(2, 8000, { aprovadoEm: '2026-10-10T10:00:00' }, { entradaPct: 100 }),
+      p(3, 9000, { aprovadoEm: '2026-10-11T10:00:00' }, { status: 'cancelado' }),
+    ])
+    expect(c.movimentos.map((m) => [m.os, m.tipo, m.valor])).toEqual([[902, 'entrada', 8000]])
+    expect(c.aReceber).toEqual([]); expect(c.recebido).toBe(8000)
+  })
+
+  test('fica para o mês que vem: aprovados até o fim do mês e não entregues até lá', () => {
+    const c = caixa([
+      p(4, 6000, { aprovadoEm: '2026-10-20T10:00:00' }),
+      p(5, 8000, { aprovadoEm: '2026-10-25T10:00:00', entregueEm: '2026-11-02T10:00:00' }, { status: 'entregue' }),
+      p(6, 7000, { aprovadoEm: '2026-11-03T10:00:00' }), // aprovado depois do fim: não entra
+      p(7, 7000, { aprovadoEm: '2026-09-03T10:00:00' }), // aprovado antes, ainda em produção: entra
+    ])
+    expect(c.aReceber.map((a) => [a.os, a.aprovado, a.falta])).toEqual([[907, '2026-09-03', 3500], [904, '2026-10-20', 3000], [905, '2026-10-25', 4000]])
+    expect(c.aReceberTotal).toBe(10500)
+    expect(c.entradas).toEqual({ valor: 7000, pedidos: 2 })
+    expect(c.movimentos.map((m) => m.dia)).toEqual(['2026-10-20', '2026-10-25'])
+  })
+
+  test('pedido antigo sem datas: entrada e restante no dia do orçamento', () => {
+    const c = caixa([p(8, 6000, { aprovadoEm: null, entregueEm: null }, { status: 'entregue', data: '2026-10-03' })])
+    expect(c.movimentos.map((m) => [m.dia, m.tipo, m.valor])).toEqual([['2026-10-03', 'entrada', 3000], ['2026-10-03', 'restante', 3000]])
+    expect(c.recebido).toBe(6000); expect(c.aReceber).toEqual([])
   })
 })

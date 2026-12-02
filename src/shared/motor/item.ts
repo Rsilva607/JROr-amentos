@@ -4,7 +4,11 @@ import type { LinhaCusto, ResultadoComponentes } from './componentes'
 import type { EncaixeFolha, Peca } from './encaixe'
 import type { Acabamento, Cadastro, Centavos, Lote, Produto } from './tipos'
 
+/** Material feito fora por um fornecedor; o nome fica gravado junto para o relatório não perder o nome se o fornecedor mudar. */
+export interface Terceirizado { fornecedorId: number; fornecedorNome: string; custo: Centavos }
 export interface AcabamentoEscolhido { acabamentoId: number; quantidade: number | null }   // null = sugestão automática
+// Nomes internos (banco e JSON gravado): maoDeObraPct / maoDeObra = LUCRO (% e R$ sobre o material).
+// A "Mão de obra" que aparece na tela é o maoDeObraValor, em R$, digitado no item.
 export interface ItemEntrada {
   produtoId: number | null
   quantidade: number | null; larguraCm: number | null; alturaCm: number | null; loteQtd: number | null
@@ -15,11 +19,28 @@ export interface ItemEntrada {
   cobrarChapaInteira: boolean; descricaoLivre: string | null
   /** Cobra barras inteiras (1 e 1/3 → 2). Ausente nos orçamentos antigos = fração. */
   cobrarBarraInteira?: boolean
+  /** Mão de obra em R$: fixo como instalação e arte, mas fica com os donos (conta como lucro). Ausente nos antigos = 0. */
+  maoDeObraValor?: Centavos
+  /**
+   * Material terceirizado (ausente/null = não tem). Produto: o custo entra como material (o Lucro % incide por cima).
+   * Item avulso: com precoManual = modo "Valor total" (lucro = total − custo); com precoManual null = modo "Lucro %"
+   * (total = custo × (1 + maoDeObraPct/100), arredondado; maoDeObraPct null = 100).
+   */
+  terceirizado?: Terceirizado | null
 }
 export interface ItemCalculado {
   linhas: LinhaCusto[]; material: Centavos; maoDeObraPct: number; maoDeObra: Centavos
-  instalacao: Centavos; arte: Centavos; precoCalculado: Centavos | null; total: Centavos | null; unitario: Centavos | null
+  instalacao: Centavos; arte: Centavos
+  /** Mão de obra em R$ (ausente nos orçamentos gravados antes dela = 0). */
+  maoDeObraValor?: Centavos
+  /** Só quando o item tem material terceirizado (o custo já está em material e numa linha própria). */
+  terceirizado?: Terceirizado
+  precoCalculado: Centavos | null; total: Centavos | null; unitario: Centavos | null
   ajustadoManualmente: boolean; descricao: string; encaixe: ResultadoComponentes['encaixe']; avisos: string[]; sugestaoQtd: number | null
+}
+
+function linhaTerceirizado(t: Terceirizado): LinhaCusto {
+  return { rotulo: `Terceirizado · ${t.fornecedorNome}`, materialId: null, quantidade: 1, unidade: 'un', custo: t.custo, terceirizado: true }
 }
 
 function faixasOrdenadas(p: Produto) {
@@ -101,13 +122,14 @@ function nucleo(e: ItemEntrada, p: Produto, cad: Cadastro, qtd: number, medida: 
     linhas.push({ rotulo: ac.nome, materialId: null, quantidade: q, unidade: un, custo })
     material += custo
   }
+  if (e.terceirizado) { linhas.push(linhaTerceirizado(e.terceirizado)); material += e.terceirizado.custo }
   const lote = loteDoProduto(p, e.loteQtd, cad)
   let pct: number
   let deFaixa = false
   if (e.maoDeObraPct !== null) pct = e.maoDeObraPct
   else if (lote && lote.maoDeObraPct !== null) pct = lote.maoDeObraPct
   else { pct = pctDaFaixa(p, qtd, e.loteQtd, null); deFaixa = p.faixas.length > 0 }
-  const totalFormula = arredondarPreco(Math.round(material * (1 + pct / 100)) + e.instalacao + e.arte, cad.config.passoArredondamento)
+  const totalFormula = arredondarPreco(Math.round(material * (1 + pct / 100)) + (e.maoDeObraValor ?? 0) + e.instalacao + e.arte, cad.config.passoArredondamento)
   return { linhas, faltouMedida: r.faltouMedida, materialBruto: material, encaixe: r.encaixe, avisos, pct, deFaixa, totalFormula, nomesAcab: nomes }
 }
 
@@ -122,7 +144,7 @@ function descricaoDe(p: Produto, qtd: number, medida: Peca | null, acab: string[
 
 export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
   const base: ItemCalculado = {
-    linhas: [], material: 0, maoDeObraPct: 0, maoDeObra: 0, instalacao: e.instalacao, arte: e.arte,
+    linhas: [], material: 0, maoDeObraPct: 0, maoDeObra: 0, instalacao: e.instalacao, arte: e.arte, maoDeObraValor: 0,
     precoCalculado: null, total: null, unitario: null, ajustadoManualmente: false, descricao: '',
     encaixe: null, avisos: [], sugestaoQtd: null,
   }
@@ -132,11 +154,23 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
     const q = e.quantidade ?? 1
     base.descricao = e.descricaoLivre ?? ''
     if (!(q > 0)) { base.avisos.push('Informe a quantidade'); return base }
-    if (e.precoManual === null) { base.avisos.push('Informe o valor'); return base }
-    base.total = e.precoManual
-    base.maoDeObra = e.precoManual
-    base.unitario = Math.round(e.precoManual / q)
-    base.ajustadoManualmente = true
+    const t = e.terceirizado ?? null
+    if (e.precoManual === null && t === null) { base.avisos.push('Informe o valor'); return base }
+    if (e.precoManual === null && !(t!.custo > 0)) { base.avisos.push('Informe quanto o fornecedor cobrou'); return base }
+    const custo = t?.custo ?? 0
+    const pct = e.maoDeObraPct ?? 100
+    const total = e.precoManual ?? arredondarPreco(Math.round(custo * (1 + pct / 100)), cad.config.passoArredondamento)
+    if (t) {
+      base.terceirizado = t
+      base.linhas = [linhaTerceirizado(t)]
+      base.material = custo
+      base.maoDeObraPct = e.precoManual === null ? pct : custo > 0 ? Math.round((total / custo - 1) * 1000) / 10 : 0
+    }
+    if (e.precoManual === null) base.precoCalculado = total
+    base.total = total
+    base.maoDeObra = total - custo
+    base.unitario = Math.round(total / q)
+    base.ajustadoManualmente = e.precoManual !== null
     return base
   }
 
@@ -163,8 +197,9 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
 
   const out: ItemCalculado = {
     ...base, linhas: n.linhas, avisos, encaixe: n.encaixe, sugestaoQtd,
-    material: Math.round(n.materialBruto), maoDeObraPct: n.pct,
+    material: Math.round(n.materialBruto), maoDeObraPct: n.pct, maoDeObraValor: e.maoDeObraValor ?? 0,
     descricao: descricaoDe(p, qtd, medida, n.nomesAcab),
+    ...(e.terceirizado ? { terceirizado: e.terceirizado } : {}),
   }
   if (invalido) return out
 
@@ -177,7 +212,7 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
     if (anteriorQtd !== null) totalFormula = Math.max(totalFormula, nucleo(e, p, cad, anteriorQtd, medida).totalFormula)
   }
   out.precoCalculado = totalFormula
-  const fixos = e.instalacao + e.arte
+  const fixos = (e.maoDeObraValor ?? 0) + e.instalacao + e.arte
   let total = totalFormula
   const alvo = e.precoManual ?? e.precoAlvo
   if (e.precoManual !== null) out.ajustadoManualmente = true
@@ -186,7 +221,7 @@ export function calcularItem(e: ItemEntrada, cad: Cadastro): ItemCalculado {
     if (n.materialBruto > 0) {
       out.maoDeObraPct = Math.round(((alvo - fixos) / n.materialBruto - 1) * 1000) / 10
     } else {
-      avisos.push("Material zerado: não é possível calcular o % de mão de obra")
+      avisos.push("Material zerado: não é possível calcular o % de lucro")
       out.maoDeObraPct = 0
     }
   }

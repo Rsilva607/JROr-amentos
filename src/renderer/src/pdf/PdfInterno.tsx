@@ -83,7 +83,7 @@ export default function PdfInterno({ orcamentoId, onPronto }: { orcamentoId: num
       <AnexoPdf anexo={anexo} />
 
       <div className="pdf-rodape">
-        <div className="pdf-info">Custos congelados no momento em que o orçamento foi salvo. Lucro = mão de obra; instalação e arte aparecem separadas.</div>
+        <div className="pdf-info">Custos congelados no momento em que o orçamento foi salvo. O lucro inclui a mão de obra; instalação e arte aparecem separadas.</div>
         <div className="pdf-faixa"><i className="c" /><i className="m" /><i className="y" /><i className="k" /></div>
       </div>
     </div>

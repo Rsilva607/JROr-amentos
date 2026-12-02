@@ -218,6 +218,7 @@ export function registrarBanco(deps: DepsBanco, handle: Handle): void {
   handle('sistema:estadoBanco', () => tentar(async () => deps.estado))
 
   handle('sistema:tentarDeNovo', () => tentar(async () => { deps.reiniciar() }))
+  handle('sistema:bancoAlcancavel', () => tentar(async () => (await acesso((await deps.estado).caminho)) === 'ok'))
 
   handle('sistema:escolherBanco', () =>
     tentar(async () => {

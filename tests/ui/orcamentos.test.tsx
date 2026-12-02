@@ -109,3 +109,32 @@ describe('lista de orçamentos com painel', () => {
     await waitFor(() => expect(onAbrir).toHaveBeenLastCalledWith(9))
   })
 })
+
+describe('espiar antes de abrir', () => {
+  const linhaDe = (nome: string): HTMLElement => within(screen.getByRole('table', { name: 'Orçamentos' })).getByText(nome).closest('tr') as HTMLElement
+
+  test('parar o mouse numa linha mostra itens e total; Abrir abre; Esc esconde', async () => {
+    instalar()
+    const onAbrir = vi.fn()
+    await montar(onAbrir)
+    fireEvent.mouseEnter(linhaDe('Grupo Gaúcho'))
+    expect(screen.queryByRole('dialog', { name: /Espiar/ })).toBeNull()
+    const cartao = await screen.findByRole('dialog', { name: 'Espiar orçamento nº 982' }, { timeout: 2000 })
+    expect(within(cartao).getByText('1 × Fachada ACM')).toBeTruthy()
+    expect(within(cartao).getByText('1 × Letra caixa')).toBeTruthy()
+    expect(within(cartao).getByTestId('espiar-total').textContent?.replace(/ /g, ' ')).toBe('R$ 2.485,00')
+    expect(linhaDe('Grupo Gaúcho').getAttribute('aria-describedby')).toBe('orcs-espiar')
+    fireEvent.click(within(cartao).getByRole('button', { name: /Abrir/ }))
+    expect(onAbrir).toHaveBeenCalledWith(2)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: /Espiar/ })).toBeNull()
+  })
+
+  test('a linha selecionada não espia (o painel já mostra)', async () => {
+    instalar()
+    await montar()
+    fireEvent.mouseEnter(linhaDe('Erika Vilhalva'))
+    await new Promise((r) => setTimeout(r, 600))
+    expect(screen.queryByRole('dialog', { name: /Espiar/ })).toBeNull()
+  })
+})
