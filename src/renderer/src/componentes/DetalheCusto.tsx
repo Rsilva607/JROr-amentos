@@ -9,9 +9,18 @@ const reais = (c: number): string => formatarNumero(c / 100, 2)
 export function CaixaPreco({ item, rotuloUnidade = 'un' }: { item: ItemCalculado | null; rotuloUnidade?: string }): React.JSX.Element {
   const ok = item !== null && item.total !== null
   const mo = item?.maoDeObraValor ?? 0
+  const t = item?.terceirizado
+  // o terceirizado já está dentro do material: aqui aparece separado do material próprio
+  const proprio = (item?.material ?? 0) - (t?.custo ?? 0)
+  const partes = !ok ? [] : [
+    ...(!t || proprio > 0 ? [`Material ${formatarReais(proprio)}`] : []),
+    ...(t ? [`terceirizado ${formatarReais(t.custo)}${t.fornecedorNome ? ` (${t.fornecedorNome})` : ''}`] : []),
+    `lucro ${formatarReais(item.maoDeObra)}`,
+    ...(mo > 0 ? [`mão de obra ${formatarReais(mo)}`] : []),
+  ]
   return (
     <div className="caixa-preco">
-      <div className="mini"><span>{ok ? `Material ${formatarReais(item.material)} · lucro ${formatarReais(item.maoDeObra)}${mo > 0 ? ` · mão de obra ${formatarReais(mo)}` : ''}` : 'Material e lucro: —'}</span></div>
+      <div className="mini"><span>{ok ? partes.join(' · ') : 'Material e lucro: —'}</span></div>
       <div className="linha-total">
         <span className="grande" data-testid="preco-total">{ok ? formatarReais(item.total as number) : '—'}</span>
         <span className="unit" data-testid="preco-unitario">{ok && item.unitario !== null ? `${formatarReais(item.unitario)} / ${rotuloUnidade}` : '—'}</span>
@@ -37,7 +46,7 @@ export function DetalheCusto({ item }: { item: ItemCalculado }): React.JSX.Eleme
           <tbody>
             {item.linhas.map((l, i) => (
               <tr key={i}>
-                <td>{l.rotulo} · {quantidadeLinha(l, item.encaixe)}</td>
+                <td>{l.terceirizado ? l.rotulo : `${l.rotulo} · ${quantidadeLinha(l, item.encaixe)}`}</td>
                 <td className="n">{reais(Math.round(l.custo))}</td>
               </tr>
             ))}

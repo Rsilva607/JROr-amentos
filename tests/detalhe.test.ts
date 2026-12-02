@@ -47,6 +47,10 @@ describe('detalhe', () => {
     expect(quantidadeLinha({ ...l, unidade: 'm²', quantidade: 0.24 }, enc)).toBe('0,24 m²')
     expect(quantidadeLinha({ ...l, materialId: 9 }, enc)).toBe('0,667 chapa')
   })
+  test('linha do terceirizado: rótulo com o fornecedor e "cobrado pelo fornecedor", sem quantidade × unitário', () => {
+    const [l] = linhasDetalhe(item({ linhas: [{ rotulo: 'Terceirizado · Lonas MS', materialId: null, quantidade: 1, unidade: 'un', custo: 10000, terceirizado: true }] }))
+    expect(l).toEqual({ rotulo: 'Terceirizado · Lonas MS', calculo: 'cobrado pelo fornecedor', valor: 10000 })
+  })
   test('orçamento antigo sem linhas: lista vazia', () => {
     expect(linhasDetalhe(item({ linhas: undefined }))).toEqual([])
   })

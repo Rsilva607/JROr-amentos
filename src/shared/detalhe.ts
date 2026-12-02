@@ -52,6 +52,7 @@ export function linhasDetalhe(item: ItemOrcamento): LinhaDetalhe[] {
   const enc = textoEncaixe(item)
   const idEncaixe = item.calculado.encaixe?.material.id
   return linhas.map((l) => {
+    if (l.terceirizado) return { rotulo: l.rotulo, calculo: 'cobrado pelo fornecedor', valor: Math.round(l.custo) }
     const unit = l.quantidade > 0 ? formatarReais(Math.round(l.custo / l.quantidade)) : null
     const base = unit === null ? '' : `${quantidadeLinha(l, item.calculado.encaixe)} × ${unit}`
     const calculo = enc && l.materialId === idEncaixe && l.materialId !== null ? `${enc} · ${base}` : base

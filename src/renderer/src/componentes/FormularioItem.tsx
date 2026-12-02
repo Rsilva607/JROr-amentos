@@ -9,6 +9,7 @@ import { CampoMedida } from '../CampoMedida'
 import { CampoReais } from '../CampoReais'
 import { useLista } from '../useLista'
 import { usePilula } from '../movimento'
+import { CampoTerceirizado } from './Terceirizado'
 
 const num = (n: number): string => formatarNumero(Math.round(n * 1000) / 1000, 3).replace(/,?0+$/, '')
 
@@ -130,6 +131,7 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
 
       <div className="fi-etapa">
         <span className="lbl"><span className="nn">{temAcabs ? 3 : 2}</span>Extras e preço</span>
+        <CampoTerceirizado valor={valor.terceirizado} onChange={(t) => set({ terceirizado: t })} />
         <div className={`fi-extras${produto.temInstalacao ? ' com-inst' : ''}`}>
           {/* valores negativos não valem: baixariam o preço sem aparecer em lugar nenhum */}
           <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: Math.max(0, v ?? 0) })} />
