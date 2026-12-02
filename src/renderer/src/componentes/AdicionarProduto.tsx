@@ -238,7 +238,11 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
               <input id="adc-desc" type="text" value={avulso.descricao} placeholder="Ex.: Arte do logotipo"
                 onChange={(e) => setAvulso({ ...avulso, descricao: e.target.value })} />
             </div>
-            <CampoTerceirizado valor={avulso.terceirizado} onChange={(t) => setAvulso((a) => ({ ...a, terceirizado: t }))} />
+            <CampoTerceirizado valor={avulso.terceirizado} onChange={(t) => setAvulso((a) => ({
+              ...a, terceirizado: t,
+              // ao ligar num avulso que já tem valor digitado, mantém o Valor total (não troca o preço sem avisar)
+              modoPct: a.terceirizado === null && t !== null ? a.total === null : a.modoPct,
+            }))} />
             {avulso.terceirizado && (
               <div className="campo fi-como">
                 <span className="rot" aria-hidden>Como definir o preço</span>

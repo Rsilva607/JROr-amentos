@@ -65,9 +65,11 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
     if (!espiar) return
     const fechar = (): void => { clearTimeout(relogio.current); sobre.current = null; setEspiar(null) }
     const tecla = (e: KeyboardEvent): void => { if (e.key === 'Escape') fechar() }
+    // rolar dentro do próprio cartão (pedido com muitos itens) não fecha
+    const rolar = (e: Event): void => { if (!(e.target instanceof Node && document.getElementById('orcs-espiar')?.contains(e.target))) fechar() }
     window.addEventListener('keydown', tecla)
-    window.addEventListener('scroll', fechar, true)
-    return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('scroll', fechar, true) }
+    window.addEventListener('scroll', rolar, true)
+    return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('scroll', rolar, true) }
   }, [espiar])
 
   function entrarLinha(i: ItemListaOrcamento, tr: HTMLElement): void {
@@ -75,7 +77,8 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
     clearTimeout(relogio.current)
     sobre.current = i.id
     relogio.current = window.setTimeout(async () => {
-      const o = cache.current.get(i.id) ?? await chamar(window.api.lerOrcamento(i.id), { leitura: true })
+      // espiar é só um extra: se a leitura falhar, não mostra o cartão nem enche a tela de avisos de erro
+      const o = cache.current.get(i.id) ?? await window.api.lerOrcamento(i.id).then((r) => (r.ok ? r.valor : undefined), () => undefined)
       if (!o || sobre.current !== i.id) return
       cache.current.set(i.id, o)
       const r = tr.getBoundingClientRect()

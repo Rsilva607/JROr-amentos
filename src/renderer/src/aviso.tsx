@@ -52,7 +52,9 @@ export function AvisoProvider({ children }: { children: ReactNode }): React.JSX.
     const n = ++contador.current
     setAvisos((l) => {
       const ficam = l.filter((x) => !x.saindo)
-      return [...(ficam.length >= MAXIMO ? tirar(l, ficam[0].n) : l), { ...a, n }]
+      // um erro (com "Tentar de novo") não é empurrado para fora por avisos que somem sozinhos
+      const sai = ficam.find((x) => x.tipo !== 'erro') ?? ficam[0]
+      return [...(ficam.length >= MAXIMO ? tirar(l, sai.n) : l), { ...a, n }]
     })
   }, [])
   const fechar = useCallback((n: number) => setAvisos((l) => tirar(l, n)), [])

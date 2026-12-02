@@ -132,7 +132,8 @@ describe('avisos em 4 tipos', () => {
     act(() => { vi.advanceTimersByTime(10000) })
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('ok'))
-    expect(screen.queryAllByRole('alert')).toHaveLength(0)   // o mais velho saiu
-    expect(screen.getAllByRole('status')).toHaveLength(3)
+    // no máximo 3: sai o aviso comum mais velho, o erro (com "Tentar de novo") fica
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getAllByRole('status').filter((s) => !s.className.includes('saindo'))).toHaveLength(2)
   })
 })

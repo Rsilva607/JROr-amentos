@@ -156,8 +156,11 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
   // o caixa só é lido com a aba aberta; a resposta de um período antigo também não sobrescreve a do atual
   useEffect(() => {
     const minha = ++pedidoCaixa.current
-    if (aba !== 'caixa' || !periodo) return
+    if (aba !== 'caixa') return
+    // período novo (ou datas inválidas): não deixa os números do período anterior na tela
+    setCaixa(null)
     setErroCaixa(false)
+    if (!periodo) return
     void (async () => {
       let novo: Caixa | null = null
       try {
