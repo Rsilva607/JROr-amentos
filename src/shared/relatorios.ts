@@ -54,7 +54,8 @@ export interface Relatorio {
   aprovados: number; orcados: number; taxaFechamento: number
   orcadoValor: Centavos
   faturamento: Centavos; material: Centavos; instalacaoArte: Centavos; lucro: Centavos
-  porFornecedor: { nome: string; valor: Centavos }[]
+  /** Gasto por fornecedor: material comprado + terceirizado = valor. */
+  porFornecedor: { nome: string; material: Centavos; terceirizado: Centavos; valor: Centavos }[]
   servicos: { categoria: string; pedidos: number; valor: Centavos }[]
   clientes: { nome: string; pedidos: number; valor: Centavos }[]
   atendentes: { nome: string; orcados: number; aprovados: number; taxa: number; valor: Centavos }[]
@@ -70,12 +71,17 @@ const soma = (acc: Map<string, number>, chave: string, valor: number) => acc.set
 const porValor = <T extends { valor: number; nome: string }>(a: T, b: T) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR')
 
 /** Material do item distribuído por fornecedor; a sobra do arredondamento vai para a maior linha com fornecedor. */
-function materialPorFornecedor(it: Orcamento['itens'][number], fornecedores: Record<number, string>, acc: Map<string, number>): void {
-  const linhas = it.calculado.linhas.map((l) => ({
+function materialPorFornecedor(
+  it: Orcamento['itens'][number], fornecedores: Record<number, string>, acc: Map<string, number>, terc: Map<string, number>,
+): void {
+  // o terceirizado vai inteiro no fornecedor dele, fora da conta das linhas de material comprado
+  const t = it.calculado.terceirizado
+  if (t) soma(terc, t.fornecedorNome, t.custo)
+  const linhas = it.calculado.linhas.filter((l) => !l.terceirizado).map((l) => ({
     nome: l.materialId === null ? ACABAMENTOS : fornecedores[l.materialId] ?? SEM_FORNECEDOR,
     comFornecedor: l.materialId !== null, valor: Math.round(l.custo),
   }))
-  const sobra = Math.round(it.calculado.material) - linhas.reduce((s, l) => s + l.valor, 0)
+  const sobra = Math.round(it.calculado.material) - (t?.custo ?? 0) - linhas.reduce((s, l) => s + l.valor, 0)
   if (sobra !== 0) {
     const maior = linhas.reduce<(typeof linhas)[number] | null>((m, l) => (l.comFornecedor && (m === null || l.valor > m.valor) ? l : m), null)
     if (maior) maior.valor += sobra
@@ -93,6 +99,7 @@ export function montarRelatorio(d: DadosRelatorio): Relatorio {
   const orcados = d.orcados.filter((o) => o.status !== 'cancelado' && noPeriodo(dataLocal(o.data), d.periodo))
 
   const fornecedores = new Map<string, number>()
+  const terceirizados = new Map<string, number>()
   const servicos = new Map<string, { pedidos: number; valor: number }>()
   const clientes = new Map<string, { nome: string; pedidos: number; valor: number }>()
   const pedidos: LinhaPedido[] = aprovados.map(({ p, dia }) => {
@@ -102,7 +109,7 @@ export function montarRelatorio(d: DadosRelatorio): Relatorio {
     const instalacaoArte = validos.reduce((s, { it }) => s + it.calculado.instalacao + it.calculado.arte, 0)
     // material = Σ round(material do item); a identidade fecha por construção e qualquer sobra cai aqui
     const material = r.total - instalacaoArte - r.lucro
-    for (const { it } of validos) materialPorFornecedor(it, d.fornecedorDoMaterial, fornecedores)
+    for (const { it } of validos) materialPorFornecedor(it, d.fornecedorDoMaterial, fornecedores, terceirizados)
     const dosItens = new Set<string>()
     for (const { it, i } of validos) {
       const cat = p.categoriaDoItem[i] ?? PRECO_LIVRE
@@ -136,10 +143,78 @@ export function montarRelatorio(d: DadosRelatorio): Relatorio {
     orcadoValor: orcados.reduce((s, o) => s + o.total, 0),
     faturamento: pedidos.reduce((s, p) => s + p.total, 0), material: pedidos.reduce((s, p) => s + p.material, 0),
     instalacaoArte: pedidos.reduce((s, p) => s + p.instalacaoArte, 0), lucro: pedidos.reduce((s, p) => s + p.lucro, 0),
-    porFornecedor: [...fornecedores].filter(([, valor]) => valor !== 0).map(([nome, valor]) => ({ nome, valor })).sort(porValor),
+    porFornecedor: [...new Set([...fornecedores.keys(), ...terceirizados.keys()])]
+      .map((nome) => {
+        const material = fornecedores.get(nome) ?? 0
+        const terceirizado = terceirizados.get(nome) ?? 0
+        return { nome, material, terceirizado, valor: material + terceirizado }
+      })
+      .filter((f) => f.material !== 0 || f.terceirizado !== 0).sort(porValor),
     servicos: [...servicos].map(([categoria, s]) => ({ categoria, ...s })).sort((a, b) => b.valor - a.valor || a.categoria.localeCompare(b.categoria, 'pt-BR')),
     clientes: [...clientes.values()].sort(porValor).slice(0, 5),
     atendentes, pedidos,
+  }
+}
+
+/** Todos os pedidos aprovados (producao/entregue), de qualquer data: o caixa filtra pelas datas do dinheiro. */
+export interface DadosCaixa { periodo: Periodo; pedidos: PedidoRelatorio[]; config: Config }
+export interface MovimentoCaixa {
+  dia: string; id: number; os: number; clienteNome: string
+  tipo: 'entrada' | 'restante'; entradaPct: number; valor: Centavos
+}
+export interface AReceber { id: number; os: number; clienteNome: string; aprovado: string; falta: Centavos }
+export interface Caixa {
+  periodo: Periodo
+  recebido: Centavos
+  entradas: { valor: Centavos; pedidos: number }
+  restantes: { valor: Centavos; pedidos: number }
+  /** Dinheiro que entrou no período, por dia (e OS). */
+  movimentos: MovimentoCaixa[]
+  /** Fica para o mês que vem: aprovados até o fim do período e não entregues até lá. */
+  aReceber: AReceber[]; aReceberTotal: Centavos
+  /** 6 meses até o período, do mais antigo ao mais novo. */
+  historico: { periodo: Periodo; entradas: Centavos; restantes: Centavos }[]
+}
+
+/**
+ * Dinheiro que entrou de verdade: a entrada no dia da aprovação e o restante no dia em que foi marcado Entregue
+ * (entregue antigo sem entregueEm: no dia da aprovação). Cancelado fica fora de tudo.
+ */
+export function montarCaixa(d: DadosCaixa): Caixa {
+  const pedidos = d.pedidos
+    .filter((p) => p.orcamento.status === 'producao' || p.orcamento.status === 'entregue')
+    .map((p) => {
+      const o = p.orcamento
+      const r = resumir(o, d.config)
+      const aprovado = dataAprovacao({ aprovadoEm: p.aprovadoEm, entregueEm: p.entregueEm, data: o.data })
+      const entregue = p.entregueEm ? dataLocal(p.entregueEm) : o.status === 'entregue' ? aprovado : null
+      return { o, r, aprovado, entregue }
+    })
+  const todos: MovimentoCaixa[] = pedidos.flatMap(({ o, r, aprovado, entregue }) => {
+    const base = { id: o.id as number, os: o.os as number, clienteNome: o.cliente.nome, entradaPct: o.entradaPct }
+    const ms: MovimentoCaixa[] = []
+    if (r.entrada > 0) ms.push({ ...base, dia: aprovado, tipo: 'entrada', valor: r.entrada })
+    if (entregue !== null && r.restante > 0) ms.push({ ...base, dia: entregue, tipo: 'restante', valor: r.restante })
+    return ms
+  }).sort((a, b) => a.dia.localeCompare(b.dia) || a.os - b.os || (a.tipo === 'entrada' ? -1 : 1))
+  const somaTipo = (ms: MovimentoCaixa[], tipo: MovimentoCaixa['tipo']) => ms.filter((m) => m.tipo === tipo).reduce((s, m) => s + m.valor, 0)
+  const movimentos = todos.filter((m) => noPeriodo(m.dia, d.periodo))
+  const aReceber = pedidos
+    .filter(({ r, aprovado, entregue }) => r.restante > 0 && aprovado <= d.periodo.ate && (entregue === null || entregue > d.periodo.ate))
+    .map(({ o, r, aprovado }) => ({ id: o.id as number, os: o.os as number, clienteNome: o.cliente.nome, aprovado, falta: r.restante }))
+    .sort((a, b) => a.aprovado.localeCompare(b.aprovado) || a.os - b.os)
+  const entradas = movimentos.filter((m) => m.tipo === 'entrada')
+  const restantes = movimentos.filter((m) => m.tipo === 'restante')
+  return {
+    periodo: d.periodo,
+    recebido: movimentos.reduce((s, m) => s + m.valor, 0),
+    entradas: { valor: somaTipo(entradas, 'entrada'), pedidos: entradas.length },
+    restantes: { valor: somaTipo(restantes, 'restante'), pedidos: restantes.length },
+    movimentos, aReceber, aReceberTotal: aReceber.reduce((s, a) => s + a.falta, 0),
+    historico: mesesAte(d.periodo, 6).map((p) => {
+      const doMes = todos.filter((m) => noPeriodo(m.dia, p))
+      return { periodo: p, entradas: somaTipo(doMes, 'entrada'), restantes: somaTipo(doMes, 'restante') }
+    }),
   }
 }
 

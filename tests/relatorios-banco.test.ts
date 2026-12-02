@@ -9,7 +9,8 @@ import { calcularItem } from '@shared/motor/item'
 import type { ItemEntrada } from '@shared/motor/item'
 import { itemDoCalculo, orcamentoVazio } from '@shared/orcamento'
 import type { Orcamento } from '@shared/orcamento'
-import { montarRelatorio } from '@shared/relatorios'
+import { montarCaixa, montarRelatorio } from '@shared/relatorios'
+import { rotaAppPost } from '../src/main/app-api'
 
 const vazio: ItemEntrada = {
   produtoId: null, quantidade: 1, larguraCm: null, alturaCm: null, loteQtd: null, acabamentos: [], instalacao: 0, arte: 0,
@@ -172,5 +173,32 @@ describe('configOrcamento', () => {
     const depois = repo.lerConfigOrcamento()
     expect(depois.proximaOs).toBe(c.proximaOs + 10)
     expect(depois.validadeDias).toBe(7)
+  })
+})
+
+describe('dadosCaixa', () => {
+  test('traz os aprovados de qualquer data (sem cancelado/aguardando) e o caixa conta o restante no mês da entrega', () => {
+    const antes = aprovar(novo('2026-09-10'), '2026-09-10T15:00:00.000Z', 'entregue')
+    db.prepare('UPDATE orcamento SET entregue_em = ? WHERE id = ?').run('2026-10-07T15:00:00.000Z', antes)
+    const pendente = aprovar(novo(), '2026-10-12T15:00:00.000Z')
+    repo.salvarOrcamento(novo())
+    const c = repo.salvarOrcamento(novo())
+    repo.mudarStatus(c.id, 'cancelado', c.versao)
+
+    const d = repo.dadosCaixa(OUT)
+    expect(d.pedidos.map((p) => p.orcamento.id)).toEqual([antes, pendente])
+    expect(d.config).toEqual(repo.lerConfig())
+    const caixa = montarCaixa(d)
+    expect(caixa.movimentos.map((m) => [m.id, m.tipo])).toEqual([[antes, 'restante'], [pendente, 'entrada']])
+    expect(caixa.aReceber.map((a) => a.id)).toEqual([pendente])
+  })
+})
+
+describe('celular', () => {
+  test('recalcular um item no celular mantém o terceirizado da entrada', () => {
+    const entrada: ItemEntrada = { ...vazio, descricaoLivre: 'Fachada', precoManual: 9000, terceirizado: { fornecedorId: 1, fornecedorNome: 'Gráfica Sul', custo: 4000 } }
+    const r = rotaAppPost(repo, '/api/app/calcular', { entrada }) as { item: { entrada: ItemEntrada; calculado: { material: number } } }
+    expect(r.item.entrada.terceirizado).toEqual(entrada.terceirizado)
+    expect(r.item.calculado.material).toBe(4000)
   })
 })

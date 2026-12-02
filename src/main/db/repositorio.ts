@@ -5,7 +5,7 @@ import type {
 import { normalizarBusca } from '@shared/dinheiro'
 import { dataAprovacao, dataLocal, podeMudarStatus, resumir, ROTULO_STATUS } from '@shared/orcamento'
 import { noPeriodo } from '@shared/relatorios'
-import type { DadosRelatorio, Periodo } from '@shared/relatorios'
+import type { DadosCaixa, DadosRelatorio, PedidoRelatorio, Periodo } from '@shared/relatorios'
 import type { Cliente, ConfigOrcamento, ItemListaOrcamento, Orcamento, StatusOrcamento } from '@shared/orcamento'
 import type { SeedCategoria, SeedEmpresa, SeedFornecedor, SeedJson } from '@shared/seed'
 import type { FichaCamisetas } from '@shared/ficha'
@@ -688,14 +688,8 @@ export class Repositorio {
   /** Dados brutos do relatório: pedidos aprovados no período (producao/entregue) e orçamentos criados nele. */
   dadosRelatorio(p: Periodo): DadosRelatorio {
     return this.db.transaction((): DadosRelatorio => {
-      const categorias = new Map(this.listarProdutos().map((x) => [x.id, x.categoria]))
-      const ids = this.db.prepare("SELECT id FROM orcamento WHERE status IN ('producao','entregue') ORDER BY id").all() as { id: number }[]
-      const aprovados = ids.map(({ id }) => this.lerOrcamento(id))
-        .filter((o) => noPeriodo(dataAprovacao({ aprovadoEm: o.aprovadoEm ?? null, entregueEm: o.entregueEm ?? null, data: o.data }), p))
-        .map((o) => ({
-          orcamento: o, aprovadoEm: o.aprovadoEm ?? null, entregueEm: o.entregueEm ?? null,
-          categoriaDoItem: o.itens.map((it) => (it.entrada.produtoId === null ? null : categorias.get(it.entrada.produtoId) ?? null)),
-        }))
+      const aprovados = this.pedidosAprovados()
+        .filter((x) => noPeriodo(dataAprovacao({ aprovadoEm: x.aprovadoEm, entregueEm: x.entregueEm, data: x.orcamento.data }), p))
       const orcados = (this.db.prepare('SELECT atendente, data, total, status FROM orcamento ORDER BY id').all() as Linha[])
         .filter((r) => noPeriodo(dataLocal(r.data), p))
         .map((r) => ({ atendente: r.atendente as string, data: r.data as string, total: r.total as number, status: r.status as StatusOrcamento }))
@@ -705,6 +699,21 @@ export class Repositorio {
          WHERE pr.padrao = 1 ORDER BY pr.id`).all() as { material_id: number; nome: string }[]) fornecedorDoMaterial[r.material_id] = r.nome
       return { periodo: p, aprovados, orcados, fornecedorDoMaterial, config: this.lerConfig() }
     }).deferred()
+  }
+
+  /** Dados do caixa: todos os pedidos aprovados (producao/entregue) de qualquer data; montarCaixa filtra pelas datas. */
+  dadosCaixa(p: Periodo): DadosCaixa {
+    return this.db.transaction((): DadosCaixa => ({ periodo: p, pedidos: this.pedidosAprovados(), config: this.lerConfig() })).deferred()
+  }
+
+  // shortcut: lê todas as OS do banco a cada relatório; se ficar lento com milhares de pedidos, filtrar as datas no SQL.
+  private pedidosAprovados(): PedidoRelatorio[] {
+    const categorias = new Map(this.listarProdutos().map((x) => [x.id, x.categoria]))
+    const ids = this.db.prepare("SELECT id FROM orcamento WHERE status IN ('producao','entregue') ORDER BY id").all() as { id: number }[]
+    return ids.map(({ id }) => this.lerOrcamento(id)).map((o) => ({
+      orcamento: o, aprovadoEm: o.aprovadoEm ?? null, entregueEm: o.entregueEm ?? null,
+      categoriaDoItem: o.itens.map((it) => (it.entrada.produtoId === null ? null : categorias.get(it.entrada.produtoId) ?? null)),
+    }))
   }
 
   // ---------- ficha de camisetas ----------

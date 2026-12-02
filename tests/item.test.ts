@@ -172,3 +172,36 @@ describe('sugestaoAcabamento (fonte única do motor e do formulário)', () => {
     expect(sugestaoAcabamento(ac('folha', null), null)).toBeNull()
   })
 })
+
+describe('material terceirizado', () => {
+  const t = { fornecedorId: 7, fornecedorNome: 'Gráfica Sul', custo: 1000 }
+  it('produto: o custo entra como material, numa linha própria, e o lucro % incide por cima', () => {
+    const r = calcularItem({ ...pl, terceirizado: t }, cad)
+    // (1789 + 1000) × 3,35 = 9343 → 9300
+    expect(r.material).toBe(2789); expect(r.total).toBe(9300); expect(r.maoDeObra).toBe(9300 - 2789)
+    expect(r.linhas.at(-1)).toEqual({ rotulo: 'Terceirizado · Gráfica Sul', materialId: null, quantidade: 1, unidade: 'un', custo: 1000, terceirizado: true })
+    expect(r.terceirizado).toEqual(t)
+    expect(calcularItem(pl, cad).terceirizado).toBeUndefined()
+    expect(calcularItem({ ...pl, terceirizado: null }, cad).total).toBe(6000)
+  })
+  it('produto com preço alvo: o % recalculado considera o terceirizado', () => {
+    const r = calcularItem({ ...pl, terceirizado: t, precoAlvo: 12000 }, cad)
+    expect(r.total).toBe(12000); expect(r.maoDeObraPct).toBeCloseTo(330.3, 5); expect(r.maoDeObra).toBe(12000 - 2789)
+  })
+  it('avulso "Valor total": o custo vira material e o lucro é o resto', () => {
+    const r = calcularItem({ ...base, descricaoLivre: 'Fachada', precoManual: 10000, terceirizado: { ...t, custo: 4000 } }, cad)
+    expect(r.total).toBe(10000); expect(r.material).toBe(4000); expect(r.maoDeObra).toBe(6000)
+    expect(r.maoDeObraPct).toBe(150); expect(r.ajustadoManualmente).toBe(true)
+    expect(r.linhas).toHaveLength(1); expect(r.terceirizado?.custo).toBe(4000)
+  })
+  it('avulso "Lucro %" (precoManual null + terceirizado): total = custo × (1 + %), arredondado; padrão 100%', () => {
+    const e: ItemEntrada = { ...base, descricaoLivre: 'Fachada', quantidade: 2, terceirizado: { ...t, custo: 4567 } }
+    const r = calcularItem(e, cad)
+    expect(r.total).toBe(9100); expect(r.precoCalculado).toBe(9100); expect(r.unitario).toBe(4550)
+    expect(r.material).toBe(4567); expect(r.maoDeObra).toBe(9100 - 4567); expect(r.maoDeObraPct).toBe(100)
+    expect(r.ajustadoManualmente).toBe(false)
+    expect(calcularItem({ ...e, maoDeObraPct: 50 }, cad).total).toBe(6900)
+    const zero = calcularItem({ ...e, terceirizado: { ...t, custo: 0 } }, cad)
+    expect(zero.total).toBeNull(); expect(zero.avisos).toContain('Informe quanto o fornecedor cobrou')
+  })
+})
