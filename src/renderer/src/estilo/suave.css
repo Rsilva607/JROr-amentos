@@ -270,10 +270,14 @@ b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a
   table.itens tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) 96px 104px max-content; grid-template-rows: 1fr; align-items: center; }
   table.itens td { min-height: 0; }
   table.itens td.acoes-linha { width: auto; }
+  /* o fundo ao passar o mouse vai na linha inteira (as células da grade têm alturas diferentes) */
+  table.itens tbody tr { border-radius: 12px; transition: background-color .15s ease-out; }
+  table.itens tbody tr:hover { background: var(--sup2); }
+  table.itens tbody tr:hover td { background: transparent; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  table.itens tr.entra { animation: item-abre .42s var(--macio) both; overflow: hidden; }
-  table.itens tr.entra > td { animation: item-desliza .42s var(--macio) both, item-realce 1.8s ease-out both; }
+  table.itens tr.entra { animation: item-abre .42s var(--macio) both, item-realce 1.8s ease-out both; overflow: hidden; }
+  table.itens tr.entra > td { animation: item-desliza .42s var(--macio) both; }
   table.itens tr.sai { animation: item-fecha .32s var(--macio) both; overflow: hidden; pointer-events: none; }
   table.itens tr.sai > td { animation: item-some .22s ease-in both; }
   @keyframes item-abre { from { grid-template-rows: 0fr; } }
