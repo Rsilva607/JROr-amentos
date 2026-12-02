@@ -15,6 +15,7 @@ import Orcamento from './telas/Orcamento'
 import Orcamentos from './telas/Orcamentos'
 import { focarBusca } from './comum'
 import { lembrarMenu, menuRecolhido } from './menu'
+import { usePilula } from './movimento'
 import type { OpcoesAbrir } from './comum'
 import Produtos from './telas/Produtos'
 import Relatorios from './telas/Relatorios'
@@ -78,6 +79,7 @@ function App(): React.JSX.Element {
   const [pendente, setPendente] = useState<(() => void) | null>(null)
   const [mais, setMais] = useState(false)
   const [recolhido, setRecolhido] = useState(menuRecolhido)
+  const navRef = usePilula<HTMLElement>()
   const [dica, setDica] = useState<{ nome: string; x: number; y: number; vis: boolean } | null>(null)
   const sujo = useRef(false)
   const contador = useRef(0)
@@ -144,7 +146,7 @@ function App(): React.JSX.Element {
             <img className="jr so-claro" src={logo} alt="" />
             <img className="jr so-escuro" src={logoEscuro} alt="" />
           </div>
-          <nav className="nav" aria-label="Menu principal">
+          <nav ref={navRef} className="nav" aria-label="Menu principal">
             {GRUPOS.map((g) => (
               <div key={g.grupo ?? 'topo'} style={{ display: 'contents' }}>
                 {g.grupo && <div className="grupo"><span>{g.grupo}</span></div>}

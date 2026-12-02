@@ -7,7 +7,7 @@
   .lateral { display: none !important; }
   .conteudo { padding: 16px 16px 96px !important; overflow: visible !important; overflow-x: clip !important; height: auto !important; max-width: 100vw; }
   .kbd, .orcs-dica { display: none !important; }
-  .faixa-aviso { bottom: calc(76px + env(safe-area-inset-bottom)); left: 16px; right: 16px; transform: none; max-width: none; }
+  .faixa-aviso { bottom: calc(76px + env(safe-area-inset-bottom)); left: 16px; right: 16px; transform: none; translate: none; max-width: none; }
   .topo { flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px !important; }
   .topo h1 { font-size: 24px !important; }
   .topo .acoes { width: 100%; flex-wrap: wrap; gap: 8px; margin-left: 0 !important; }

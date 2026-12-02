@@ -169,7 +169,7 @@ input[aria-invalid=true] { border-color: var(--m); background: var(--erro-bg); }
 .cartao-num .valor, .previa .grande, .caixa-preco .grande, .adc-det .precobox .grande { font-weight: 650; }
 
 /* movimento: 200 ms em tudo que reage ao mouse */
-.btn, .nav button, .seg button, .chip, input, select, textarea { transition: background-color .2s ease-out, box-shadow .2s ease-out, color .2s ease-out, border-color .2s ease-out; }
+.btn, .nav button, .seg button, .chip, input, select, textarea { transition: background-color .2s ease-out, box-shadow .2s ease-out, color .2s ease-out, border-color .2s ease-out, transform .15s ease-out; }
 
 /* ----- sem "cara de IA": menos enfeite, menos cor, OS em etiqueta amarela ----- */
 /* 2. cartões de número: sem ícone, valor ao lado vira texto discreto */
@@ -249,4 +249,70 @@ b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a
 
 @media (prefers-reduced-motion: reduce) {
   .app, .lateral *, .dica-menu { transition: none !important; }
+}
+
+/* ----- movimento (protótipo .superpowers/prototipo/movimento/prototipo-movimento.html) ----- */
+:root { --mola: cubic-bezier(.3, 1.3, .5, 1); --macio: cubic-bezier(.2, .8, .2, 1); }
+.numero { font-variant-numeric: tabular-nums; }
+
+/* 3. pílula que escorrega até o item escolhido (menu e botões de escolha); posta por usePilula */
+.nav, .seg { position: relative; }
+.pilula { position: absolute; left: 0; top: 0; z-index: 0; background: var(--bg); border-radius: 10px; box-shadow: var(--sombra-repouso); pointer-events: none;
+  transition: transform .38s var(--mola), width .38s var(--mola), height .38s var(--mola); }
+.seg .pilula { border-radius: 8px; }
+.nav button, .seg button { position: relative; z-index: 1; }
+.nav:has(> .pilula) button.ativo, .seg:has(> .pilula) button[aria-pressed=true] { background: transparent; box-shadow: none; }
+
+/* 2. itens do orçamento: o novo entra deslizando com um realce que se apaga; o removido encolhe e some */
+@media (min-width: 641px) {
+  /* a linha vira grade (mesmas larguras da tabela) para a altura poder encolher até zero */
+  table.itens, table.itens tbody { display: block; }
+  table.itens tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) 96px 104px max-content; grid-template-rows: 1fr; align-items: center; }
+  table.itens td { min-height: 0; }
+  table.itens td.acoes-linha { width: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  table.itens tr.entra { animation: item-abre .42s var(--macio) both; overflow: hidden; }
+  table.itens tr.entra > td { animation: item-desliza .42s var(--macio) both, item-realce 1.8s ease-out both; }
+  table.itens tr.sai { animation: item-fecha .32s var(--macio) both; overflow: hidden; pointer-events: none; }
+  table.itens tr.sai > td { animation: item-some .22s ease-in both; }
+  @keyframes item-abre { from { grid-template-rows: 0fr; } }
+  @keyframes item-fecha { to { grid-template-rows: 0fr; } }
+  @keyframes item-desliza { from { opacity: 0; transform: translateX(-14px); } }
+  @keyframes item-realce { 0%, 30% { background: var(--sup); } }
+  @keyframes item-some { to { opacity: 0; transform: scale(.97); } }
+}
+
+/* 4. etapas do pedido: a linha se enche até a etapa nova e a bola dela estala */
+.etapas .traco { overflow: hidden; border-radius: 2px; }
+.etapas .traco i { display: block; height: 100%; background: var(--c); transform-origin: left; transform: scaleX(0); transition: transform .5s var(--macio); }
+.etapas .traco.cheio i { transform: scaleX(1); }
+.etapas .e.chegou .bola { animation: etapa-estala .45s var(--mola); }
+@keyframes etapa-estala { 40% { transform: scale(1.25); } }
+
+/* 7. relatórios: colunas e barras crescem ao abrir e mudam de tamanho ao trocar o período */
+@media (prefers-reduced-motion: no-preference) {
+  .rel-colunas .col { transform-box: fill-box; transform-origin: center bottom; animation: rel-sobe .7s var(--macio) backwards; }
+  .rel-colunas rect { transition: y .7s var(--macio), height .7s var(--macio); }
+  .rel-barras .trilho i, .divisao i, .progresso i { transition: width .7s var(--macio); animation: rel-cresce .7s var(--macio) backwards; }
+  .rel-barras li:nth-child(2) i { animation-delay: .05s; transition-delay: .05s; }
+  .rel-barras li:nth-child(3) i { animation-delay: .1s; transition-delay: .1s; }
+  .rel-barras li:nth-child(4) i { animation-delay: .15s; transition-delay: .15s; }
+  .rel-barras li:nth-child(n+5) i { animation-delay: .2s; transition-delay: .2s; }
+  @keyframes rel-sobe { from { transform: scaleY(0); } }
+  @keyframes rel-cresce { from { width: 0; } }
+}
+
+/* 8. avisos: entram com uma mola e saem deslizando (o centro na tela vem do "translate", o movimento do "transform") */
+.faixa-aviso { transform: none; translate: -50% 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .faixa-aviso { animation: aviso-entra .5s var(--mola) both; }
+  .faixa-aviso.sai { animation: aviso-sai .22s ease-in both; pointer-events: none; }
+  @keyframes aviso-entra { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+  @keyframes aviso-sai { to { opacity: 0; transform: translateX(30px); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pilula, .etapas .traco i { transition: none !important; }
+  .etapas .e.chegou .bola { animation: none; }
 }

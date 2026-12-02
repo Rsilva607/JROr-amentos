@@ -8,6 +8,7 @@ import { CampoMedida } from '../CampoMedida'
 import { useAviso } from '../aviso'
 import { itemVazio, montarCadastro } from '../cadastro'
 import { Confirmar, Dialogo, Selo } from '../ui'
+import { usePilula } from '../movimento'
 
 type TipoRegra = RegraQtd['tipo']
 
@@ -222,6 +223,7 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
   const [r, setR] = useState<Rascunho>(() => doProduto(produto))
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const segRef = usePilula<HTMLDivElement>()
   const existente = produto.id !== 0
   const set = (p: Partial<Rascunho>): void => setR((x) => ({ ...x, ...p }))
   const porId = useMemo(() => new Map(materiais.map((m) => [m.id, m])), [materiais])
@@ -300,7 +302,7 @@ export function ProdutoEditor({ produto, categorias, materiais, acabamentos, pro
 
             <div className="campo">
               <span className="rot">Origem</span>
-              <div className="seg" role="group" aria-label="Origem">
+              <div ref={segRef} className="seg" role="group" aria-label="Origem">
                 <button type="button" aria-pressed={r.origem === 'terceirizado'} onClick={() => mudarOrigem('terceirizado')}>Terceirizado</button>
                 <button type="button" aria-pressed={r.origem === 'propria'} onClick={() => mudarOrigem('propria')}>Própria</button>
               </div>

@@ -24,6 +24,7 @@ import { useAnexo } from '../pdf/AnexoPdf'
 import { Dialogo, ICONES } from '../ui'
 import { atendenteLembrado, lembrarAtendente } from '../atendente'
 import { useLista } from '../useLista'
+import { Numero, semMovimento, usePilula } from '../movimento'
 
 interface Membro { id: number; nome: string; ativo: boolean }
 
@@ -118,6 +119,28 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const [avisoCopia, setAvisoCopia] = useState(copiaVencida)
   const [entregueEm, setEntregueEm] = useState<string | null>(null)
   const [semelhante, setSemelhante] = useState<Cliente | null>(null)
+  const segDescRef = usePilula<HTMLSpanElement>()
+  // itens: o novo entra deslizando; o removido encolhe e some antes de sair da lista
+  const [saindo, setSaindo] = useState<string[]>([])
+  const vistos = useRef<Set<string> | null>(null)
+  const novos = useRef(new Set<string>())
+  if (o) {
+    // na primeira carga nada "entra"; depois, toda chave que aparece é item novo
+    if (vistos.current === null) vistos.current = new Set(o.itens.map((i) => i.chave))
+    else for (const i of o.itens) if (!vistos.current.has(i.chave)) { vistos.current.add(i.chave); novos.current.add(i.chave) }
+  }
+  // etapas: a bola da etapa nova "estala" quando a linha termina de encher
+  const iStatus = o ? ETAPAS.findIndex((x) => x.status === o.status) : -1
+  const iAnterior = useRef(-1)
+  const [chegou, setChegou] = useState<number | null>(null)
+  useEffect(() => {
+    const antes = iAnterior.current
+    iAnterior.current = iStatus
+    setChegou(null)
+    if (antes < 0 || iStatus <= antes || semMovimento()) return
+    const t = setTimeout(() => setChegou(iStatus), 380)
+    return () => clearTimeout(t)
+  }, [iStatus])
 
   // cliente: busca com atraso
   const [termo, setTermo] = useState('')
@@ -170,6 +193,12 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     mudarItens((is) => (is.some((i) => i.chave === item.chave) ? is.map((i) => (i.chave === item.chave ? item : i)) : [...is, item]))
   }
   function fecharJanela(): void { setAdicionar(false); setEditar(null) }
+  function removerItem(chave: string): void {
+    const tirar = (): void => mudarItens((is) => is.filter((x) => x.chave !== chave))
+    if (semMovimento()) { tirar(); return }
+    setSaindo((s) => [...s, chave])
+    setTimeout(() => { tirar(); setSaindo((s) => s.filter((c) => c !== chave)) }, 320)
+  }
 
   const sujo = o !== null && JSON.stringify(o) !== snap
   useEffect(() => {
@@ -475,8 +504,8 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
                   const feito = n < atualN || o.status === 'entregue'
                   return (
                     <Fragment key={e.status}>
-                      {n > 0 && <span className="traco" aria-hidden />}
-                      <span className={`e${feito ? ' feito' : n === atualN ? ' atual' : ''}`} aria-current={n === atualN ? 'step' : undefined}>
+                      {n > 0 && <span className={`traco${n <= atualN ? ' cheio' : ''}`} aria-hidden><i /></span>}
+                      <span className={`e${feito ? ' feito' : n === atualN ? ' atual' : ''}${chegou === n ? ' chegou' : ''}`} aria-current={n === atualN ? 'step' : undefined}>
                         <span className="bola" aria-hidden>{feito ? <Check /> : n + 1}</span><span>{e.rotulo}</span>
                       </span>
                     </Fragment>
@@ -587,7 +616,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
                   const Ic = iconeDoItem(i)
                   const qtd = i.entrada.quantidade !== null ? numero(i.entrada.quantidade) : i.entrada.loteQtd !== null ? numero(i.entrada.loteQtd) : ''
                   return (
-                  <tr key={i.chave}>
+                  <tr key={i.chave} className={saindo.includes(i.chave) ? 'sai' : novos.current.has(i.chave) ? 'entra' : undefined}>
                     <td className="ic"><span className="ic-cel"><Ic aria-hidden /></span></td>
                     <td className="qtd">{qtd !== '' && <span className="orc-qtd">{qtd}×</span>}</td>
                     <td className="desc">
@@ -610,7 +639,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
                       </button>
                       <button type="button" className="icone" aria-label="Editar item" title="Editar item" onClick={() => { setEditar(i); setAdicionar(true) }}><Pencil /></button>
                       <button type="button" className="icone" aria-label="Remover item" title="Remover item"
-                        onClick={() => mudarItens((is) => is.filter((x) => x.chave !== i.chave))}><Trash2 /></button>
+                        disabled={saindo.includes(i.chave)} onClick={() => removerItem(i.chave)}><Trash2 /></button>
                     </td>
                   </tr>
                   )
@@ -672,11 +701,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
         <aside className="cartao resumo">
           <div className="orc-secao-cab"><h3>Resumo</h3></div>
           <div className="tot">
-            <div className="linha"><span>Subtotal ({rotuloItens})</span><span data-testid="subtotal">{formatarReais(resumo.subtotal)}</span></div>
+            <div className="linha"><span>Subtotal ({rotuloItens})</span><span data-testid="subtotal"><Numero valor={resumo.subtotal} formatar={formatarReais} /></span></div>
             <div className="linha desc-linha">
               <span>Desconto</span>
               <span className="desc-ctl">
-                <span className="seg" role="group" aria-label="Tipo de desconto">
+                <span ref={segDescRef} className="seg" role="group" aria-label="Tipo de desconto">
                   {(['reais', 'pct'] as const).map((t) => (
                     <button key={t} type="button" aria-pressed={tipoDesc === t}
                       onClick={() => { if (t !== tipoDesc) { setTipoDesc(t); atualizar((p) => ({ ...p, desconto: null })) } }}>
@@ -701,23 +730,23 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               <label className="chk"><input type="checkbox" checked={o.aplicarMinimo} onChange={(e) => atualizar((p) => ({ ...p, aplicarMinimo: e.target.checked }))} /> Aplicar valor mínimo</label>
             )}
             <div className="total">
-              <span className="lbl">Total</span><b data-testid="total">{formatarReais(resumo.total)}</b>
+              <span className="lbl">Total</span><b data-testid="total"><Numero valor={resumo.total} formatar={formatarReais} /></b>
               <small>{rotuloItens} · válido até {formatarData(validadeAte(o)).slice(0, 5)}</small>
             </div>
             <div className="pag">
               <div>
-                <span className="lbl">Entrada</span><b data-testid="entrada-valor">{formatarReais(resumo.entrada)}</b>
+                <span className="lbl">Entrada</span><b data-testid="entrada-valor"><Numero valor={resumo.entrada} formatar={formatarReais} /></b>
                 <span className="entrada-pct">
                   <CampoMedida rotulo="Entrada (%)" semRotuloVisivel valor={o.entradaPct}
                     onChange={(v) => { if (v !== null && v >= 0) { entradaEditada.current = true; atualizar((p) => ({ ...p, entradaPct: Math.min(100, v) })) } }} /> %
                 </span>
               </div>
-              <div><span className="lbl">Na retirada</span><b data-testid="restante-valor">{formatarReais(resumo.restante)}</b><small>restante</small></div>
+              <div><span className="lbl">Na retirada</span><b data-testid="restante-valor"><Numero valor={resumo.restante} formatar={formatarReais} /></b><small>restante</small></div>
             </div>
             <div className="orc-lucro">
               <div className="l1">
                 <span>Lucro estimado</span>
-                <b className={resumo.lucro < 0 ? 'alerta' : undefined}><span data-testid="lucro">{formatarReais(resumo.lucro)}</span>{lucroPct !== null && ` · ${lucroPct}% do preço`}</b>
+                <b className={resumo.lucro < 0 ? 'alerta' : undefined}><span data-testid="lucro"><Numero valor={resumo.lucro} formatar={formatarReais} /></span>{lucroPct !== null && ` · ${lucroPct}% do preço`}</b>
               </div>
               {resumo.lucro < 0 && <small className="alerta">abaixo do custo: o desconto passou do lucro</small>}
               <BarraDivisao legenda partes={[

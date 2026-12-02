@@ -8,6 +8,7 @@ import type { ConfigOrcamento, ItemListaOrcamento } from '@shared/orcamento'
 import { diasEntre, haQuanto } from '@shared/visual'
 import { useAviso } from '../aviso'
 import { CartaoNumero } from '../componentes/Visual'
+import { Numero } from '../movimento'
 import { Dialogo } from '../ui'
 
 const dm = (iso: string): string => formatarData(dataLocal(iso)).slice(0, 5)
@@ -76,17 +77,17 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
       </div>
       {numeros && cfg && (
         <div className="kpis">
-          <CartaoNumero cor="c" icone={Clock} rotulo="Aguardando resposta" valor={numeros.aguardando}
-            lado={<span className="variacao neutro">{formatarReais(numeros.valorAguardando)}</span>}
+          <CartaoNumero cor="c" icone={Clock} rotulo="Aguardando resposta" valor={<Numero valor={numeros.aguardando} />}
+            lado={<span className="variacao neutro"><Numero valor={numeros.valorAguardando} formatar={formatarReais} /></span>}
             rodape={<small>orçamentos enviados ao cliente</small>} />
-          <CartaoNumero cor="m" icone={TriangleAlert} rotulo={`Parados há mais de ${cfg.diasParado} dias`} valor={numeros.parados}
+          <CartaoNumero cor="m" icone={TriangleAlert} rotulo={`Parados há mais de ${cfg.diasParado} dias`} valor={<Numero valor={numeros.parados} />}
             destaque={numeros.parados > 0 ? 'alerta' : undefined}
-            lado={<span className="variacao desce">{formatarReais(numeros.valorParados)}</span>}
+            lado={<span className="variacao desce"><Numero valor={numeros.valorParados} formatar={formatarReais} /></span>}
             rodape={<small>para recuperar com uma mensagem</small>} />
-          <CartaoNumero cor="y" icone={Truck} rotulo="Em produção" valor={numeros.producao}
+          <CartaoNumero cor="y" icone={Truck} rotulo="Em produção" valor={<Numero valor={numeros.producao} />}
             lado={maisAntigo !== null && <span className="variacao neutro">o mais antigo: {haQuanto(maisAntigo)}</span>}
             rodape={<small>aguardando entrega</small>} />
-          <CartaoNumero cor="lucro" icone={SquareCheck} rotulo="Aprovados no mês" valor={numeros.aprovadosMes}
+          <CartaoNumero cor="lucro" icone={SquareCheck} rotulo="Aprovados no mês" valor={<Numero valor={numeros.aprovadosMes} />}
             lado={<span className="variacao sobe">{numeros.taxaFechamentoMes}%</span>} progresso={numeros.taxaFechamentoMes}
             rodape={<small>taxa de fechamento de {mes}</small>} />
         </div>

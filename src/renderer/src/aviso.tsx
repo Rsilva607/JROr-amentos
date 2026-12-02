@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Resposta } from '@shared/api'
+import { semMovimento } from './movimento'
 
 export interface AcaoAviso { rotulo: string; aoClicar: () => void }
 
@@ -15,7 +16,18 @@ interface Ctx {
 const Contexto = createContext<Ctx | null>(null)
 
 export function AvisoProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [aviso, setAviso] = useState<{ tipo: 'erro' | 'info'; texto: string; acao?: AcaoAviso } | null>(null)
+  const [aviso, setAvisoJa] = useState<{ n: number; tipo: 'erro' | 'info'; texto: string; acao?: AcaoAviso; saindo?: boolean } | null>(null)
+  const contador = useRef(0)
+  // cada aviso novo ganha um número: entra de novo com a mola e não é apagado pela saída do anterior
+  const setAviso = useCallback((a: { tipo: 'erro' | 'info'; texto: string; acao?: AcaoAviso }) => setAvisoJa({ ...a, n: ++contador.current }), [])
+  /** Fecha deslizando; o aviso só sai da tela quando a animação termina. */
+  const fechar = (): void => {
+    if (!aviso) return
+    if (semMovimento()) { setAvisoJa(null); return }
+    const n = aviso.n
+    setAvisoJa((a) => (a && a.n === n ? { ...a, saindo: true } : a))
+    setTimeout(() => setAvisoJa((a) => (a && a.n === n ? null : a)), 220)
+  }
 
   const chamar = useCallback(async <T,>(p: Promise<Resposta<T>>): Promise<T | undefined> => {
     try {
@@ -44,10 +56,10 @@ export function AvisoProvider({ children }: { children: ReactNode }): React.JSX.
     <Contexto.Provider value={valor}>
       {children}
       {aviso && (
-        <div className={`faixa-aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
+        <div key={aviso.n} className={`faixa-aviso ${aviso.tipo}${aviso.saindo ? ' sai' : ''}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
           <span>{aviso.texto}</span>
           {aviso.acao && <button type="button" className="btn peq" onClick={aviso.acao.aoClicar}>{aviso.acao.rotulo}</button>}
-          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)}>×</button>
+          <button type="button" aria-label="Fechar aviso" onClick={fechar}>×</button>
         </div>
       )}
     </Contexto.Provider>

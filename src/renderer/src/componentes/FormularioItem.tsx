@@ -8,6 +8,7 @@ import type { Acabamento, Material, Produto } from '@shared/motor/tipos'
 import { CampoMedida } from '../CampoMedida'
 import { CampoReais } from '../CampoReais'
 import { useLista } from '../useLista'
+import { usePilula } from '../movimento'
 
 const num = (n: number): string => formatarNumero(Math.round(n * 1000) / 1000, 3).replace(/,?0+$/, '')
 
@@ -21,6 +22,7 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
   const { lista: materiais } = useLista<Material>(() => window.api.listarMateriais())
   const { lista: todosAcabs } = useLista<Acabamento>(() => window.api.listarAcabamentos())
   const [modoAlvo, setModoAlvo] = useState(valor.precoAlvo !== null)
+  const segRef = usePilula<HTMLDivElement>()
   const set = (p: Partial<ItemEntrada>): void => onChange({ ...valor, ...p })
 
   const matLote = useMemo(() => {
@@ -135,7 +137,7 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
           {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: Math.max(0, v ?? 0) })} />}
           <div className="campo fi-como">
             <span className="rot" aria-hidden>Como definir o preço</span>
-            <div className="seg" role="group" aria-label="Como definir o preço">
+            <div ref={segRef} className="seg" role="group" aria-label="Como definir o preço">
               <button type="button" aria-pressed={!modoAlvo} onClick={() => trocarModo(false)}>Lucro %</button>
               <button type="button" aria-pressed={modoAlvo} onClick={() => trocarModo(true)}>Preço alvo (R$)</button>
             </div>

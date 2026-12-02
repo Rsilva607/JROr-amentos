@@ -11,6 +11,7 @@ import { CLASSE_ST } from '../comum'
 import { Avatar, BarraDivisao, CartaoNumero, MiniGrafico, Progresso, Variacao } from '../componentes/Visual'
 import { ICONES } from '../ui'
 import { useLista } from '../useLista'
+import { Numero } from '../movimento'
 
 type Filtro = 'todos' | 'producao' | 'entregue'
 const FILTROS: { id: Filtro; rotulo: string }[] = [{ id: 'todos', rotulo: 'Todos' }, { id: 'producao', rotulo: 'Em produção' }, { id: 'entregue', rotulo: 'Entregues' }]
@@ -71,9 +72,12 @@ function Colunas({ meses, rels }: { meses: Periodo[]; rels: Relatorio[] }): Reac
         const x = ml + slot * i + (slot - bw) / 2, ult = i === n - 1
         const lucro = Math.max(0, Math.min(r.lucro, r.faturamento))
         return (
-          <g key={meses[i].de}>
-            <rect x={x} y={y(r.faturamento)} width={bw} height={y(lucro) - y(r.faturamento)} rx="4" style={{ fill: 'var(--c)', opacity: ult ? 0.9 : 0.35 }} />
-            <rect x={x} y={y(lucro)} width={bw} height={y(0) - y(lucro)} style={{ fill: 'var(--lucro)', opacity: ult ? 1 : 0.45 }} />
+          <g key={i}>
+            {/* cresce do chão ao abrir a tela; chave pela posição: ao trocar o período a coluna muda de altura em vez de nascer de novo */}
+            <g className="col" style={{ animationDelay: `${i * 40}ms` }}>
+              <rect x={x} y={y(r.faturamento)} width={bw} height={y(lucro) - y(r.faturamento)} rx="4" style={{ fill: 'var(--c)', opacity: ult ? 0.9 : 0.35 }} />
+              <rect x={x} y={y(lucro)} width={bw} height={y(0) - y(lucro)} style={{ fill: 'var(--lucro)', opacity: ult ? 1 : 0.45 }} />
+            </g>
             <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="11.5" fontWeight={ult ? 700 : 500} style={{ fill: ult ? 'var(--texto)' : 'var(--texto3)' }}>{MES_CURTO[mesDe(meses[i])]}</text>
             {ult && r.faturamento > 0 && <text x={x + bw / 2} y={y(r.faturamento) - 7} textAnchor="middle" fontSize="11.5" fontWeight="700" style={{ fill: 'var(--texto)' }}>{emMil(r.faturamento)}</text>}
           </g>
@@ -201,26 +205,26 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
         <>
           <div className="kpis">
             <CartaoNumero
-              cor="c" icone={Banknote} rotulo="Faturamento" valor={formatarReais(rel.faturamento)}
+              cor="c" icone={Banknote} rotulo="Faturamento" valor={<Numero valor={rel.faturamento} formatar={formatarReais} />}
               lado={historico && <MiniGrafico valores={historico.map((h) => h.faturamento)} cor="var(--c)" />}
               rodape={anterior
                 ? <><small>vs {formatarReais(anterior.faturamento)} em {nomeAnterior}</small><Variacao pct={variacaoPct(rel.faturamento, anterior.faturamento)} /></>
                 : <small>orçado no período: {formatarReais(rel.orcadoValor)}</small>}
             />
             <CartaoNumero
-              cor="lucro" icone={TrendingUp} rotulo="Lucro" valor={formatarReais(rel.lucro)} destaque={rel.lucro < 0 ? 'alerta' : 'lucro'}
+              cor="lucro" icone={TrendingUp} rotulo="Lucro" valor={<Numero valor={rel.lucro} formatar={formatarReais} />} destaque={rel.lucro < 0 ? 'alerta' : 'lucro'}
               lado={historico && <MiniGrafico valores={historico.map((h) => h.lucro)} cor="var(--lucro)" />}
               rodape={<><small>{porcentagem(rel.lucro, rel.faturamento)} do faturamento</small>{anterior && <Variacao pct={variacaoPct(rel.lucro, anterior.lucro)} />}</>}
             />
             <CartaoNumero
               cor="m" icone={ClipboardCheck} rotulo="Pedidos aprovados"
-              valor={<>{rel.aprovados} <small className="rel-de">de {rel.orcados}</small></>}
+              valor={<><Numero valor={rel.aprovados} /> <small className="rel-de">de {rel.orcados}</small></>}
               lado={anterior && <Pontos dif={rel.taxaFechamento - anterior.taxaFechamento} />}
               progresso={rel.taxaFechamento}
               rodape={<small>{rel.taxaFechamento}% de fechamento{anterior && ` · ${nomeAnterior} foi ${anterior.taxaFechamento}%`}</small>}
             />
             <CartaoNumero
-              cor="y" icone={Package} rotulo="Gasto com material" valor={formatarReais(rel.material)}
+              cor="y" icone={Package} rotulo="Gasto com material" valor={<Numero valor={rel.material} formatar={formatarReais} />}
               lado={<span className="tag est">estimado</span>}
               rodape={<><small>+ {formatarReais(rel.instalacaoArte)} instalação e arte</small>{anterior && <Variacao pct={variacaoPct(rel.material, anterior.material)} neutro />}</>}
             />
