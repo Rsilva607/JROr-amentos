@@ -66,9 +66,8 @@ input.busca { width: 280px; }
 .frase .campo { width: 150px; }
 
 /* aviso / banner */
-.faixa-aviso { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 60; max-width: 640px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 8px 28px rgba(0, 0, 0, .16); }
-.faixa-aviso.erro { background: var(--erro-bg); border: 1px solid var(--erro-borda); color: var(--erro-texto); }
-.faixa-aviso.info { background: var(--bg); border: 1px solid var(--borda); color: var(--texto); }
+.pilha-avisos { position: fixed; right: 24px; bottom: 24px; z-index: 60; width: min(400px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.faixa-aviso { pointer-events: auto; }
 .faixa-aviso button { background: none; border: 0; cursor: pointer; font-size: 18px; line-height: 1; color: inherit; }
 .aviso { font-size: 12px; background: var(--aviso-bg); border: 1px solid var(--aviso-borda); color: var(--aviso-texto); border-radius: 7px; padding: 8px 10px; }
 

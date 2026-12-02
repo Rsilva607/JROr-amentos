@@ -97,12 +97,6 @@ textarea:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
 .resumo .pag small { display: block; margin-top: 4px; font-size: 12px; color: var(--texto3); }
 .resumo .entrada-pct { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; color: var(--texto3); }
 .resumo .entrada-pct .campo { width: 52px; }
-.orc-lucro { border-radius: 10px; background: var(--lucro-suave); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.orc-lucro .l1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
-.orc-lucro .l1 b { color: var(--lucro); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.orc-lucro .divisao { margin: 0; height: 8px; }
-.orc-lucro .divisao-legenda { gap: 10px; font-size: 11.5px; }
-.orc-lucro .divisao-legenda i { width: 8px; height: 8px; border-radius: 2px; }
 .resumo .recalc { align-self: center; font-size: 12px; margin-top: 2px; }
 table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius: 8px; }
 
@@ -188,5 +182,64 @@ table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius
 }
 .resumo .desc-ctl .pre { display: none; }
 .chk input[type=checkbox] { margin: 0; }
-.orc-lucro .l1 b.alerta { color: var(--alerta); }
-.orc-lucro small.alerta { display: block; color: var(--alerta); font-size: 12px; margin-top: 2px; }
+/* lucro: anel com a % do preço; clique abre o detalhamento (protótipo .superpowers/prototipo/marked/prototipo-marked.html) */
+.orc-lucro { --cor-lucro: var(--lucro); border-radius: 12px; background: var(--lucro-suave); transition: background-color .35s; }
+.orc-lucro.baixo { --cor-lucro: var(--perigo); background: var(--perigo-bg); }
+.orc-lucro > button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.orc-lucro > button:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.orc-lucro .anel { width: 46px; height: 46px; flex: none; position: relative; }
+.orc-lucro .anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.orc-lucro .anel circle { fill: none; stroke-width: 5; }
+.orc-lucro .anel .trilho { stroke: color-mix(in srgb, var(--cor-lucro) 18%, transparent); }
+.orc-lucro .anel .cheio { stroke: var(--cor-lucro); stroke-linecap: round; transition: stroke-dashoffset .7s var(--macio), stroke .35s; }
+.orc-lucro .anel b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--cor-lucro); font-variant-numeric: tabular-nums; }
+.orc-lucro .txt { flex: 1; min-width: 0; font-size: 13px; color: var(--texto2); }
+.orc-lucro .txt strong { display: block; font-size: 16px; color: var(--cor-lucro); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color .35s; }
+.orc-lucro .seta { width: 16px; height: 16px; color: var(--texto3); transition: transform .3s var(--macio); }
+.orc-lucro.aberto .seta { transform: rotate(180deg); }
+.orc-lucro small.alerta { display: block; color: var(--perigo); font-size: 12.5px; padding: 0 12px 10px; margin-top: -4px; }
+.orc-lucro .corpo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--macio); }
+.orc-lucro.aberto .corpo { grid-template-rows: 1fr; }
+.orc-lucro .corpo > div { overflow: hidden; min-height: 0; }
+.orc-lucro ul { list-style: none; margin: 0; padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.orc-lucro li { font-size: 12.5px; color: var(--texto2); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s var(--macio); }
+.orc-lucro.aberto li { opacity: 1; transform: none; }
+.orc-lucro.aberto li:nth-child(2) { transition-delay: .05s; }
+.orc-lucro.aberto li:nth-child(3) { transition-delay: .1s; }
+.orc-lucro.aberto li:nth-child(n+4) { transition-delay: .15s; }
+.orc-lucro li .r { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.orc-lucro li .r b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.orc-lucro li .barra { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--texto) 8%, transparent); overflow: hidden; }
+.orc-lucro li .barra i { display: block; height: 100%; border-radius: 6px; transition: width .6s var(--macio); }
+
+/* total que rola: cada dígito numa fita que gira até o novo */
+.rola { display: inline-flex; }
+.rola-vis { display: inline-flex; line-height: 1.15; }
+.rola .d { position: relative; overflow: hidden; height: 1.15em; }
+.rola .d .largura { visibility: hidden; }
+.rola .fita { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; text-align: center; transition: transform .65s var(--mola); }
+.rola .fita span { height: 1.15em; }
+.rola .s { white-space: pre; }
+
+/* Salvar com etapas: o texto troca de baixo para cima com desfoque; verde "Salvo R$ …" no fim */
+.salvar-etapas .etapas-salvar { display: grid; }
+.salvar-etapas .etapa { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; visibility: hidden; }
+.salvar-etapas .etapa.vis { visibility: visible; }
+/* só anima quando troca (há uma saindo): ao abrir a tela o "Salvar" já nasce parado */
+.salvar-etapas .etapas-salvar:has(.saiu) .etapa.vis { animation: etapa-entra .4s var(--macio) both; }
+.salvar-etapas .etapa.saiu { visibility: visible; animation: etapa-sai .3s var(--macio) forwards; }
+@keyframes etapa-entra { from { opacity: 0; transform: translateY(70%); filter: blur(4px); } }
+@keyframes etapa-sai { to { opacity: 0; transform: translateY(-70%); filter: blur(4px); visibility: hidden; } }
+.salvar-etapas .gira { width: 13px; height: 13px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; opacity: .85; animation: etapa-gira .7s linear infinite; }
+@keyframes etapa-gira { to { transform: rotate(360deg); } }
+.salvar-etapas .valor { opacity: .85; font-weight: 500; font-variant-numeric: tabular-nums; }
+.btn.ponto.salvar-etapas { transition: background-color .35s, color .35s; }
+.btn.ponto.salvar-etapas.ocupado { cursor: progress; }
+.btn.ponto.salvar-etapas.ocupado::after, .btn.ponto.salvar-etapas.ocupado .tinta { display: none; }
+.btn.ponto.salvar-etapas.feito { background: var(--ok); border-color: var(--ok); color: var(--inv); cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orc-lucro .anel .cheio, .orc-lucro .corpo, .orc-lucro li, .orc-lucro .seta, .orc-lucro li .barra i { transition: none; }
+  .salvar-etapas .etapa.vis, .salvar-etapas .gira { animation: none !important; }
+  .salvar-etapas .etapa.saiu { visibility: hidden; animation: none; }
+}

@@ -20,7 +20,7 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
 const PONTO: Record<StatusOrcamento, string> = { aguardando: 'var(--y)', producao: 'var(--c)', entregue: 'var(--ok)', cancelado: 'var(--texto3)' }
 
 export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number, opcoes?: OpcoesAbrir) => void }): React.JSX.Element {
-  const { chamar, tentar, informar } = useAviso()
+  const { chamar, tentar, avisar } = useAviso()
   const { lista, carregando } = useLista<ItemListaOrcamento>(() => window.api.listarOrcamentos())
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -64,7 +64,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
 
   async function whatsapp(o: ItemListaOrcamento): Promise<void> {
     const url = linkWhatsapp(o.telefone, '')
-    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
+    if (url === null) { avisar('atencao', 'Informe o WhatsApp do cliente com DDD'); return }
     await tentar(window.sistema.abrirWhatsapp(url))
   }
 

@@ -132,7 +132,7 @@ function Texto({ rotulo, valor, onChange, classe }: { rotulo: string; valor: str
 
 /** Liga o acesso pelo celular neste computador, define o PIN e mostra o endereço para digitar no celular. */
 function SecaoCelular(): React.JSX.Element {
-  const { chamar, informar } = useAviso()
+  const { chamar, avisar } = useAviso()
   const [info, setInfo] = useState<InfoCelular | null>(null)
   const [pin, setPin] = useState('')
   useEffect(() => { void chamar(window.sistema.infoCelular()).then((i) => { if (i) setInfo(i) }) }, [chamar])
@@ -153,7 +153,7 @@ function SecaoCelular(): React.JSX.Element {
         </label>
         <span className="dica">{info.temPin ? 'ligue só no PC do Josevaldo' : 'defina o PIN primeiro'}</span>
       </div>
-      <form className="linha-acoes conf-pin" onSubmit={(e) => { e.preventDefault(); void definir({ pin }).then((ok) => { if (ok) { setPin(''); informar(info.temPin ? 'PIN trocado. Os celulares vão pedir o novo PIN.' : 'PIN salvo') } }) }}>
+      <form className="linha-acoes conf-pin" onSubmit={(e) => { e.preventDefault(); void definir({ pin }).then((ok) => { if (ok) { setPin(''); avisar('ok', info.temPin ? 'PIN trocado. Os celulares vão pedir o novo PIN.' : 'PIN salvo') } }) }}>
         <label className="campo">
           <span className="lbl">{info.temPin ? 'Trocar o PIN' : 'PIN (4 a 8 números)'}</span>
           <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/D/g, ''))} aria-label="PIN do celular" />
@@ -175,7 +175,7 @@ function SecaoCelular(): React.JSX.Element {
 }
 
 export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => void }): React.JSX.Element {
-  const { chamar, tentar, informar } = useAviso()
+  const { chamar, tentar, avisar } = useAviso()
   const [aba, setAba] = useState<Aba>('empresa')
   const [salvo, setSalvo] = useState<Form | null>(null)
   const [form, setForm] = useState<Form | null>(null)
@@ -291,7 +291,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
       const campos = CAMPOS[aba]
       setSalvo((s) => (s ? { ...s, ...Object.fromEntries(campos.map((k) => [k, gravado[k]])) } : s))
       setForm((p) => (p ? { ...p, ...Object.fromEntries(campos.map((k) => [k, gravado[k]])) } : p))
-      informar('Configurações salvas.')
+      avisar('ok', 'Configurações salvas.')
     } finally { ocupado.current = false }
   }
 
@@ -321,7 +321,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
     if (!arq || ocupado.current) return
     ocupado.current = true
     const leitor = new FileReader()
-    leitor.onerror = () => { ocupado.current = false; informar('Não foi possível ler a imagem.') }
+    leitor.onerror = () => { ocupado.current = false; avisar('atencao', 'Não foi possível ler a imagem.') }
     leitor.onload = () => {
       void (async () => {
         try {
@@ -366,7 +366,7 @@ export default function Configuracoes({ onSujo }: { onSujo?: (sujo: boolean) => 
   const backupAgora = (): Promise<void> => executar(async () => {
     const caminho = await chamar(window.sistema.fazerBackupAgora())
     if (caminho === undefined) return
-    informar(`Backup criado: ${caminho.split(/[\\/]/).pop()}`)
+    avisar('ok', `Backup criado: ${caminho.split(/[\\/]/).pop()}`)
     await recarregarInfo()
   })
   const abrirPasta = (): Promise<void> => executar(async () => { await tentar(window.sistema.abrirPastaBackup()) })

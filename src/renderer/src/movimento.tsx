@@ -40,6 +40,34 @@ export function Numero({ valor, formatar = String }: { valor: number; formatar?:
 }
 
 /**
+ * Hodômetro: cada dígito gira na sua fita até o novo (mola). As colunas são casadas pela direita (centavos ficam no lugar)
+ * e continuam as mesmas na tela quando o valor muda, senão a transição é cortada. Sem animação, só o texto.
+ */
+export function Rolante({ texto }: { texto: string }): React.JSX.Element {
+  if (semMovimento()) return <span className="numero">{texto}</span>
+  const cs = [...texto]
+  return (
+    <span className="rola">
+      <span className="so-leitor">{texto}</span>
+      <span className="rola-vis" aria-hidden>
+        {cs.map((ch, k) => {
+          const lugar = cs.length - k
+          if (!/\d/.test(ch)) return <span key={`s${lugar}`} className="s">{ch}</span>
+          return (
+            <span key={`d${lugar}`} className="d">
+              <span className="largura">0</span>
+              <span className="fita" style={{ transform: `translateY(${-Number(ch) * 10}%)` }}>
+                {'0123456789'.split('').map((x) => <span key={x}>{x}</span>)}
+              </span>
+            </span>
+          )
+        })}
+      </span>
+    </span>
+  )
+}
+
+/**
  * Pílula que escorrega até o botão escolhido (aria-pressed="true" ou .ativo) dentro do contêiner.
  * Nasce no lugar, sem escorregar, na primeira vez e quando o contêiner fica visível; acompanha o tamanho.
  */

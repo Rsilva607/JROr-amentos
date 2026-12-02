@@ -70,7 +70,6 @@ input[type=text], input[type=search], select, textarea { border-radius: 10px; tr
 .tag { border-radius: 6px; }
 .modal { border-radius: 20px; box-shadow: 0 2px 6px rgba(0, 0, 0, .08), 0 30px 80px -10px rgba(0, 0, 0, .30); }
 .sugestoes { border-radius: 12px; box-shadow: var(--sombra-erguida); }
-.faixa-aviso { border-radius: 12px; }
 
 /* ----- respiro, listas sem divisórias, campos preenchidos ----- */
 /* A prévia do PDF do cliente (.conf-a4) fica de fora de todas as regras abaixo. */
@@ -307,8 +306,7 @@ b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a
   @keyframes rel-cresce { from { width: 0; } }
 }
 
-/* 8. avisos: entram com uma mola e saem deslizando (o centro na tela vem do "translate", o movimento do "transform") */
-.faixa-aviso { transform: none; translate: -50% 0; }
+/* 8. avisos: entram com uma mola e saem deslizando */
 @media (prefers-reduced-motion: no-preference) {
   .faixa-aviso { animation: aviso-entra .5s var(--mola) both; }
   .faixa-aviso.sai { animation: aviso-sai .22s ease-in both; pointer-events: none; }
@@ -538,20 +536,31 @@ b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a
 @keyframes carga-gira { to { transform: rotate(360deg); } }
 .orc-carregando { width: 100%; max-width: 760px; margin: 0 auto; }
 
-/* aviso de erro: título, texto, "Tentar de novo" e detalhes técnicos escondidos; fio vermelho à esquerda */
-.faixa-aviso.erro { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; width: min(470px, calc(100vw - 32px));
-  background: var(--bg); color: var(--texto); border: 0; border-left: 3px solid var(--perigo); border-radius: 14px; padding: 14px 14px 14px 16px; box-shadow: var(--sombra-erguida); }
-.faixa-aviso.erro .ico { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--erro-bg); color: var(--perigo); }
-.faixa-aviso.erro .ico svg { width: 16px; height: 16px; stroke-width: 2; }
-.faixa-aviso.erro .titulo { font-size: 13.5px; font-weight: 650; padding-top: 5px; overflow-wrap: anywhere; }
-.faixa-aviso.erro p { margin: 0; grid-column: 2; font-size: 12.5px; color: var(--texto2); line-height: 1.5; }
-.faixa-aviso.erro .fechar-aviso { grid-row: 1; grid-column: 3; color: var(--texto3); font-size: 18px; padding: 4px; border-radius: 6px; }
-.faixa-aviso.erro .fechar-aviso:hover { background: var(--sup); }
-.faixa-aviso.erro .acoes-aviso { grid-column: 2; display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-.faixa-aviso.erro .acoes-aviso .btn { font-size: 12px; line-height: 1.2; color: var(--inv); }
-.faixa-aviso.erro details { grid-column: 2; font-size: 12px; color: var(--texto3); margin-top: 2px; }
-.faixa-aviso.erro summary { cursor: pointer; width: max-content; }
-.faixa-aviso.erro code { display: block; margin-top: 6px; padding: 8px 10px; background: var(--sup); border-radius: 8px; font-size: 11.5px; color: var(--texto2); word-break: break-all; font-family: Consolas, "Cascadia Mono", monospace; }
+/* avisos em 4 tipos (protótipo .superpowers/prototipo/marked/prototipo-marked.html): fio colorido à esquerda, ícone redondo,
+   título, texto, ação e fechar; os que não são erro têm a linha do tempo embaixo (pausa com o mouse ou o foco) */
+.faixa-aviso { --cor: var(--c); position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start;
+  background: var(--bg); color: var(--texto); border-radius: 14px; padding: 13px 12px 13px 16px; box-shadow: var(--sombra-erguida); font-size: 13px; }
+.faixa-aviso::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cor); }
+.faixa-aviso.ok { --cor: var(--ok); }
+.faixa-aviso.erro { --cor: var(--perigo); }
+.faixa-aviso.atencao { --cor: #f2c500; }
+.faixa-aviso .ico { grid-row: span 2; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: var(--cor); color: #fff; }
+:root[data-tema="escuro"] .faixa-aviso .ico, .faixa-aviso.atencao .ico { color: #0b0f19; }
+.faixa-aviso .ico svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.faixa-aviso .titulo { font-size: 13.5px; font-weight: 600; padding-top: 2px; overflow-wrap: anywhere; }
+.faixa-aviso p { margin: 0; grid-column: 2; font-size: 12.5px; color: var(--texto2); line-height: 1.45; }
+.faixa-aviso .fechar-aviso { grid-row: 1; grid-column: 3; color: var(--texto3); font-size: 18px; padding: 2px 6px; border-radius: 7px; }
+.faixa-aviso .fechar-aviso:hover { background: var(--sup); color: var(--texto); }
+.faixa-aviso .acoes-aviso { grid-column: 2; display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.faixa-aviso .acoes-aviso .btn { font-size: 12px; line-height: 1.2; }
+.faixa-aviso .acoes-aviso .btn.prim { color: var(--inv); }
+.faixa-aviso details { grid-column: 2; font-size: 12px; color: var(--texto3); margin-top: 2px; }
+.faixa-aviso summary { cursor: pointer; width: max-content; }
+.faixa-aviso code { display: block; margin-top: 6px; padding: 8px 10px; background: var(--sup); border-radius: 8px; font-size: 11.5px; color: var(--texto2); word-break: break-all; font-family: Consolas, "Cascadia Mono", monospace; }
+.faixa-aviso .tempo { position: absolute; left: 4px; right: 0; bottom: 0; height: 2px; background: var(--cor); opacity: .35; transform-origin: left; animation: aviso-tempo 6s linear forwards; }
+.faixa-aviso:is(:hover, :focus-within) .tempo { animation-play-state: paused; }
+@keyframes aviso-tempo { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .faixa-aviso .tempo { display: none; } }
 
 /* erro dentro da tela (Relatórios) */
 .erro-bloco { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 12px; background: var(--erro-bg); }

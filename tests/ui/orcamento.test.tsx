@@ -162,26 +162,95 @@ describe('tela de orçamento', () => {
     expect((salvar.mock.calls[0][0] as Orcamento).pagamento).toEqual(['PIX'])
   })
 
-  test('caixa de lucro mostra % do total e a divisão do valor', async () => {
+  test('anel de lucro: % do preço e, ao clicar, o detalhamento (aria-expanded)', async () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
     await waitFor(() => expect(linhasItens().length).toBe(1))
     const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
-    expect(caixa.textContent).toMatch(/· \d+% do preço/)
-    expect(within(caixa).getByText('Lucro')).toBeTruthy()
-    expect(within(caixa).getByText('Material')).toBeTruthy()
+    expect(caixa.textContent).toMatch(/\d+% do preço/)
+    const anel = within(caixa).getByRole('button', { name: /Lucro estimado/ })
+    expect(anel.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(anel)
+    expect(anel.getAttribute('aria-expanded')).toBe('true')
+    expect(caixa.classList.contains('aberto')).toBe(true)
+    for (const r of ['Material', 'Instalação e arte', 'Desconto dado', 'Lucro']) expect(within(caixa).getByText(r)).toBeTruthy()
+    expect(within(caixa).queryByText('Terceirizado')).toBeNull()
   })
 
-  test('desconto maior que o lucro: lucro negativo em alerta com o aviso', async () => {
+  test('anel de lucro: terceirizado aparece à parte e sai do material', async () => {
+    const t = { fornecedorId: 3, fornecedorNome: 'Gráfica Parceira', custo: 4000 }
+    const entrada = { ...vazio, descricaoLivre: 'Cartão de visita', precoManual: 10000, terceirizado: t }
+    const it = itemDoCalculo(entrada, calcularItem(entrada, cad), null)
+    instalarApi([salvo([it])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
+    const valor = (r: string): string => (within(caixa).getByText(r).nextElementSibling?.textContent ?? '').replace(/ /g, ' ')
+    expect(valor('Terceirizado')).toBe('R$ 40,00')
+    expect(valor('Material')).toBe('R$ 0,00')
+  })
+
+  test('lucro abaixo de 30% do preço fica vermelho com a frase', async () => {
     instalarApi([salvo([cavalete()])])
     await montar(1)
     await waitFor(() => expect(linhasItens().length).toBe(1))
     const caixa = screen.getByTestId('lucro').closest('.orc-lucro') as HTMLElement
-    expect(caixa.querySelector('.alerta')).toBeNull()
+    expect(caixa.classList.contains('baixo')).toBe(false)
     fireEvent.change(campo('Desconto'), { target: { value: '240' } })
     await waitFor(() => expect(txt('lucro')).toMatch(/-/))
-    expect(screen.getByTestId('lucro').closest('b')?.classList.contains('alerta')).toBe(true)
-    expect(caixa.textContent).toContain('abaixo do custo: o desconto passou do lucro')
+    expect(caixa.classList.contains('baixo')).toBe(true)
+    expect(caixa.textContent).toContain('Lucro baixo: menos de 30% do preço. Confira o desconto.')
+  })
+
+  test('Salvar mostra as etapas, o verde "Salvo R$ …" e volta; erro volta direto', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    const b = botao('Salvar')
+    const vis = (): string => b.querySelector('.rotulo .etapa.vis')?.textContent ?? ''
+    fireEvent.click(b)
+    expect(vis()).toBe('Conferindo os itens')
+    expect(b.getAttribute('aria-busy')).toBe('true')
+    await waitFor(() => expect(vis()).toBe('Calculando o total'))
+    await waitFor(() => expect(vis()).toBe('Gravando no banco'))
+    await waitFor(() => expect(vis().replace(/ /g, ' ')).toBe(' Salvo R$ 250,00'), { timeout: 2000 })
+    expect(b.getAttribute('aria-busy')).toBeNull()
+    await waitFor(() => expect(vis()).toMatch(/Salvar/), { timeout: 3000 })
+    expect(salvar).toHaveBeenCalledTimes(1)
+
+    salvar.mockImplementationOnce(async () => ({ ok: false, erro: 'falhou' }))
+    fireEvent.click(b)
+    await screen.findByRole('alert')
+    await waitFor(() => expect(vis()).toMatch(/Salvar/))
+    expect(b.classList.contains('feito')).toBe(false)
+  })
+
+  test('PDF e status salvam sem as etapas do Salvar', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+    fireEvent.click(botao(/^PDF do cliente/))
+    await screen.findByText('PDF salvo', { selector: '.titulo' })
+    expect(salvar).toHaveBeenCalledTimes(1)
+    expect(botao('Salvar').classList.contains('ocupado')).toBe(false)
+  })
+
+  test('aguardando que vence em até 2 dias: aviso de atenção com "Chamar" (o WhatsApp da tela)', async () => {
+    const data = new Date(); data.setDate(data.getDate() - 6)
+    const iso = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`
+    instalarApi([salvo([cavalete()], { data: iso, validadeDias: 7, cliente: { ...cli, nome: 'Erika', telefone: '(67) 99812-4410' } })])
+    await montar(1)
+    const aviso = await screen.findByRole('status')
+    expect(aviso.classList.contains('atencao')).toBe(true)
+    expect(aviso.textContent).toContain('Orçamento vence em 1 dia')
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Chamar' }))
+    await waitFor(() => expect(zap).toHaveBeenCalledTimes(1))
+  })
+
+  test('aguardando com validade longe: sem aviso de vencimento', async () => {
+    instalarApi([salvo([cavalete()])])
+    await montar(1)
+    await waitFor(() => expect(linhasItens().length).toBe(1))
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   test('ocultar unitário mostra ••••• na linha', async () => {

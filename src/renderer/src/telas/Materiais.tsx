@@ -30,7 +30,7 @@ function separarCusto(texto: string | null): { valor: string; sufixo: string } {
 function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
   categorias: string[]; materiais: Material[]; aoFechar: () => void; aoConcluir: () => Promise<void>
 }): React.JSX.Element {
-  const { chamar, informar } = useAviso()
+  const { chamar, avisar } = useAviso()
   const [categoria, setCategoria] = useState(categorias[0] ?? '')
   const [pct, setPct] = useState<number | null>(null)
   const [confirmando, setConfirmando] = useState(false)
@@ -40,7 +40,7 @@ function Reajuste({ categorias, materiais, aoFechar, aoConcluir }: {
     if (pct === null) return
     const n = await chamar(window.api.reajustarCategoria(categoria, pct))
     if (n === undefined) return
-    informar(`${n} ${n === 1 ? 'material reajustado' : 'materiais reajustados'} em ${categoria}.`)
+    avisar('ok', `${n} ${n === 1 ? 'material reajustado' : 'materiais reajustados'} em ${categoria}.`)
     await aoConcluir()
   }
 

@@ -68,8 +68,8 @@ function Conteudo({ tela, onNovo, onNovoDe, onAbrir, onSujo }: { tela: Tela; onN
 
 /** Mostra os avisos que o processo principal manda (ex.: backup automático que falhou). */
 function AvisosDoSistema(): null {
-  const { informar } = useAviso()
-  useEffect(() => window.sistema?.aoAvisoSistema?.(informar), [informar])
+  const { avisar } = useAviso()
+  useEffect(() => window.sistema?.aoAvisoSistema?.((texto) => avisar('atencao', texto)), [avisar])
   return null
 }
 

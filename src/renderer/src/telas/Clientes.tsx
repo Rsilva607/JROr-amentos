@@ -69,7 +69,7 @@ function Campo({ rotulo, valor, onChange, dica, autoFocus }: {
 export default function Clientes({ onAbrir, onNovoOrcamento }: {
   onAbrir: (id: number, opcoes?: OpcoesAbrir) => void; onNovoOrcamento: (cliente: Cliente) => void
 }): React.JSX.Element {
-  const { chamar, tentar, informar } = useAviso()
+  const { chamar, tentar, avisar } = useAviso()
   // só vira "carregado" se a carga deu certo: com falha o aviso já apareceu e não faz sentido dizer que não há clientes
   const [lista, setLista] = useState<ClienteLista[]>([])
   const [carregado, setCarregado] = useState(false)
@@ -139,7 +139,7 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
 
   async function whatsapp(c: Cliente): Promise<void> {
     const url = linkWhatsapp(c.telefone, '')
-    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
+    if (url === null) { avisar('atencao', 'Informe o WhatsApp do cliente com DDD'); return }
     await tentar(window.sistema.abrirWhatsapp(url))
   }
   async function duplicar(o: ItemListaOrcamento): Promise<void> {

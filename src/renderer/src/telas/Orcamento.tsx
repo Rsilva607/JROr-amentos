@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  AlertTriangle, CalendarDays, Check, Eye, EyeOff, List, Paperclip, Pencil, Plus, Shirt, Tag, Trash2, User,
+  AlertTriangle, CalendarDays, Check, ChevronDown, Eye, EyeOff, List, Paperclip, Pencil, Plus, Shirt, Tag, Trash2, User,
 } from 'lucide-react'
 import { temCamiseta, totalPecas } from '@shared/ficha'
 import type { FichaCamisetas } from '@shared/ficha'
@@ -8,7 +8,7 @@ import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import type { Acabamento, Config, Material, Produto } from '@shared/motor/tipos'
 import { entradaPadrao } from '@shared/motor/orcamento'
 import {
-  dataLocal, divisaoValor, ehOs, estaVencido, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao,
+  dataLocal, diasEntre, divisaoValor, ehOs, estaVencido, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemWhatsapp, orcamentoVazio, prazoPadrao,
   recalcular, resumir, telefoneWhatsapp, validadeAte,
 } from '@shared/orcamento'
 import type {
@@ -19,14 +19,14 @@ import { CampoMedida } from '../CampoMedida'
 import { CampoReais } from '../CampoReais'
 import { montarCadastro } from '../cadastro'
 import { AdicionarProduto } from '../componentes/AdicionarProduto'
-import { Avatar, BarraDivisao } from '../componentes/Visual'
+import { Avatar } from '../componentes/Visual'
 import { BotaoEnvio, BotaoFogo, BotaoImpressao, BotaoPonto, TEMPO_QUEIMA, useAndamento } from '../componentes/Botoes'
 import { useAnexo } from '../pdf/AnexoPdf'
 import { Dialogo, ICONES } from '../ui'
 import { atendenteLembrado, lembrarAtendente } from '../atendente'
 import { useLista } from '../useLista'
 import { Carregando } from '../componentes/Estados'
-import { Numero, semMovimento, usePilula } from '../movimento'
+import { Numero, Rolante, semMovimento, usePilula } from '../movimento'
 
 interface Membro { id: number; nome: string; ativo: boolean }
 
@@ -84,6 +84,14 @@ const ETAPAS: { status: StatusOrcamento; rotulo: string }[] = [
   { status: 'aguardando', rotulo: 'Aguardando' }, { status: 'producao', rotulo: 'Em produção' }, { status: 'entregue', rotulo: 'Entregue' },
 ]
 
+/** Salvar com etapas (só no clique e no Ctrl+S): cada etapa fica ao menos ETAPA_MS na tela; o verde "Salvo" fica SALVO_MS. */
+const ETAPAS_SALVAR = ['Conferindo os itens', 'Calculando o total', 'Gravando no banco']
+const ETAPA_MS = 350
+const SALVO_MS = 1800
+const espera = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+/** Abaixo disto (% do preço) o lucro fica vermelho. */
+const LUCRO_BAIXO = 30
+
 /** Ex.: "Ficha: 30 peças (2 modelos)". */
 function textoFicha(f: FichaCamisetas): string {
   const n = totalPecas(f)
@@ -94,7 +102,7 @@ function textoFicha(f: FichaCamisetas): string {
 interface Props { id: number | null; onSujo?: (sujo: boolean) => void; /** Aberto por Duplicar de um orçamento vencido. */ copiaVencida?: boolean; /** Orçamento novo já com este cliente (vindo da ficha do cliente). */ clienteInicial?: Cliente }
 
 export default function Orcamento({ id, onSujo, copiaVencida = false, clienteInicial }: Props): React.JSX.Element {
-  const { chamar, tentar, informar } = useAviso()
+  const { chamar, tentar, informar, avisar } = useAviso()
   const { lista: produtos } = useLista<Produto>(() => window.api.listarProdutos())
   const { lista: categorias } = useLista<{ nome: string; icone: string }>(() => window.api.listarCategorias())
   const [config, setConfig] = useState<Config | null>(null)
@@ -129,6 +137,10 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const andPdf = useAndamento()
   const andPdfInterno = useAndamento()
   const [queimando, setQueimando] = useState(false)
+  // Salvar com etapas: q = 0 normal, 1 a 3 as etapas, 4 "Salvo"; antes = a que está saindo (sobe e some)
+  const [salvarVis, setSalvarVis] = useState({ q: 0, antes: -1, total: 0 })
+  const mostrandoEtapas = useRef(false)
+  const [lucroAberto, setLucroAberto] = useState(false)
   // itens: o novo entra deslizando; o removido encolhe e some antes de sair da lista
   const [saindo, setSaindo] = useState<string[]>([])
   const vistos = useRef<Set<string> | null>(null)
@@ -182,10 +194,18 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
         setTipoDesc(l.desconto?.tipo ?? 'reais')
         setO(l); setSnap(JSON.stringify(l))
         if (l.status === 'entregue' && l.entregueEm) setEntregueEm(l.entregueEm)
+        // aguardando que vence em até 2 dias (ou já venceu): lembra de chamar o cliente
+        const dias = l.validadeDias - diasEntre(l.data, hojeLocal())
+        if (l.status === 'aguardando' && dias <= 2) {
+          avisar('atencao', dias < 0 ? 'Orçamento venceu' : dias === 0 ? 'Orçamento vence hoje' : `Orçamento vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`, {
+            texto: `${dias < 0 ? 'Venceu em' : 'Válido até'} ${formatarData(validadeAte(l))}. Vale chamar o cliente no WhatsApp.`,
+            acao: { rotulo: 'Chamar', aoClicar: () => { if (montado.current) zapRef.current() } },
+          })
+        }
       }
     })()
     return () => { vivo = false }
-  }, [id, chamar, setSnap, tentativa])
+  }, [id, chamar, avisar, setSnap, tentativa])
 
   // ---------- alterações ----------
   const comDerivados = useCallback((novo: OrcamentoDados): OrcamentoDados => {
@@ -323,10 +343,44 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const salvarRef = useRef(salvar)
   salvarRef.current = salvar
 
+  /**
+   * Salvar do botão e do Ctrl+S: grava já e o botão mostra as etapas (cada uma ao menos ETAPA_MS para dar para ler; a última
+   * espera o banco), depois o verde "Salvo R$ …" e volta. Erro: volta direto (o aviso de erro vem do salvar).
+   * Clique de novo no meio: só grava, sem recomeçar as etapas. Os outros caminhos (status, PDF, WhatsApp) chamam salvar() direto.
+   */
+  async function salvarComEtapas(): Promise<void> {
+    if (mostrandoEtapas.current) { void salvar(); return }
+    const enviado = oRef.current
+    if (!enviado || !config) return
+    mostrandoEtapas.current = true
+    const ir = (q: number, total = 0): void => { if (montado.current) setSalvarVis((v) => ({ q, antes: v.q, total })) }
+    const fim = salvar()
+    let ok: boolean | undefined
+    void fim.then((v) => { ok = v })
+    // erro corta a etapa na hora; deu certo, a etapa ainda fica o mínimo
+    const etapa = (): Promise<unknown> => Promise.race([espera(ETAPA_MS), fim.then((v) => (v ? espera(ETAPA_MS) : undefined))])
+    try {
+      for (const q of [1, 2, 3]) {
+        ir(q)
+        await etapa()
+        if (ok === false) break
+      }
+      if (await fim) {
+        ir(4, resumir(enviado, config).total)
+        await espera(SALVO_MS)
+      }
+    } finally {
+      ir(0)
+      mostrandoEtapas.current = false
+    }
+  }
+  const salvarComEtapasRef = useRef(salvarComEtapas)
+  salvarComEtapasRef.current = salvarComEtapas
+
   /** Recusa o envio (PDF/WhatsApp) quando o orçamento não está pronto; devolve true se recusou. */
   function recusaEnvio(atual: OrcamentoDados): boolean {
-    if (atual.itens.length === 0) { informar('Adicione pelo menos um item'); return true }
-    if (atual.itens.some((i) => i.calculado.total === null)) { informar('Há itens sem preço — revise antes de enviar'); return true }
+    if (atual.itens.length === 0) { avisar('atencao', 'Adicione pelo menos um item'); return true }
+    if (atual.itens.some((i) => i.calculado.total === null)) { avisar('atencao', 'Há itens sem preço — revise antes de enviar'); return true }
     return false
   }
   /** Novo ou com alterações: grava antes de gerar PDF/mensagem, para tudo sair com o total salvo. */
@@ -360,7 +414,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     const caminho = await chamar(window.sistema.salvarPdfCliente(orcId))
     if (caminho === undefined || caminho === null) return false
     await registrarEnvio(orcId)
-    informar('PDF salvo', { rotulo: 'Abrir PDF', aoClicar: () => { void chamar(window.sistema.abrirArquivo(caminho)) } })
+    avisar('ok', 'PDF salvo', { acao: { rotulo: 'Abrir PDF', aoClicar: () => { void chamar(window.sistema.abrirArquivo(caminho)) } } })
     return true
   }
 
@@ -374,7 +428,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     if (orcId === null || orcId === undefined) return false
     const caminho = await chamar(window.sistema.salvarPdfInterno(orcId))
     if (caminho === undefined || caminho === null) return false
-    informar('PDF interno salvo e aberto')
+    avisar('ok', 'PDF interno salvo e aberto')
     return true
   }
 
@@ -382,9 +436,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     const atual = oRef.current
     if (!atual || !cfg || !config) return
     if (recusaEnvio(atual)) return
-    if (telefoneWhatsapp(atual.cliente.telefone) === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
+    if (telefoneWhatsapp(atual.cliente.telefone) === null) { avisar('atencao', 'Informe o WhatsApp do cliente com DDD'); return }
     void andZap.rodar(enviarWhatsappJa)
   }
+  const zapRef = useRef(enviarWhatsapp)
+  zapRef.current = enviarWhatsapp
   /** true quando a conversa abriu. */
   async function enviarWhatsappJa(): Promise<boolean> {
     const atual = oRef.current
@@ -393,7 +449,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     const final = oRef.current
     if (!final) return false
     const url = linkWhatsapp(final.cliente.telefone, mensagemWhatsapp(cfg.mensagemWhatsapp, final, resumir(final, config).total))
-    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return false }
+    if (url === null) { avisar('atencao', 'Informe o WhatsApp do cliente com DDD'); return false }
     if (!(await tentar(window.sistema.abrirWhatsapp(url)))) return false
     if (final.id !== null) await registrarEnvio(final.id)
     return true
@@ -480,20 +536,20 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   }
 
   // ---------- atalhos ----------
-  const pdfRef = useRef({ cliente: gerarPdf, interno: gerarPdfInterno, avisar: informar })
-  pdfRef.current = { cliente: gerarPdf, interno: gerarPdfInterno, avisar: informar }
+  const pdfRef = useRef({ cliente: gerarPdf, interno: gerarPdfInterno, avisar })
+  pdfRef.current = { cliente: gerarPdf, interno: gerarPdfInterno, avisar }
   useEffect(() => {
     const tecla = (e: KeyboardEvent): void => {
       if (document.querySelector('[role="dialog"]')) return
       const ctrl = e.ctrlKey || e.metaKey
-      if (ctrl && e.key.toLowerCase() === 's') { e.preventDefault(); void salvarRef.current() }
+      if (ctrl && e.key.toLowerCase() === 's') { e.preventDefault(); void salvarComEtapasRef.current() }
       else if (ctrl && e.key.toLowerCase() === 'p') {
         e.preventDefault()   // sem o "imprimir" do Electron
         if (e.repeat) return
         // Ctrl+Shift+P = PDF interno, só de orçamento já salvo (igual ao botão, que só aparece depois de salvar)
         if (!e.shiftKey) void pdfRef.current.cliente()
         else if (oRef.current?.id != null) void pdfRef.current.interno()
-        else pdfRef.current.avisar('Salve o orçamento para gerar o PDF interno')
+        else pdfRef.current.avisar('atencao', 'Salve o orçamento para gerar o PDF interno')
       }
       else if (e.key === 'F2') { e.preventDefault(); setEditar(null); setAdicionar(true) }
     }
@@ -531,6 +587,25 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   }
   const divisao = divisaoValor(o, resumo)
   const lucroPct = resumo.total > 0 ? Math.round((resumo.lucro / resumo.total) * 100) : null
+  const lucroBaixo = lucroPct !== null && lucroPct < LUCRO_BAIXO
+  // detalhamento do lucro: o material sem o terceirizado, que aparece à parte; a mão de obra em R$ já está dentro do lucro
+  const validos = o.itens.filter((i) => i.calculado.total !== null)
+  const terceirizado = validos.reduce((s, i) => s + (i.calculado.terceirizado?.custo ?? 0), 0)
+  const maoDeObraReais = validos.reduce((s, i) => s + (i.calculado.maoDeObraValor ?? 0), 0)
+  const partesLucro = [
+    { rotulo: 'Material', valor: divisao.material - terceirizado, cor: 'var(--c)' },
+    ...(terceirizado > 0 ? [{ rotulo: 'Terceirizado', valor: terceirizado, cor: 'var(--m)' }] : []),
+    { rotulo: 'Instalação e arte', valor: divisao.extras, cor: 'var(--y)' },
+    ...(maoDeObraReais > 0 ? [{ rotulo: 'Mão de obra (no lucro)', valor: maoDeObraReais, cor: 'var(--lucro)' }] : []),
+    { rotulo: 'Desconto dado', valor: resumo.desconto, cor: 'var(--texto3)' },
+    { rotulo: 'Lucro', valor: resumo.lucro, cor: lucroBaixo ? 'var(--perigo)' : 'var(--lucro)' },
+  ]
+  const baseBarras = Math.max(resumo.subtotal, resumo.total)
+  const rotulosSalvar = [
+    <><Check /> Salvar <span className="kbd">Ctrl+S</span></>,
+    ...ETAPAS_SALVAR.map((e) => <><i className="gira" />{e}</>),
+    <><Check /> Salvo <span className="valor">{formatarReais(salvarVis.total)}</span></>,
+  ]
 
   return (
     <>
@@ -549,7 +624,18 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               onClick={() => void abrirFicha()}><Shirt /> Ficha de camisetas</button>
           )}
           <BotaoEnvio {...andZap} onClick={enviarWhatsapp} />
-          <BotaoPonto onClick={() => void salvar()}><Check /> Salvar <span className="kbd">Ctrl+S</span></BotaoPonto>
+          <BotaoPonto className={`salvar-etapas${salvarVis.q > 0 ? ' ocupado' : ''}${salvarVis.q === 4 ? ' feito' : ''}`}
+            aria-label="Salvar" aria-keyshortcuts="Control+S" aria-busy={(salvarVis.q > 0 && salvarVis.q < 4) || undefined}
+            onClick={() => void salvarComEtapas()}>
+            <span className="etapas-salvar">
+              {rotulosSalvar.map((r, i) => (
+                <span key={i} className={`etapa${i === salvarVis.q ? ' vis' : i === salvarVis.antes ? ' saiu' : ''}`}>{r}</span>
+              ))}
+            </span>
+          </BotaoPonto>
+          <span className="so-leitor" aria-live="polite">
+            {salvarVis.q === 0 ? '' : salvarVis.q === 4 ? `Salvo ${formatarReais(salvarVis.total)}` : ETAPAS_SALVAR[salvarVis.q - 1]}
+          </span>
         </div>
       </div>
 
@@ -791,7 +877,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               <label className="chk"><input type="checkbox" checked={o.aplicarMinimo} onChange={(e) => atualizar((p) => ({ ...p, aplicarMinimo: e.target.checked }))} /> Aplicar valor mínimo</label>
             )}
             <div className="total">
-              <span className="lbl">Total</span><b data-testid="total"><Numero valor={resumo.total} formatar={formatarReais} /></b>
+              <span className="lbl">Total</span><b data-testid="total"><Rolante texto={formatarReais(resumo.total)} /></b>
               <small>{rotuloItens} · válido até {formatarData(validadeAte(o)).slice(0, 5)}</small>
             </div>
             <div className="pag">
@@ -804,17 +890,35 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               </div>
               <div><span className="lbl">Na retirada</span><b data-testid="restante-valor"><Numero valor={resumo.restante} formatar={formatarReais} /></b><small>restante</small></div>
             </div>
-            <div className="orc-lucro">
-              <div className="l1">
-                <span>Lucro estimado</span>
-                <b className={resumo.lucro < 0 ? 'alerta' : undefined}><span data-testid="lucro"><Numero valor={resumo.lucro} formatar={formatarReais} /></span>{lucroPct !== null && ` · ${lucroPct}% do preço`}</b>
+            <div className={`orc-lucro${lucroBaixo ? ' baixo' : ''}${lucroAberto ? ' aberto' : ''}`}>
+              <button type="button" aria-expanded={lucroAberto} aria-controls="orc-lucro-corpo" onClick={() => setLucroAberto((v) => !v)}>
+                <span className="anel" aria-hidden>
+                  <svg viewBox="0 0 50 50">
+                    <circle className="trilho" cx="25" cy="25" r="21" />
+                    <circle className="cheio" cx="25" cy="25" r="21" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - Math.max(0, Math.min(100, lucroPct ?? 0))} />
+                  </svg>
+                  <b>{lucroPct === null ? '—' : `${lucroPct}%`}</b>
+                </span>
+                <span className="txt">
+                  Lucro estimado
+                  <strong data-testid="lucro"><Numero valor={resumo.lucro} formatar={formatarReais} /></strong>
+                  {lucroPct !== null && <span className="so-leitor">{lucroPct}% do preço</span>}
+                </span>
+                <ChevronDown className="seta" aria-hidden />
+              </button>
+              {lucroBaixo && <small className="alerta">Lucro baixo: menos de {LUCRO_BAIXO}% do preço. Confira o desconto.</small>}
+              <div className="corpo" id="orc-lucro-corpo" aria-hidden={!lucroAberto}>
+                <div>
+                  <ul>
+                    {partesLucro.map((p) => (
+                      <li key={p.rotulo}>
+                        <div className="r"><span>{p.rotulo}</span><b>{formatarReais(p.valor)}</b></div>
+                        <div className="barra"><i style={{ width: `${baseBarras > 0 ? Math.min(100, Math.max(0, (p.valor / baseBarras) * 100)) : 0}%`, background: p.cor }} /></div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              {resumo.lucro < 0 && <small className="alerta">abaixo do custo: o desconto passou do lucro</small>}
-              <BarraDivisao legenda partes={[
-                { rotulo: 'Lucro', valor: divisao.maoDeObra, cor: 'var(--lucro)' },
-                { rotulo: 'Material', valor: divisao.material, cor: 'var(--c)' },
-                { rotulo: 'Instalação e arte', valor: divisao.extras, cor: 'var(--y)' },
-              ]} />
             </div>
             <button type="button" className="link recalc" onClick={() => void pedirRecalculo()}>Recalcular com custos atuais</button>
           </div>

@@ -15,7 +15,7 @@ import { Dialogo } from '../ui'
 const dm = (iso: string): string => formatarData(dataLocal(iso)).slice(0, 5)
 
 export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbrir: (id: number) => void }): React.JSX.Element {
-  const { chamar, tentar, informar } = useAviso()
+  const { chamar, tentar, avisar } = useAviso()
   const [lista, setLista] = useState<ItemListaOrcamento[]>([])
   const [cfg, setCfg] = useState<ConfigOrcamento | null>(null)
   const [carregado, setCarregado] = useState(false)
@@ -48,7 +48,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
   }
   async function chamarWhatsapp(o: ItemListaOrcamento, cfg: ConfigOrcamento): Promise<void> {
     const url = linkWhatsapp(o.telefone, mensagemRetorno(cfg.mensagemRetorno, o))
-    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
+    if (url === null) { avisar('atencao', 'Informe o WhatsApp do cliente com DDD'); return }
     if (!(await tentar(window.sistema.abrirWhatsapp(url)))) return
     // o contato já aconteceu; se o registro falhar, só o aviso de parado fica sem zerar
     try { await window.api.registrarEnvio(o.id) } catch { /* segue */ }
