@@ -216,8 +216,8 @@ table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius
 .orc-lucro.aberto li:nth-child(n+4) { transition-delay: .15s; }
 .orc-lucro li .r { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .orc-lucro li .r b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
-.orc-lucro li .barra { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--texto) 8%, transparent); overflow: hidden; }
-.orc-lucro li .barra i { display: block; height: 100%; border-radius: 6px; transition: width .6s var(--macio); }
+.orc-lucro li .fio { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--texto) 8%, transparent); overflow: hidden; }
+.orc-lucro li .fio i { display: block; height: 100%; border-radius: 6px; transition: width .6s var(--macio); }
 
 /* total que rola: cada dígito numa fita que gira até o novo */
 .rola { display: inline-flex; }

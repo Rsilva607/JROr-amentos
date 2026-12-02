@@ -913,7 +913,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
                     {partesLucro.map((p) => (
                       <li key={p.rotulo}>
                         <div className="r"><span>{p.rotulo}</span><b>{formatarReais(p.valor)}</b></div>
-                        <div className="barra"><i style={{ width: `${baseBarras > 0 ? Math.min(100, Math.max(0, (p.valor / baseBarras) * 100)) : 0}%`, background: p.cor }} /></div>
+                        <div className="fio"><i style={{ width: `${baseBarras > 0 ? Math.min(100, Math.max(0, (p.valor / baseBarras) * 100)) : 0}%`, background: p.cor }} /></div>
                       </li>
                     ))}
                   </ul>
