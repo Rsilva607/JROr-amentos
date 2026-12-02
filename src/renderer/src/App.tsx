@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BarChart3, Calculator, FileText, Home, Layers, Menu, Package, PanelLeftClose, Plus, Scissors, Settings, Tag, Truck, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import logo from './assets/logo-menu.png'
-import logoEscuro from './assets/logo-menu-escuro.png'
+import logo from './assets/jr-claro.svg'
+import logoEscuro from './assets/jr-escuro.svg'
 import { AvisoProvider, useAviso } from './aviso'
 import Acabamentos from './telas/Acabamentos'
 import Categorias from './telas/Categorias'
@@ -139,7 +139,7 @@ function App(): React.JSX.Element {
       <AvisosDoSistema />
       <div className={`app${recolhido ? ' recolhido' : ''}`}>
         <aside className="lateral">
-          {/* logo recortado no desenho; recolhido, sobra só o "JR" (mesmo arquivo, outro recorte) */}
+          {/* símbolo JR em SVG; recolhido, o mesmo arquivo menor */}
           <div className="marca">
             <img className="logo so-claro" src={logo} alt="JR Comunicação Visual" />
             <img className="logo so-escuro" src={logoEscuro} alt="JR Comunicação Visual" />

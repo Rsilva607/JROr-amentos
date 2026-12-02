@@ -202,11 +202,11 @@ b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a
 .app.recolhido { --largura-menu: 72px; }
 .lateral { overflow-x: hidden; overflow-y: auto; min-width: 0; }
 
-/* logo recortado no desenho (sem a sobra branca do arquivo), alinhado à esquerda com os ícones;
-   recolhido, sobra só o "JR", centrado na coluna. Altura fixa: o menu não sobe nem desce. */
-.marca .logo { position: absolute; left: 27px; top: 28px; width: 164px; height: 80px; object-fit: contain; object-position: left center;
-  object-view-box: inset(21% 11.3% 22.6% 8.2%); transform-origin: left center; transition: opacity .2s ease, transform var(--tempo-menu) var(--curva-menu); }
-.marca .jr { position: absolute; left: 36px; top: 68px; width: 48px; height: 18px; object-fit: contain; object-view-box: inset(21% 19% 44.5% 15.5%);
+/* símbolo JR em SVG (liso em qualquer tamanho), alinhado à esquerda com os ícones;
+   recolhido, o mesmo JR menor, centrado na coluna. Altura fixa: o menu não sobe nem desce. */
+.marca .logo { position: absolute; left: 27px; top: 41px; width: 140px; height: 53px; object-fit: contain; object-position: left center;
+  transform-origin: left center; transition: opacity .2s ease, transform var(--tempo-menu) var(--curva-menu); }
+.marca .jr { position: absolute; left: 36px; top: 68px; width: 48px; height: 18px; object-fit: contain;
   opacity: 0; transform: translate(-50%, -50%) scale(.6); transition: opacity .2s ease, transform var(--tempo-menu) var(--curva-menu); }
 .recolhido .marca .logo { opacity: 0; transform: scale(.4); }
 .recolhido .marca .jr { opacity: 1; transform: translate(-50%, -50%) scale(1); transition-delay: .08s; }
