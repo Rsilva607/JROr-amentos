@@ -207,6 +207,18 @@ describe('status na tela de orçamento', () => {
     } finally { vi.unstubAllGlobals() }
   })
 
+  test('orçamento que não carregou: mostra o erro (não o "carregando") e "Tentar de novo" carrega', async () => {
+    instalarApi(salvo())
+    const api = (window as unknown as { api: { lerOrcamento: ReturnType<typeof vi.fn> } }).api
+    api.lerOrcamento.mockImplementationOnce(async () => ({ ok: false, erro: 'SQLITE_BUSY: database is locked' }))
+    render(<AvisoProvider><Orcamento_ id={1} /></AvisoProvider>)
+    expect(await screen.findByText('O orçamento não abriu')).toBeTruthy()
+    expect(document.querySelector('.carregando')).toBeNull()
+    fireEvent.click(within(screen.getByText('O orçamento não abriu').closest('.erro-bloco') as HTMLElement).getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByLabelText('Nome')).toBeTruthy()
+    expect(screen.queryByText('O orçamento não abriu')).toBeNull()
+  })
+
   test('Entregue pede confirmação antes de mudar o status', async () => {
     instalarApi(salvo({ status: 'producao' }))
     await montar()

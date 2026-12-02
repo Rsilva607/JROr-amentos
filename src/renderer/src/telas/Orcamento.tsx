@@ -158,11 +158,15 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const nomeBase = useRef('')
 
   // ---------- carga ----------
+  const [erroCarga, setErroCarga] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   useEffect(() => {
     let vivo = true
+    setErroCarga(false)
     void (async () => {
       const [c, co, eq] = [await chamar(window.api.lerConfig()), await chamar(window.api.lerConfigOrcamento()), await chamar(window.api.listarEquipe())]
-      if (!vivo || !c || !co || !eq) return
+      if (!vivo) return
+      if (!c || !co || !eq) { setErroCarga(true); return }
       setConfig(c); setCfg(co); setEquipe(eq)
       if (id === null) {
         const v = { ...orcamentoVazio(co, atendenteInicial(eq), hojeLocal()), valorMinimo: c.valorMinimo }
@@ -171,7 +175,8 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
         setO(v); setSnap(JSON.stringify(v))
       } else {
         const l = await chamar(window.api.lerOrcamento(id))
-        if (!vivo || !l) return
+        if (!vivo) return
+        if (!l) { setErroCarga(true); return }
         prazoEditado.current = l.prazo.trim() !== ''; entradaEditada.current = true
         nomeBase.current = l.cliente.nome
         setTipoDesc(l.desconto?.tipo ?? 'reais')
@@ -180,7 +185,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
       }
     })()
     return () => { vivo = false }
-  }, [id, chamar, setSnap])
+  }, [id, chamar, setSnap, tentativa])
 
   // ---------- alterações ----------
   const comDerivados = useCallback((novo: OrcamentoDados): OrcamentoDados => {
@@ -501,6 +506,18 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     if (c) atualizar((p) => ({ ...p, anexo: c }))
   }
 
+  if (erroCarga) {
+    return (
+      <div className="erro-bloco" role="alert">
+        <span className="ico" aria-hidden><AlertTriangle /></span>
+        <div>
+          <b>O orçamento não abriu</b>
+          <p>Nada foi perdido, foi só a leitura que falhou. Tente de novo.</p>
+          <button type="button" className="btn peq prim" onClick={() => setTentativa((n) => n + 1)}>Tentar de novo</button>
+        </div>
+      </div>
+    )
+  }
   if (!o || !config || !cfg || !resumo) return <section className="cartao orc-carregando"><Carregando linhas={5} /></section>
 
   const atendentes = equipe.filter((m) => m.ativo).map((m) => m.nome)
