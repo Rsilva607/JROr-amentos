@@ -155,6 +155,21 @@ describe('status na tela de orçamento', () => {
     expect(document.querySelector('.pilula-canc')?.textContent).toBe('Cancelado')
   })
 
+  test('com animação, o botão queima primeiro e só depois o pedido vira cancelado', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    try {
+      instalarApi(salvo())
+      await montar()
+      fireEvent.click(botao('Cancelar pedido'))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
+      expect(document.querySelector('.fogo.queimando')).toBeTruthy()
+      await new Promise((r) => setTimeout(r, 1000))
+      expect(mudarStatus).not.toHaveBeenCalled()
+      await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'cancelado', 1), { timeout: 2000 })
+      expect(await screen.findByRole('button', { name: 'Reabrir' })).toBeTruthy()
+    } finally { vi.unstubAllGlobals() }
+  })
+
   test('Entregue pede confirmação antes de mudar o status', async () => {
     instalarApi(salvo({ status: 'producao' }))
     await montar()

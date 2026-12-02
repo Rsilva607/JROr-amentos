@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  AlertTriangle, CalendarDays, Check, Eye, EyeOff, FileText, List, MessageCircle, Paperclip, Pencil, Plus, Shirt, Tag, Trash2, User,
+  AlertTriangle, CalendarDays, Check, Eye, EyeOff, List, Paperclip, Pencil, Plus, Shirt, Tag, Trash2, User,
 } from 'lucide-react'
 import { temCamiseta, totalPecas } from '@shared/ficha'
 import type { FichaCamisetas } from '@shared/ficha'
@@ -20,6 +20,7 @@ import { CampoReais } from '../CampoReais'
 import { montarCadastro } from '../cadastro'
 import { AdicionarProduto } from '../componentes/AdicionarProduto'
 import { Avatar, BarraDivisao } from '../componentes/Visual'
+import { BotaoEnvio, BotaoFogo, BotaoImpressao, BotaoPonto, TEMPO_QUEIMA, useAndamento } from '../componentes/Botoes'
 import { useAnexo } from '../pdf/AnexoPdf'
 import { Dialogo, ICONES } from '../ui'
 import { atendenteLembrado, lembrarAtendente } from '../atendente'
@@ -120,6 +121,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const [entregueEm, setEntregueEm] = useState<string | null>(null)
   const [semelhante, setSemelhante] = useState<Cliente | null>(null)
   const segDescRef = usePilula<HTMLSpanElement>()
+  // botões que mostram o andamento; "Cancelar pedido" queima antes do status mudar
+  const andZap = useAndamento(550)
+  const andPdf = useAndamento()
+  const andPdfInterno = useAndamento()
+  const [queimando, setQueimando] = useState(false)
   // itens: o novo entra deslizando; o removido encolhe e some antes de sair da lista
   const [saindo, setSaindo] = useState<string[]>([])
   const vistos = useRef<Set<string> | null>(null)
@@ -329,45 +335,60 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     try { await gerar() } finally { gerandoPdf.current = false }
   }
 
-  const gerarPdf = (): Promise<void> => umPdfPorVez(gerarPdfCliente)
-  async function gerarPdfCliente(): Promise<void> {
+  /** Só anima o botão quando o orçamento pode sair (com itens e todos com preço); senão, só o aviso. */
+  const comAndamento = (and: ReturnType<typeof useAndamento>, tarefa: () => Promise<boolean>) => async (): Promise<void> => {
     const atual = oRef.current
-    if (!atual) return
-    if (recusaEnvio(atual)) return
-    if (!(await salvarSeNecessario(atual))) return
+    if (!atual || recusaEnvio(atual)) return
+    await and.rodar(tarefa)
+  }
+  const gerarPdf = (): Promise<void> => umPdfPorVez(comAndamento(andPdf, gerarPdfCliente))
+  /** true quando o PDF foi salvo (Salvar como cancelado ou erro: false). */
+  async function gerarPdfCliente(): Promise<boolean> {
+    const atual = oRef.current
+    if (!atual) return false
+    if (!(await salvarSeNecessario(atual))) return false
     const orcId = oRef.current?.id
-    if (orcId === null || orcId === undefined) return
+    if (orcId === null || orcId === undefined) return false
     const caminho = await chamar(window.sistema.salvarPdfCliente(orcId))
-    if (caminho === undefined || caminho === null) return
+    if (caminho === undefined || caminho === null) return false
     await registrarEnvio(orcId)
     informar('PDF salvo', { rotulo: 'Abrir PDF', aoClicar: () => { void chamar(window.sistema.abrirArquivo(caminho)) } })
+    return true
   }
 
   /** PDF de uso interno (custos e lucro): só de orçamento salvo; grava antes se houver alterações. Não conta como envio. */
-  const gerarPdfInterno = (): Promise<void> => umPdfPorVez(gerarPdfInternoJa)
-  async function gerarPdfInternoJa(): Promise<void> {
+  const gerarPdfInterno = (): Promise<void> => umPdfPorVez(comAndamento(andPdfInterno, gerarPdfInternoJa))
+  async function gerarPdfInternoJa(): Promise<boolean> {
     const atual = oRef.current
-    if (!atual) return
-    if (recusaEnvio(atual)) return
-    if (!(await salvarSeNecessario(atual))) return
+    if (!atual) return false
+    if (!(await salvarSeNecessario(atual))) return false
     const orcId = oRef.current?.id
-    if (orcId === null || orcId === undefined) return
+    if (orcId === null || orcId === undefined) return false
     const caminho = await chamar(window.sistema.salvarPdfInterno(orcId))
-    if (caminho === undefined || caminho === null) return
+    if (caminho === undefined || caminho === null) return false
     informar('PDF interno salvo e aberto')
+    return true
   }
 
-  async function enviarWhatsapp(): Promise<void> {
+  function enviarWhatsapp(): void {
     const atual = oRef.current
     if (!atual || !cfg || !config) return
     if (recusaEnvio(atual)) return
     if (telefoneWhatsapp(atual.cliente.telefone) === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
-    if (!(await salvarSeNecessario(atual))) return
+    void andZap.rodar(enviarWhatsappJa)
+  }
+  /** true quando a conversa abriu. */
+  async function enviarWhatsappJa(): Promise<boolean> {
+    const atual = oRef.current
+    if (!atual || !cfg || !config) return false
+    if (!(await salvarSeNecessario(atual))) return false
     const final = oRef.current
-    if (!final) return
+    if (!final) return false
     const url = linkWhatsapp(final.cliente.telefone, mensagemWhatsapp(cfg.mensagemWhatsapp, final, resumir(final, config).total))
-    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return }
-    if (await tentar(window.sistema.abrirWhatsapp(url)) && final.id !== null) await registrarEnvio(final.id)
+    if (url === null) { informar('Informe o WhatsApp do cliente com DDD'); return false }
+    if (!(await tentar(window.sistema.abrirWhatsapp(url)))) return false
+    if (final.id !== null) await registrarEnvio(final.id)
+    return true
   }
 
   /** Marca o envio (zera o "parado" da Início). Falha aqui não atrapalha o envio, que já aconteceu. */
@@ -394,6 +415,14 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
       setSnap(JSON.stringify(aplicar(JSON.parse(snapRef.current) as OrcamentoDados)))
       if (para === 'entregue') setEntregueEm(new Date().toISOString())
     } finally { mudandoStatus.current = false }
+  }
+  /** Depois de confirmar: o botão queima e só então o pedido vira cancelado (sem animação, na hora). */
+  async function cancelarPedido(): Promise<void> {
+    if (!semMovimento()) {
+      setQueimando(true)
+      await new Promise((r) => setTimeout(r, TEMPO_QUEIMA))
+    }
+    try { await mudarStatus('cancelado') } finally { setQueimando(false) }
   }
   function aprovar(): void {
     const atual = oRef.current
@@ -480,15 +509,15 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
           {(sujo || o.id !== null) && (
             <span className={`estado${sujo ? ' sujo' : ' salvo'}`}>{sujo ? 'Alterações não salvas' : <><Check aria-hidden /> Tudo salvo</>}</span>
           )}
-          <button type="button" className="btn" onClick={() => void gerarPdf()}><FileText /> PDF do cliente <span className="kbd">Ctrl+P</span></button>
-          {o.id !== null && <button type="button" className="btn" onClick={() => void gerarPdfInterno()}><FileText /> PDF interno <span className="kbd">Ctrl+Shift+P</span></button>}
+          <BotaoImpressao {...andPdf} rotulo="PDF do cliente" kbd="Ctrl+P" feito="PDF salvo" onClick={() => void gerarPdf()} />
+          {o.id !== null && <BotaoImpressao {...andPdfInterno} rotulo="PDF interno" kbd="Ctrl+Shift+P" feito="PDF aberto" onClick={() => void gerarPdfInterno()} />}
           {ficha !== null && <span className="dica">{textoFicha(ficha)}</span>}
           {(ficha !== null || temCamiseta(o.itens)) && (
             <button type="button" className="btn" disabled={o.id === null} title={o.id === null ? 'Salve o orçamento primeiro' : 'Abre a ficha no navegador'}
               onClick={() => void abrirFicha()}><Shirt /> Ficha de camisetas</button>
           )}
-          <button type="button" className="btn zap orc-zap" onClick={() => void enviarWhatsapp()}><MessageCircle /> WhatsApp</button>
-          <button type="button" className="btn prim" onClick={() => void salvar()}><Check /> Salvar <span className="kbd">Ctrl+S</span></button>
+          <BotaoEnvio {...andZap} onClick={enviarWhatsapp} />
+          <BotaoPonto onClick={() => void salvar()}><Check /> Salvar <span className="kbd">Ctrl+S</span></BotaoPonto>
         </div>
       </div>
 
@@ -516,15 +545,15 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
           <div className="acoes-status">
             {o.status === 'aguardando' && (
               <>
-                <button type="button" className="btn" onClick={() => setPergunta('cancelar')}>Cancelar pedido</button>
+                <BotaoFogo queimando={queimando} onClick={() => setPergunta('cancelar')}>Cancelar pedido</BotaoFogo>
                 <button type="button" className="btn prim" onClick={aprovar}><Check /> Aprovado — iniciar produção</button>
               </>
             )}
             {o.status === 'producao' && (
               <>
                 <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Voltar para aguardando</button>
-                <button type="button" className="btn" onClick={() => setPergunta('cancelar')}>Cancelar pedido</button>
-                <button type="button" className="btn prim" onClick={() => setPergunta('entregar')}><Check /> Entregue</button>
+                <BotaoFogo queimando={queimando} onClick={() => setPergunta('cancelar')}>Cancelar pedido</BotaoFogo>
+                <BotaoPonto onClick={() => setPergunta('entregar')}><Check /> Entregue</BotaoPonto>
               </>
             )}
             {o.status === 'cancelado' && <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Reabrir</button>}
@@ -788,7 +817,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
           rodape={<>
             <span className="espaco" />
             <button type="button" className="btn" onClick={() => setPergunta(null)}>Voltar</button>
-            <button type="button" className="btn prim" onClick={() => { setPergunta(null); void mudarStatus('cancelado') }}>Cancelar pedido</button>
+            <button type="button" className="btn prim" onClick={() => { setPergunta(null); void cancelarPedido() }}>Cancelar pedido</button>
           </>}>
           <p style={{ margin: 0 }}>O orçamento continua guardado e pode ser reaberto depois.</p>
         </Dialogo>
