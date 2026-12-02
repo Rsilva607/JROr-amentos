@@ -25,6 +25,7 @@ import { useAnexo } from '../pdf/AnexoPdf'
 import { Dialogo, ICONES } from '../ui'
 import { atendenteLembrado, lembrarAtendente } from '../atendente'
 import { useLista } from '../useLista'
+import { Carregando } from '../componentes/Estados'
 import { Numero, semMovimento, usePilula } from '../movimento'
 
 interface Membro { id: number; nome: string; ativo: boolean }
@@ -295,7 +296,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     const p = (async (): Promise<boolean> => {
       const enviado = oRef.current
       if (!enviado) return false
-      const v = await chamar(window.api.salvarOrcamento(enviado))
+      const v = await chamar(window.api.salvarOrcamento(enviado), { tentarDeNovo: () => void salvarRef.current() })
       if (!v) return false
       // o banco grava o cliente novo; o id dele volta junto para as próximas gravações não duplicarem
       const clienteId = v.clienteId
@@ -486,7 +487,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     if (c) atualizar((p) => ({ ...p, anexo: c }))
   }
 
-  if (!o || !config || !cfg || !resumo) return <div className="placeholder"><div>Carregando…</div></div>
+  if (!o || !config || !cfg || !resumo) return <section className="cartao orc-carregando"><Carregando linhas={5} /></section>
 
   const atendentes = equipe.filter((m) => m.ativo).map((m) => m.nome)
   if (o.atendente !== '' && !atendentes.includes(o.atendente)) atendentes.push(o.atendente)
@@ -577,7 +578,7 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
         </div>
       )}
 
-      <div className="grade">
+      <div className="grade chega">
         <div className="coluna">
           <section className="cartao">
             <div className="orc-secao-cab">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Copy, FolderOpen, MessageCircle, Plus, Search } from 'lucide-react'
+import { Copy, FileText, FolderOpen, ListFilter, MessageCircle, Plus, Search } from 'lucide-react'
 import { formatarNumero, formatarReais, normalizarBusca } from '@shared/dinheiro'
 import { buscaCasaOs, formatarData, formatarOs, hojeLocal, linkWhatsapp, ROTULO_STATUS } from '@shared/orcamento'
 import type { ItemListaOrcamento, ItemOrcamento, StatusOrcamento } from '@shared/orcamento'
@@ -8,6 +8,7 @@ import { useAviso } from '../aviso'
 import { CLASSE_ST, ehCelular } from '../comum'
 import type { OpcoesAbrir } from '../comum'
 import { Avatar } from '../componentes/Visual'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 import { duplicarEAbrir } from '../duplicar'
 import { useLista } from '../useLista'
 
@@ -112,7 +113,7 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
             <thead>
               <tr><th style={{ width: 64 }}>Nº</th><th style={{ width: 110 }}>Data</th><th>Cliente</th><th>Atendente</th><th className="n">Total</th><th style={{ width: 130 }}>Status</th></tr>
             </thead>
-            <tbody>
+            <tbody className={carregando ? undefined : 'chega'}>
               {visiveis.map((i, k) => (
                 <tr key={i.id} className={`clic${atual?.id === i.id ? ' sel' : ''}`} aria-selected={atual?.id === i.id}
                   onClick={() => { if (ehCelular()) onAbrir(i.id); else setSelecionado(i.id) }} onDoubleClick={() => onAbrir(i.id)}>
@@ -131,8 +132,17 @@ export default function Orcamentos({ onNovo, onAbrir }: { onNovo: () => void; on
               ))}
             </tbody>
           </table>
+          {carregando && <Carregando />}
           {!carregando && visiveis.length === 0 && (
-            <div className="vazio">{lista.length === 0 ? 'Nenhum orçamento ainda. Clique em Novo orçamento para começar.' : 'Nenhum orçamento encontrado.'}</div>
+            lista.length === 0
+              ? (
+                <Vazio icone={FileText} tintas titulo="Nenhum orçamento ainda" texto="Os orçamentos que você fizer aparecem aqui, do mais novo para o mais antigo.">
+                  <button type="button" className="btn prim" onClick={onNovo}><Plus /> Novo orçamento <span className="kbd">Ctrl+N</span></button>
+                </Vazio>
+              )
+              : busca.trim() !== ''
+                ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')} />
+                : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros orçamentos." />
           )}
         </section>
 

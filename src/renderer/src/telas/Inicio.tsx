@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Clock, MessageCircle, Plus, SquareCheck, TriangleAlert, Truck } from 'lucide-react'
+import { Check, CircleCheck, Clock, MessageCircle, Plus, SquareCheck, TriangleAlert, Truck } from 'lucide-react'
 import { formatarReais } from '@shared/dinheiro'
 import {
   dataLocal, diasParado, estaParado, formatarData, formatarOs, hojeLocal, linkWhatsapp, mensagemRetorno, numerosInicio,
@@ -9,6 +9,7 @@ import { diasEntre, haQuanto } from '@shared/visual'
 import { useAviso } from '../aviso'
 import { CartaoNumero } from '../componentes/Visual'
 import { Numero } from '../movimento'
+import { Vazio } from '../componentes/Estados'
 import { Dialogo } from '../ui'
 
 const dm = (iso: string): string => formatarData(dataLocal(iso)).slice(0, 5)
@@ -99,7 +100,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
             {numeros && numeros.valorParados > 0 && <span className="ini-total"><b>{formatarReais(numeros.valorParados)}</b> parados</span>}
           </div>
           {carregado && parados.length === 0
-            ? <div className="vazio">Nenhum orçamento parado</div>
+            ? <Vazio pequeno icone={CircleCheck} titulo="Nenhum orçamento parado" texto="Todos os orçamentos enviados tiveram retorno recente." />
             : (
               <ul className="ini-lista">
                 {parados.map((o) => {
@@ -123,7 +124,7 @@ export default function Inicio({ onNovo, onAbrir }: { onNovo: () => void; onAbri
         <section className="cartao ini-cartao">
           <div className="ini-cab"><div><h3>Em produção</h3></div></div>
           {carregado && producao.length === 0
-            ? <div className="vazio">Nada em produção</div>
+            ? <Vazio pequeno icone={Check} titulo="Tudo entregue" texto="Nenhum pedido em produção agora." />
             : (
               <ul className="ini-lista prod">
                 {producao.map((o) => {

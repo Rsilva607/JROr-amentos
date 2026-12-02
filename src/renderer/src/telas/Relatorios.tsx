@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Package, Printer, Sheet, Tag, TrendingUp } from 'lucide-react'
+import { Banknote, ChartColumn, ChartNoAxesColumn, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Package, Printer, Sheet, Tag, TrendingUp, UserRound, Users } from 'lucide-react'
 import { porcentagem } from '@shared/detalhe'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { formatarData, formatarOs, hojeLocal, ROTULO_STATUS } from '@shared/orcamento'
@@ -12,6 +12,7 @@ import { Avatar, BarraDivisao, CartaoNumero, MiniGrafico, Progresso, Variacao } 
 import { ICONES } from '../ui'
 import { useLista } from '../useLista'
 import { Numero } from '../movimento'
+import { Carregando, Vazio } from '../componentes/Estados'
 
 type Filtro = 'todos' | 'producao' | 'entregue'
 const FILTROS: { id: Filtro; rotulo: string }[] = [{ id: 'todos', rotulo: 'Todos' }, { id: 'producao', rotulo: 'Em produção' }, { id: 'entregue', rotulo: 'Entregues' }]
@@ -99,6 +100,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
   const [hist, setHist] = useState<{ meses: Periodo[]; rels: Relatorio[] } | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [gravando, setGravando] = useState(false)
   const ocupado = useRef(false)
@@ -122,7 +124,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
     void (async () => {
       const montados = await Promise.all(periodos.map(async (p) => {
         try {
-          const d = await chamar(window.api.dadosRelatorio(p))
+          const d = await chamar(window.api.dadosRelatorio(p), { leitura: true, tentarDeNovo: () => setTentativa((n) => n + 1) })
           return d ? montarRelatorio(d) : null
         } catch { return null }
       }))
@@ -134,7 +136,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
       setCarregando(false)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave, chamar])
+  }, [chave, tentativa, chamar])
 
   async function salvar(acao: (p: Periodo) => Promise<{ ok: true; valor: string | null } | { ok: false; erro: string }>): Promise<void> {
     if (ocupado.current || !periodo) return
@@ -198,8 +200,17 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
       </div>
 
       {invalido && <div className="rel-aviso" role="status">A data inicial precisa ser igual ou anterior à data final.</div>}
-      {carregando && !rel && !invalido && <div className="rel-aviso" role="status">Carregando…</div>}
-      {erro && !carregando && <div className="rel-erro" role="alert">Não foi possível carregar o relatório. Troque o período para tentar de novo.</div>}
+      {carregando && !rel && !invalido && <section className="cartao"><Carregando linhas={5} /></section>}
+      {erro && !carregando && (
+        <div className="erro-bloco" role="alert">
+          <span className="ico" aria-hidden><ChartNoAxesColumn /></span>
+          <div>
+            <b>O relatório {personalizado ? 'do período' : `de ${MES_LONGO[mesDe(periodo as Periodo)]}`} não carregou</b>
+            <p>Nada foi perdido, foi só a leitura que falhou. Tente de novo ou troque o período.</p>
+            <button type="button" className="btn peq prim" onClick={() => setTentativa((n) => n + 1)}>Tentar de novo</button>
+          </div>
+        </div>
+      )}
 
       {rel && (
         <>
@@ -240,7 +251,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                 <div className="rel-corpo">
                   {historico.some((h) => h.faturamento > 0)
                     ? <Colunas meses={mesesGrafico} rels={historico} />
-                    : <p className="vazio">Sem faturamento nos últimos 6 meses.</p>}
+                    : <Vazio pequeno icone={ChartColumn} titulo="Sem faturamento nos últimos 6 meses" />}
                 </div>
               </section>
             )}
@@ -257,7 +268,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                       <div className="rel-frase">{rel.lucro < 0 ? 'Neste período o desconto passou do lucro, que ficou negativo.' : <>De cada <b className="forte">R$ 100</b> que entraram {noPeriodo}, <b>R$ {pct(rel.lucro, rel.faturamento)}</b> ficaram de lucro.</>}</div>
                     </>
                   )
-                  : <p className="vazio">Sem faturamento neste período.</p>}
+                  : <Vazio pequeno icone={Banknote} titulo="Sem faturamento neste período" />}
               </div>
             </section>
           </div>
@@ -280,7 +291,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     )
                   })}
                 </ul>
-                {rel.servicos.length === 0 && <p className="vazio">Nenhum serviço vendido neste período.</p>}
+                {rel.servicos.length === 0 && <Vazio pequeno icone={Tag} titulo="Nenhum serviço vendido neste período" />}
               </div>
             </section>
             <section className="cartao rel-cartao" aria-label="Gasto com material por fornecedor">
@@ -295,7 +306,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                       </ul>
                     </>
                   )
-                  : <p className="vazio">Sem material nos pedidos deste período.</p>}
+                  : <Vazio pequeno icone={Package} titulo="Sem material nos pedidos deste período" />}
               </div>
             </section>
           </div>
@@ -313,7 +324,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     </li>
                   ))}
                 </ol>
-                {rel.clientes.length === 0 && <p className="vazio">Nenhum pedido aprovado neste período.</p>}
+                {rel.clientes.length === 0 && <Vazio pequeno icone={Users} titulo="Nenhum pedido aprovado neste período" />}
               </div>
             </section>
             <section className="cartao rel-cartao" aria-label="Por atendente">
@@ -332,7 +343,7 @@ export default function Relatorios({ onAbrir }: { onAbrir: (id: number) => void 
                     </div>
                   ))}
                 </div>
-                {rel.atendentes.length === 0 && <p className="vazio">Nenhum orçamento neste período.</p>}
+                {rel.atendentes.length === 0 && <Vazio pequeno icone={UserRound} titulo="Nenhum orçamento neste período" />}
               </div>
             </section>
           </div>

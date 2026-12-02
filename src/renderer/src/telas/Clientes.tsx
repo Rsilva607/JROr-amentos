@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Copy, IdCard, MapPin, MessageCircle, Pencil, Phone, Plus, Search } from 'lucide-react'
+import { Copy, IdCard, MapPin, MessageCircle, Pencil, Phone, Plus, Search, Users } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
 import { formatarData, formatarOs, hojeLocal, linkWhatsapp, numerosCliente, ROTULO_STATUS } from '@shared/orcamento'
 import type { Cliente, ItemListaOrcamento } from '@shared/orcamento'
@@ -10,6 +10,7 @@ import { Dialogo } from '../ui'
 import { CLASSE_ST, mostrarNoCelular } from '../comum'
 import type { OpcoesAbrir } from '../comum'
 import { Avatar, Progresso } from '../componentes/Visual'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 
 type ClienteLista = Cliente & { orcamentos: number }
 
@@ -72,9 +73,11 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
   // só vira "carregado" se a carga deu certo: com falha o aviso já apareceu e não faz sentido dizer que não há clientes
   const [lista, setLista] = useState<ClienteLista[]>([])
   const [carregado, setCarregado] = useState(false)
+  const [carregando, setCarregando] = useState(true)
   const recarregar = useCallback(async () => {
-    const v = await chamar(window.api.listarClientes(''))
+    const v = await chamar(window.api.listarClientes(''), { leitura: true })
     if (v) { setLista(v); setCarregado(true) }
+    setCarregando(false)
   }, [chamar])
   useEffect(() => { void recarregar() }, [recarregar])
   const [busca, setBusca] = useState('')
@@ -177,8 +180,11 @@ export default function Clientes({ onAbrir, onNovoOrcamento }: {
               </tbody>
             ))}
           </table>
+          {carregando && <Carregando />}
           {carregado && visiveis.length === 0 && (
-            <div className="vazio">{lista.length === 0 ? 'Nenhum cliente ainda. Eles entram aqui ao salvar um orçamento.' : 'Nenhum cliente encontrado.'}</div>
+            lista.length === 0
+              ? <Vazio icone={Users} titulo="Nenhum cliente ainda" texto="Os clientes entram aqui sozinhos quando você salva um orçamento." />
+              : <NadaEncontrado termo={busca} onLimpar={() => setBusca('')} />
           )}
         </section>
 

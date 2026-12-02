@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CircleDollarSign, CircleDot, File, Plus, Ruler, Scan } from 'lucide-react'
+import { CircleDollarSign, CircleDot, File, ListFilter, Plus, Ruler, Scan } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { formatarReais, normalizarBusca } from '@shared/dinheiro'
 import type { Acabamento, CobrancaAcabamento } from '@shared/motor/tipos'
@@ -9,6 +9,7 @@ import { useAviso } from '../aviso'
 import { BuscaCadastro, ChaveInativos, FiltroChips, TopoCadastro, plural } from '../componentes/Cadastros'
 import { Dialogo, Selo } from '../ui'
 import { useLista } from '../useLista'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 
 const COBRANCA: Record<CobrancaAcabamento, string> = {
   unidade: 'Por unidade',
@@ -36,7 +37,7 @@ const VAZIO: Acabamento = { id: 0, nome: '', cobranca: 'unidade', custo: 0, suge
 
 export default function Acabamentos(): React.JSX.Element {
   const { chamar, tentar } = useAviso()
-  const { lista, recarregar } = useLista<Acabamento>(() => window.api.listarAcabamentos())
+  const { lista, carregando, recarregar } = useLista<Acabamento>(() => window.api.listarAcabamentos())
   const [edit, setEdit] = useState<Acabamento | null>(null)
   const [custo, setCusto] = useState<number | null>(null)
   const [busca, setBusca] = useState('')
@@ -88,7 +89,12 @@ export default function Acabamentos(): React.JSX.Element {
           })}
           <button type="button" className="cad-card cad-novo" onClick={() => abrir(VAZIO)}><Plus aria-hidden="true" />Novo acabamento</button>
         </div>
-        {visiveis.length === 0 && <div className="vazio">Nenhum acabamento encontrado</div>}
+        {carregando && <Carregando />}
+        {!carregando && visiveis.length === 0 && (
+          busca.trim() !== ''
+            ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')}><button type="button" className="btn" onClick={() => abrir(VAZIO)}><Plus /> Cadastrar acabamento</button></NadaEncontrado>
+            : lista.length > 0 && <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros acabamentos." />
+        )}
       </section>
 
       {edit && (

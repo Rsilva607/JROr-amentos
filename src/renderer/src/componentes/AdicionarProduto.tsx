@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import { ListFilter, Search } from 'lucide-react'
 import { formatarReais } from '@shared/dinheiro'
 import { precoPorM2 } from '@shared/detalhe'
 import { calcularItem } from '@shared/motor/item'
@@ -15,6 +15,7 @@ import { custoBase } from '../custo'
 import { Dialogo, Icone } from '../ui'
 import { useBuscaProdutos, useCalculoItem } from '../useBuscaProdutos'
 import { useLista } from '../useLista'
+import { NadaEncontrado, Vazio } from './Estados'
 import { CaixaPreco } from './DetalheCusto'
 import { EncaixeSvg } from './EncaixeSvg'
 import { FormularioItem } from './FormularioItem'
@@ -201,7 +202,11 @@ function Conteudo({ editar, onAdicionar, onFechar }: {
               ))}
             </tbody>
           </table>
-          {visiveis.length === 0 && <div className="vazio">Nenhum produto encontrado</div>}
+          {visiveis.length === 0 && (
+            busca.trim() !== ''
+              ? <NadaEncontrado termo={busca} onLimpar={() => { setBusca(''); campoBusca.current?.focus() }}><button type="button" className="btn" onClick={abrirAvulso}>Item avulso</button></NadaEncontrado>
+              : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros produtos." />
+          )}
         </div>
         <div className="adc-rodlista">
           <span><b>↑↓</b> navegar</span><span><b>Enter</b> escolher</span><span><b>Esc</b> fechar</span>

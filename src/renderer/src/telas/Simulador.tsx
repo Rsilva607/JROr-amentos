@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, Tag } from 'lucide-react'
+import { Calculator, ListFilter, Search, Tag } from 'lucide-react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
 import { aproveitamentoPct, precoPorM2 } from '@shared/detalhe'
 import type { ItemCalculado, ItemEntrada } from '@shared/motor/item'
@@ -13,6 +13,7 @@ import { BarraDivisao } from '../componentes/Visual'
 import { ICONES, Topo } from '../ui'
 import { useBuscaProdutos, useCalculoItem } from '../useBuscaProdutos'
 import { useLista } from '../useLista'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 import { mostrarNoCelular } from '../comum'
 
 interface Categoria { nome: string; icone: string; ordem: number; ativo: boolean }
@@ -147,13 +148,16 @@ export default function Simulador(): React.JSX.Element {
                 })}
               </tbody>
             </table>
-            {!carregando && visiveis.length === 0 && <div className="vazio">Nenhum produto encontrado</div>}
+            {carregando && <Carregando linhas={6} />}
+            {!carregando && visiveis.length === 0 && (
+              busca.trim() !== '' ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')} /> : <Vazio pequeno icone={ListFilter} titulo="Nada com estes filtros" texto="Troque o filtro para ver outros produtos." />
+            )}
           </div>
           <div className="rodlista"><span><b>↑↓</b> navegar</span><span><b>Enter</b> escolher</span></div>
         </section>
 
         {!produto || !valor
-          ? <div className="cartao vazio sim-vazio">Escolha um produto na lista para simular o preço</div>
+          ? <div className="cartao sim-vazio"><Vazio icone={Calculator} titulo="Escolha um produto" texto="Clique num produto da lista para simular o preço com as medidas e a quantidade." /></div>
           : (
             <>
               <section className="cartao sim-form" aria-label="Item">

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Tag } from 'lucide-react'
 import { CampoMedida } from '../CampoMedida'
 import type { Produto } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
 import { ChaveInativos, TopoCadastro, plural } from '../componentes/Cadastros'
 import { Dialogo, ICONES, Icone } from '../ui'
 import { useLista } from '../useLista'
+import { Carregando, Vazio } from '../componentes/Estados'
 
 interface Cat { id: number; nome: string; icone: string; ordem: number; ativo: boolean }
 
@@ -13,7 +14,7 @@ const CORES = ['var(--c-suave)', 'var(--m-suave)', 'var(--y-suave)', 'var(--lucr
 
 export default function Categorias(): React.JSX.Element {
   const { chamar, tentar } = useAviso()
-  const { lista, recarregar } = useLista<Cat>(() => window.api.listarCategorias())
+  const { lista, carregando, recarregar } = useLista<Cat>(() => window.api.listarCategorias())
   const { lista: produtos } = useLista<Produto>(() => window.api.listarProdutos())
   const [edit, setEdit] = useState<Cat | null>(null)
   const [mostrarInativos, setMostrarInativos] = useState(false)
@@ -62,7 +63,8 @@ export default function Categorias(): React.JSX.Element {
           })}
           <button type="button" className="cad-card cad-novo cad-novo-baixo" onClick={novo}><Plus aria-hidden="true" />Nova categoria</button>
         </div>
-        {visiveis.length === 0 && <div className="vazio">Nenhuma categoria cadastrada</div>}
+        {carregando && <Carregando />}
+        {!carregando && visiveis.length === 0 && <Vazio pequeno icone={Tag} titulo="Nenhuma categoria ativa" texto="Use o cartão Nova categoria para cadastrar." />}
       </section>
 
       {edit && (

@@ -37,7 +37,8 @@ async function iniciar(): Promise<void> {
     const [{ default: BancoIndisponivel }, { AvisoProvider }] = await Promise.all([import('./telas/BancoIndisponivel'), import('./aviso')])
     const caminho = indisponivel?.caminho ?? ''
     const mensagem = indisponivel?.mensagem ?? (estado.ok ? '' : estado.erro)
-    raiz.render(<StrictMode><AvisoProvider><BancoIndisponivel caminho={caminho} mensagem={mensagem} /></AvisoProvider></StrictMode>)
+    const motivo = indisponivel?.motivo
+    raiz.render(<StrictMode><AvisoProvider><BancoIndisponivel caminho={caminho} mensagem={mensagem} motivo={motivo} /></AvisoProvider></StrictMode>)
     return
   }
   const { default: App } = await import('./App')

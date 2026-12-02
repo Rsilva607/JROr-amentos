@@ -1,10 +1,20 @@
 .banco-indisp { height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--sup2); }
-.banco-caixa { width: min(560px, 100%); padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 40px rgba(11, 15, 25, .08); }
-.banco-icone { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--erro-bg); border: 1px solid var(--erro-borda); color: var(--erro-texto); }
-.banco-icone svg { width: 24px; height: 24px; stroke-width: 1.8; }
-.banco-caixa h1 { margin: 0; font-size: 22px; }
-.banco-msg { margin: 0; color: var(--texto2); line-height: 1.5; font-size: 14px; }
-.banco-caminho { display: flex; flex-direction: column; gap: 6px; background: var(--sup2); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; }
-.banco-caminho code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; word-break: break-all; color: var(--texto); }
-.banco-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.banco-caixa { width: min(500px, 100%); padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 2px 4px rgba(28, 34, 48, .05), 0 14px 34px -8px rgba(28, 34, 48, .18); border-radius: 18px; }
+.banco-topo { display: flex; gap: 14px; align-items: center; }
+/* ícone com um pulso suave em volta */
+.banco-icone { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--erro-bg); color: var(--perigo); }
+.banco-icone::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--erro-borda); animation: banco-pulso 2.4s ease-out infinite; }
+.banco-icone svg { width: 22px; height: 22px; stroke-width: 1.8; }
+@keyframes banco-pulso { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+.banco-caixa h1 { margin: 0; font-size: 17px; }
+.banco-msg { margin: 2px 0 0; color: var(--texto2); line-height: 1.5; font-size: 12.5px; }
+.banco-passos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: passo; }
+.banco-passos li { display: flex; gap: 10px; font-size: 13px; color: var(--texto2); line-height: 1.45; counter-increment: passo; }
+.banco-passos li::before { content: counter(passo); flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--sup); color: var(--texto); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.banco-passos b { color: var(--texto); font-weight: 600; }
+.banco-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.banco-tentando { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--texto2); font-variant-numeric: tabular-nums; }
+.banco-caminho { font-size: 11.5px; color: var(--texto3); word-break: break-all; }
+.banco-caminho code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; }
 .banco-abrindo { margin: 0; color: var(--texto2); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .banco-icone::after { animation: none; } }

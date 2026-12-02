@@ -173,7 +173,7 @@ describe('Relatórios (tela)', () => {
   test('falha de carga mostra o erro e nenhum quadro', async () => {
     instalar(true)
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText(/Não foi possível carregar o relatório/)).toBeTruthy()
+    expect(await screen.findByText(/O relatório de .+ não carregou/)).toBeTruthy()
     expect(screen.queryByText('Pedidos aprovados no período')).toBeNull()
     expect(screen.queryByText('Gasto com material por fornecedor')).toBeNull()
     expect(document.querySelector('.kpis')).toBeNull()
@@ -183,11 +183,11 @@ describe('Relatórios (tela)', () => {
     instalar()
     dadosRelatorio.mockImplementation(async (p: Periodo) => (p.de === mesAtual().de ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: dados }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    await screen.findByText(/Não foi possível carregar o relatório/)
+    await screen.findByText(/não carregou/)
     const seletor = screen.getByLabelText('Período') as HTMLSelectElement
     fireEvent.change(seletor, { target: { value: seletor.options[1].value } })
     expect(await screen.findByText('Pedidos aprovados no período')).toBeTruthy()
-    expect(screen.queryByText(/Não foi possível carregar o relatório/)).toBeNull()
+    expect(screen.queryByText(/não carregou/)).toBeNull()
   })
 
   test('compara com o mês anterior: ▲ e a % certa no faturamento', async () => {
@@ -222,18 +222,18 @@ describe('Relatórios (tela)', () => {
     expect(document.querySelectorAll('.cartao-num')[1].querySelector('.valor')?.className).toContain('alerta')
   })
 
-  test('mês atual sem faturamento: "Sem faturamento neste período."', async () => {
+  test('mês atual sem faturamento: "Sem faturamento neste período"', async () => {
     const zerado = { ...dados, aprovados: [], orcados: [] }
     dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: zerado }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText('Sem faturamento neste período.')).toBeTruthy()
+    expect(await screen.findByText('Sem faturamento neste período')).toBeTruthy()
   })
 
-  test('6 meses sem faturamento: "Sem faturamento nos últimos 6 meses."', async () => {
+  test('6 meses sem faturamento: "Sem faturamento nos últimos 6 meses"', async () => {
     const zerado = { ...dados, aprovados: [], orcados: [] }
     dadosRelatorio.mockImplementation(async () => ({ ok: true, valor: zerado }))
     render(<AvisoProvider><Relatorios onAbrir={vi.fn()} /></AvisoProvider>)
-    expect(await screen.findByText('Sem faturamento nos últimos 6 meses.')).toBeTruthy()
+    expect(await screen.findByText('Sem faturamento nos últimos 6 meses')).toBeTruthy()
   })
 
   test('personalizado não mostra Últimos 6 meses nem comparação', async () => {

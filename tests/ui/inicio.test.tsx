@@ -172,7 +172,7 @@ describe('Início', () => {
     render(<AvisoProvider><Inicio onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
     await screen.findByText('falhou')
     expect(screen.queryByText('Nenhum orçamento parado')).toBeNull()
-    expect(screen.queryByText('Nada em produção')).toBeNull()
+    expect(screen.queryByText('Tudo entregue')).toBeNull()
   })
 
   test('listas vazias', async () => {
@@ -180,6 +180,7 @@ describe('Início', () => {
     render(<AvisoProvider><Inicio onNovo={vi.fn()} onAbrir={vi.fn()} /></AvisoProvider>)
     const vazio = await screen.findByText('Nenhum orçamento parado')
     expect(vazio.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
-    expect(screen.getByText('Nada em produção')).toBeTruthy()
+    expect(screen.getByText('Tudo entregue')).toBeTruthy()
+    expect(screen.getByText('Nenhum pedido em produção agora.')).toBeTruthy()
   })
 })

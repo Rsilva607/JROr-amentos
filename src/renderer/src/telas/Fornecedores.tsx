@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Truck } from 'lucide-react'
 import { normalizarBusca } from '@shared/dinheiro'
 import type { Material } from '@shared/motor/tipos'
 import { useAviso } from '../aviso'
@@ -7,12 +7,13 @@ import { BuscaCadastro, ChaveInativos, TopoCadastro, plural } from '../component
 import { Avatar } from '../componentes/Visual'
 import { Dialogo } from '../ui'
 import { useLista } from '../useLista'
+import { Carregando, NadaEncontrado, Vazio } from '../componentes/Estados'
 
 interface Forn { id: number; nome: string; ativo: boolean }
 
 export default function Fornecedores(): React.JSX.Element {
   const { chamar, tentar } = useAviso()
-  const { lista, recarregar } = useLista<Forn>(() => window.api.listarFornecedores())
+  const { lista, carregando, recarregar } = useLista<Forn>(() => window.api.listarFornecedores())
   const [edit, setEdit] = useState<Forn | null>(null)
   const { lista: materiais } = useLista<Material>(() => window.api.listarMateriais())
   const [mostrarInativos, setMostrarInativos] = useState(false)
@@ -57,7 +58,12 @@ export default function Fornecedores(): React.JSX.Element {
           })}
           <button type="button" className="cad-card cad-novo" onClick={novo}><Plus aria-hidden="true" />Novo fornecedor</button>
         </div>
-        {visiveis.length === 0 && <div className="vazio">Nenhum fornecedor cadastrado</div>}
+        {carregando && <Carregando />}
+        {!carregando && visiveis.length === 0 && (
+          busca.trim() !== ''
+            ? <NadaEncontrado termo={busca} onLimpar={() => setBusca('')}><button type="button" className="btn" onClick={novo}><Plus /> Cadastrar fornecedor</button></NadaEncontrado>
+            : <Vazio pequeno icone={Truck} titulo="Nenhum fornecedor ativo" texto="Use o cartão Novo fornecedor para cadastrar." />
+        )}
       </section>
 
       {edit && (
