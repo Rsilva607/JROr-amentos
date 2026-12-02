@@ -107,6 +107,8 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   const oRef = useRef<OrcamentoDados | null>(null)
   oRef.current = o
   const mudandoStatus = useRef(false)
+  const montado = useRef(true)
+  useEffect(() => { montado.current = true; return () => { montado.current = false } }, [])
   const prazoEditado = useRef(false)
   const entradaEditada = useRef(false)
   const salvando = useRef<Promise<boolean> | null>(null)
@@ -398,8 +400,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   }
 
   // ---------- status ----------
-  /** Muda o status só por mudarStatus (nunca salvando o status editado); salva antes se houver alterações. */
-  async function mudarStatus(para: StatusOrcamento): Promise<void> {
+  /**
+   * Muda o status só por mudarStatus (nunca salvando o status editado); salva antes se houver alterações.
+   * `espera`: a tela só mostra o status novo quando ela termina (a queima do "Cancelar pedido"); a trava vale até lá.
+   */
+  async function mudarStatus(para: StatusOrcamento, espera?: Promise<unknown>): Promise<void> {
     if (mudandoStatus.current) return
     mudandoStatus.current = true
     try {
@@ -410,20 +415,29 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
       if (!gravado || gravado.id === null) return
       const r = await chamar(window.api.mudarStatus(gravado.id, para, gravado.versao))
       if (!r) return
-      const aplicar = (x: OrcamentoDados): OrcamentoDados => ({ ...x, status: para, versao: r.versao })
-      oRef.current = aplicar(gravado)
-      setO((x) => (x ? aplicar(x) : x))
-      setSnap(JSON.stringify(aplicar(JSON.parse(snapRef.current) as OrcamentoDados)))
+      const aplicar = (campos: Partial<OrcamentoDados>): void => {
+        const f = (x: OrcamentoDados): OrcamentoDados => ({ ...x, ...campos })
+        oRef.current = f(oRef.current ?? gravado)
+        setO((x) => (x ? f(x) : x))
+        setSnap(JSON.stringify(f(JSON.parse(snapRef.current) as OrcamentoDados)))
+      }
+      // a versão nova vale já (um Ctrl+S durante a queima não dá conflito); o status aparece depois da espera
+      aplicar({ versao: r.versao })
+      if (espera) await espera
+      if (!montado.current) return   // saiu da tela no meio: o banco já mudou, a tela não existe mais
+      aplicar({ status: para })
       if (para === 'entregue') setEntregueEm(new Date().toISOString())
     } finally { mudandoStatus.current = false }
   }
-  /** Depois de confirmar: o botão queima e só então o pedido vira cancelado (sem animação, na hora). */
+  /**
+   * Depois de confirmar: o pedido já vai para o banco (salvando antes, como os outros status) e o botão queima; a tela
+   * só mostra "Cancelado" quando a queima termina (sem animação, na hora). Erro: a queima para e o aviso aparece.
+   */
   async function cancelarPedido(): Promise<void> {
-    if (!semMovimento()) {
-      setQueimando(true)
-      await new Promise((r) => setTimeout(r, TEMPO_QUEIMA))
-    }
-    try { await mudarStatus('cancelado') } finally { setQueimando(false) }
+    if (mudandoStatus.current) return
+    const queima = semMovimento() ? undefined : new Promise((r) => setTimeout(r, TEMPO_QUEIMA))
+    if (queima) setQueimando(true)
+    try { await mudarStatus('cancelado', queima) } finally { if (montado.current) setQueimando(false) }
   }
   function aprovar(): void {
     const atual = oRef.current
@@ -547,14 +561,14 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
             {o.status === 'aguardando' && (
               <>
                 <BotaoFogo queimando={queimando} onClick={() => setPergunta('cancelar')}>Cancelar pedido</BotaoFogo>
-                <button type="button" className="btn prim" onClick={aprovar}><Check /> Aprovado — iniciar produção</button>
+                <button type="button" className="btn prim" disabled={queimando} onClick={aprovar}><Check /> Aprovado — iniciar produção</button>
               </>
             )}
             {o.status === 'producao' && (
               <>
-                <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Voltar para aguardando</button>
+                <button type="button" className="btn" disabled={queimando} onClick={() => void mudarStatus('aguardando')}>Voltar para aguardando</button>
                 <BotaoFogo queimando={queimando} onClick={() => setPergunta('cancelar')}>Cancelar pedido</BotaoFogo>
-                <BotaoPonto onClick={() => setPergunta('entregar')}><Check /> Entregue</BotaoPonto>
+                <BotaoPonto disabled={queimando} onClick={() => setPergunta('entregar')}><Check /> Entregue</BotaoPonto>
               </>
             )}
             {o.status === 'cancelado' && <button type="button" className="btn" onClick={() => void mudarStatus('aguardando')}>Reabrir</button>}

@@ -155,7 +155,7 @@ describe('status na tela de orçamento', () => {
     expect(document.querySelector('.pilula-canc')?.textContent).toBe('Cancelado')
   })
 
-  test('com animação, o botão queima primeiro e só depois o pedido vira cancelado', async () => {
+  test('com animação: o pedido vai ao banco na confirmação, o botão queima e só depois a tela mostra cancelado', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
     try {
       instalarApi(salvo())
@@ -163,10 +163,47 @@ describe('status na tela de orçamento', () => {
       fireEvent.click(botao('Cancelar pedido'))
       fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
       expect(document.querySelector('.fogo.queimando')).toBeTruthy()
-      await new Promise((r) => setTimeout(r, 1000))
-      expect(mudarStatus).not.toHaveBeenCalled()
-      await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'cancelado', 1), { timeout: 2000 })
-      expect(await screen.findByRole('button', { name: 'Reabrir' })).toBeTruthy()
+      await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'cancelado', 1))
+      // durante a queima os outros status ficam travados
+      expect(botao(/Aprovado — iniciar produção/).disabled).toBe(true)
+      fireEvent.click(botao(/Aprovado — iniciar produção/))
+      await new Promise((r) => setTimeout(r, 800))
+      expect(screen.queryByRole('button', { name: 'Reabrir' })).toBeNull()
+      expect(mudarStatus).toHaveBeenCalledTimes(1)
+      expect(await screen.findByRole('button', { name: 'Reabrir' }, { timeout: 2000 })).toBeTruthy()
+      expect(mudarStatus).toHaveBeenCalledTimes(1)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  test('cancelar com alterações salva na confirmação; sair da tela durante a queima não grava mais nada', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    try {
+      instalarApi(salvo())
+      await montar()
+      fireEvent.change(campo('Nome'), { target: { value: 'Erika' } })
+      fireEvent.click(botao('Cancelar pedido'))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
+      await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith(1, 'cancelado', 2))
+      expect(salvar).toHaveBeenCalledTimes(1)
+      cleanup()   // ex.: Ctrl+N e "Sair sem salvar" no meio da queima
+      await new Promise((r) => setTimeout(r, 1800))
+      expect(salvar).toHaveBeenCalledTimes(1)
+      expect(mudarStatus).toHaveBeenCalledTimes(1)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  test('erro ao cancelar com animação: a queima para, o aviso aparece e o botão volta', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    try {
+      instalarApi(salvo())
+      await montar()
+      mudarStatus.mockImplementationOnce(async () => ({ ok: false, erro: msgConflito }))
+      fireEvent.click(botao('Cancelar pedido'))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar pedido' }))
+      expect((await screen.findByRole('alert')).textContent).toContain(msgConflito)
+      await waitFor(() => expect(document.querySelector('.fogo.queimando')).toBeNull())
+      expect(botao(/Aprovado — iniciar produção/).disabled).toBe(false)
+      expect(screen.getByText('Aguardando')).toBeTruthy()
     } finally { vi.unstubAllGlobals() }
   })
 
