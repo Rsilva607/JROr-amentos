@@ -34,16 +34,37 @@ export default function BancoIndisponivel({ caminho, mensagem, motivo }: { camin
     try { await tentar(acao()) } finally { trava.current = false; setOcupado(false); setFaltam(INTERVALO_TENTATIVA) }
   }
   const tentarDeNovo = (): Promise<void> => executar(() => window.sistema.tentarDeNovo())
-  const tentarRef = useRef(tentarDeNovo)
-  tentarRef.current = tentarDeNovo
+
+  // Sozinho, só confere se o arquivo voltou a responder e reabre quando ele volta. Reabrir sem isso fecharia e abriria
+  // a janela a cada 10 s; e se o arquivo já respondia (ex.: banco ocupado), reabrir não resolve: fica no botão.
+  // (a conferência não trava os botões: clicar em "Tentar de novo" no meio dela vale)
+  const sumiu = useRef<boolean | null>(null)
+  const conferindoRef = useRef(false)
+  const [conferindo, setConferindo] = useState(false)
+  async function conferir(): Promise<void> {
+    if (conferindoRef.current || trava.current) return
+    conferindoRef.current = true
+    setConferindo(true)
+    let reabrir = false
+    try {
+      const r = await window.sistema.bancoAlcancavel()
+      const responde = r.ok && r.valor
+      reabrir = responde && sumiu.current === true
+      sumiu.current = !responde
+    } catch { sumiu.current = true } finally { conferindoRef.current = false; setConferindo(false); setFaltam(INTERVALO_TENTATIVA) }
+    if (reabrir) await tentarDeNovo()
+  }
+  const conferirRef = useRef(conferir)
+  conferirRef.current = conferir
+  useEffect(() => { if (alcance) void conferirRef.current() }, [alcance])   // ponto de partida: o arquivo responde agora?
 
   // contagem até a próxima tentativa; parada enquanto uma tentativa (ou a escolha de arquivo) está em andamento
   useEffect(() => {
-    if (!alcance || ocupado) return
+    if (!alcance || ocupado || conferindo) return
     const t = setInterval(() => setFaltam((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(t)
-  }, [alcance, ocupado])
-  useEffect(() => { if (alcance && faltam === 0 && !trava.current) void tentarRef.current() }, [alcance, faltam])
+  }, [alcance, ocupado, conferindo])
+  useEffect(() => { if (alcance && faltam === 0) void conferirRef.current() }, [alcance, faltam])
 
   return (
     <main className="banco-indisp" aria-labelledby="banco-titulo">
@@ -59,7 +80,7 @@ export default function BancoIndisponivel({ caminho, mensagem, motivo }: { camin
           <ol className="banco-passos">
             <li><span>Veja se o <b>computador onde fica o banco</b> está ligado.</span></li>
             <li><span>Veja se este computador está <b>na mesma rede da loja</b> (Wi-Fi ou cabo).</span></li>
-            <li><span>Clique em <b>Tentar de novo</b>. O programa também tenta sozinho a cada {INTERVALO_TENTATIVA} segundos.</span></li>
+            <li><span>Clique em <b>Tentar de novo</b>. O programa também confere sozinho a cada {INTERVALO_TENTATIVA} segundos e abre assim que o banco responder.</span></li>
           </ol>
         )}
         <div className="banco-acoes">
@@ -69,7 +90,7 @@ export default function BancoIndisponivel({ caminho, mensagem, motivo }: { camin
         {alcance && (
           <div className="banco-tentando" role="status">
             <span className="giro" aria-hidden />
-            {ocupado ? <span>tentando agora</span> : <span>tentando de novo em <b>{faltam}</b> s</span>}
+            {ocupado || conferindo ? <span>conferindo agora</span> : <span>conferindo de novo em <b>{faltam}</b> s</span>}
           </div>
         )}
         <div className="banco-caminho">Arquivo: <code data-testid="caminho-banco">{caminho}</code></div>

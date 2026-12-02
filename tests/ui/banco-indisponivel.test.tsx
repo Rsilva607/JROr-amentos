@@ -10,25 +10,28 @@ const CAMINHO = '\\\\PC-JOSEVALDO\\JR-Dados\\jr-orcamentos.db'
 const MENSAGEM = `Não foi possível abrir o banco de dados em ${CAMINHO}. Verifique se o computador onde ele fica está ligado e na rede.`
 const DANIFICADA = 'A configuração deste computador (config-local.json) está danificada. Escolha o arquivo do banco de novo.'
 
-function montar(motivo: 'inacessivel' | 'configuracao' | undefined = 'inacessivel', mensagem = MENSAGEM): { tentarDeNovo: ReturnType<typeof vi.fn>; escolherBanco: ReturnType<typeof vi.fn> } {
+type Mock = ReturnType<typeof vi.fn>
+function montar(motivo: 'inacessivel' | 'configuracao' | undefined = 'inacessivel', mensagem = MENSAGEM, responde = false): { tentarDeNovo: Mock; escolherBanco: Mock; bancoAlcancavel: Mock } {
   const tentarDeNovo = vi.fn(async () => ({ ok: true, valor: undefined }))
   const escolherBanco = vi.fn(async () => ({ ok: true, valor: null }))
-  ;(window as unknown as { sistema: unknown }).sistema = { tentarDeNovo, escolherBanco }
+  const bancoAlcancavel = vi.fn(async () => ({ ok: true, valor: responde }))
+  ;(window as unknown as { sistema: unknown }).sistema = { tentarDeNovo, escolherBanco, bancoAlcancavel }
   render(
     <AvisoProvider>
       <BancoIndisponivel caminho={CAMINHO} mensagem={mensagem} motivo={motivo} />
     </AvisoProvider>
   )
-  return { tentarDeNovo, escolherBanco }
+  return { tentarDeNovo, escolherBanco, bancoAlcancavel }
 }
 
 describe('BancoIndisponivel', () => {
-  test('banco fora de alcance: título, "estão guardados", o que conferir e o caminho', () => {
+  test('banco fora de alcance: título, "estão guardados", o que conferir e o caminho', async () => {
     montar()
+    await act(async () => {})
     expect(screen.getByRole('heading', { name: 'Não consegui abrir o banco de dados' })).toBeTruthy()
     expect(screen.getByText(/Os orçamentos estão guardados/)).toBeTruthy()
     expect(screen.getByText(/computador onde fica o banco/)).toBeTruthy()
-    expect(screen.getByText(/tentando de novo em/)).toBeTruthy()
+    expect(screen.getByText(/conferindo de novo em/)).toBeTruthy()
     expect(screen.getByTestId('caminho-banco').textContent).toBe(CAMINHO)
   })
 
@@ -36,7 +39,7 @@ describe('BancoIndisponivel', () => {
     montar('configuracao', DANIFICADA)
     expect(screen.getByText(DANIFICADA)).toBeTruthy()
     expect(screen.queryByText(/estão guardados/)).toBeNull()
-    expect(screen.queryByText(/tentando de novo em/)).toBeNull()
+    expect(screen.queryByText(/conferindo de novo em/)).toBeNull()
   })
 
   test('semAlcance: pelo motivo; sem motivo, pelo texto do erro', () => {
@@ -48,24 +51,43 @@ describe('BancoIndisponivel', () => {
     expect(semAlcance(undefined, 'Disco cheio')).toBe(false)
   })
 
-  test('tenta sozinho a cada 10 s, com contagem, e uma tentativa por vez', async () => {
+  test('confere sozinho a cada 10 s, com contagem, e só reabre quando o banco volta a responder', async () => {
     vi.useFakeTimers()
-    let terminar!: () => void
-    const { tentarDeNovo } = montar()
-    tentarDeNovo.mockImplementation(() => new Promise((r) => { terminar = () => r({ ok: true, valor: undefined }) }))
+    const { tentarDeNovo, bancoAlcancavel } = montar()
+    await act(async () => {})                                   // conferência inicial: não responde
+    expect(bancoAlcancavel).toHaveBeenCalledTimes(1)
     expect(screen.getByText('10')).toBeTruthy()
     act(() => { vi.advanceTimersByTime(3000) })
     expect(screen.getByText('7')).toBeTruthy()
-    act(() => { vi.advanceTimersByTime(7000) })
-    expect(tentarDeNovo).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('tentando agora')).toBeTruthy()
-    // enquanto a tentativa roda, a contagem para e não começa outra
-    act(() => { vi.advanceTimersByTime(30000) })
-    expect(tentarDeNovo).toHaveBeenCalledTimes(1)
+    await act(async () => { vi.advanceTimersByTime(7000) })
+    expect(bancoAlcancavel).toHaveBeenCalledTimes(2)
+    expect(tentarDeNovo).not.toHaveBeenCalled()                // continua sem resposta: não reabre
+    bancoAlcancavel.mockResolvedValue({ ok: true, valor: true })
+    await act(async () => { vi.advanceTimersByTime(10000) })
+    await act(async () => {})
+    expect(tentarDeNovo).toHaveBeenCalledTimes(1)               // voltou: reabre uma vez
+  })
+
+  test('banco que já respondia (ex.: ocupado) nunca é reaberto sozinho', async () => {
+    vi.useFakeTimers()
+    const { tentarDeNovo, bancoAlcancavel } = montar('inacessivel', MENSAGEM, true)
+    for (let i = 0; i < 4; i++) await act(async () => { vi.advanceTimersByTime(10000) })
+    expect(bancoAlcancavel.mock.calls.length).toBeGreaterThan(2)
+    expect(tentarDeNovo).not.toHaveBeenCalled()
+  })
+
+  test('uma conferência por vez: enquanto uma roda, a contagem para', async () => {
+    vi.useFakeTimers()
+    let terminar!: () => void
+    const { bancoAlcancavel } = montar()
+    await act(async () => {})
+    bancoAlcancavel.mockImplementation(() => new Promise((r) => { terminar = () => r({ ok: true, valor: false }) }))
+    await act(async () => { vi.advanceTimersByTime(10000) })
+    expect(screen.getByText('conferindo agora')).toBeTruthy()
+    await act(async () => { vi.advanceTimersByTime(30000) })
+    expect(bancoAlcancavel).toHaveBeenCalledTimes(2)
     await act(async () => { terminar() })
     expect(screen.getByText('10')).toBeTruthy()
-    act(() => { vi.advanceTimersByTime(10000) })
-    expect(tentarDeNovo).toHaveBeenCalledTimes(2)
   })
 
   test('"Tentar de novo" chama tentarDeNovo uma vez, mesmo com clique duplo', async () => {

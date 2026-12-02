@@ -62,6 +62,8 @@ export interface SistemaApi {
   estadoBanco(): Promise<Resposta<EstadoBanco>>
   /** Reabre o programa. */
   tentarDeNovo(): Promise<Resposta<void>>
+  /** O arquivo do banco responde agora (sem reabrir o programa)? */
+  bancoAlcancavel(): Promise<Resposta<boolean>>
   /** Diálogo de arquivo; valida, grava neste computador e reabre. null = cancelou. */
   escolherBanco(): Promise<Resposta<string | null>>
   /** Escolhe a pasta, cria o banco novo a partir do atual (sem orçamentos/clientes, OS 1), grava e reabre. */

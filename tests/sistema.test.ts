@@ -490,6 +490,13 @@ describe('banco por computador', () => {
     expect(await p).toEqual({ ok: true, valor: { aberto: true, caminho: 'Q' } })
   })
 
+  test('bancoAlcancavel confere o arquivo sem reiniciar', async () => {
+    expect(await b('bancoAlcancavel')()).toEqual({ ok: true, valor: true })
+    lentos = [join(dir, 't.db')]
+    expect(await b('bancoAlcancavel')()).toEqual({ ok: true, valor: false })
+    expect(reinicios).toBe(0)
+  })
+
   test('tentarDeNovo reinicia', async () => {
     expect(await b('tentarDeNovo')()).toEqual({ ok: true, valor: undefined })
     expect(reinicios).toBe(1)
