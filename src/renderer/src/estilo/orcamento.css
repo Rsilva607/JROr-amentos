@@ -140,6 +140,13 @@ table.dif { background: var(--bg); border: 1px solid var(--borda); border-radius
 .orcs-acoes .btn.prim { grid-column: 1 / -1; padding: 10px; }
 .btn.orcs-zap { background: var(--ok-bg); border-color: transparent; color: var(--ok); }
 .orcs-dica { font-size: 11.5px; color: var(--texto3); text-align: center; }
+.orcs-espiar { position: fixed; z-index: 40; width: 300px; max-height: 60vh; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--bg); border: 1px solid var(--borda); border-radius: 14px; box-shadow: var(--sombra-erguida, 0 12px 32px rgba(0, 0, 0, .2)); }
+.orcs-espiar-cli { font-size: 15px; overflow-wrap: anywhere; }
+.orcs-espiar .btn.prim { justify-content: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .orcs-espiar { transform-origin: top left; animation: macio-janela .18s cubic-bezier(.2, .8, .2, 1) both; }
+}
 @media (max-width: 1279px) {
   .orcs-grade { grid-template-columns: minmax(0, 1fr); }
   .orcs-painel { position: static; }
