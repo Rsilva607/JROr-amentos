@@ -526,7 +526,7 @@ describe('lista de orçamentos', () => {
   const lista: ItemListaOrcamento[] = [
     { id: 3, os: 983, data: '2026-10-27', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: 'Erika Vilhalva', atendente: 'Josevaldo', status: 'aguardando', total: 58000 },
     { id: 2, os: 982, data: '2026-10-26', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: 'Grupo Gaúcho', atendente: 'Maria', status: 'producao', total: 248500 },
-    { id: 1, os: 981, data: '2026-10-20', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 30, clienteNome: 'Mercado Sol', atendente: 'Josevaldo', status: 'entregue', total: 5000 },
+    { id: 1, os: 981, data: '2026-10-20', clienteId: null, telefone: '', resumoItens: 'Banner', ultimoEnvio: null, aprovadoEm: null, entregueEm: null, validadeDias: 36500, clienteNome: 'Mercado Sol', atendente: 'Josevaldo', status: 'entregue', total: 5000 },
   ]
   function instalarLista(): { duplicar: ReturnType<typeof vi.fn> } {
     const duplicar = vi.fn(async () => ({ ok: true, valor: 9 }))

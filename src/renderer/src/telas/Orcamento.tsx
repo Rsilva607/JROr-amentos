@@ -252,15 +252,6 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     else if (e.key === 'Enter') { e.preventDefault(); escolherCliente(sugestoes[destaque] ?? sugestoes[0]) }
     else if (e.key === 'Escape') { setSugestoes([]); setTermo('') }
   }
-  // Nome do cliente nunca é cortado: o campo (textarea de 1 linha) cresce com o nome
-  const nomeRef = useRef<HTMLTextAreaElement>(null)
-  const nomeCliente = o?.cliente.nome
-  useLayoutEffect(() => {
-    const el = nomeRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
-  }, [nomeCliente])
   const campoCliente = (k: keyof Cliente) => (v: string): void => atualizar((p) => ({ ...p, cliente: { ...p.cliente, [k]: v } }))
 
   // ---------- salvar ----------
@@ -301,7 +292,16 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
     return true
   }
 
-  async function gerarPdf(): Promise<void> {
+  // um PDF por vez: atalho repetido ou clique duplo não abrem dois "Salvar como"
+  const gerandoPdf = useRef(false)
+  async function umPdfPorVez(gerar: () => Promise<void>): Promise<void> {
+    if (gerandoPdf.current) return
+    gerandoPdf.current = true
+    try { await gerar() } finally { gerandoPdf.current = false }
+  }
+
+  const gerarPdf = (): Promise<void> => umPdfPorVez(gerarPdfCliente)
+  async function gerarPdfCliente(): Promise<void> {
     const atual = oRef.current
     if (!atual) return
     if (recusaEnvio(atual)) return
@@ -315,7 +315,8 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   }
 
   /** PDF de uso interno (custos e lucro): só de orçamento salvo; grava antes se houver alterações. Não conta como envio. */
-  async function gerarPdfInterno(): Promise<void> {
+  const gerarPdfInterno = (): Promise<void> => umPdfPorVez(gerarPdfInternoJa)
+  async function gerarPdfInternoJa(): Promise<void> {
     const atual = oRef.current
     if (!atual) return
     if (recusaEnvio(atual)) return
@@ -401,8 +402,8 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
   }
 
   // ---------- atalhos ----------
-  const pdfRef = useRef({ cliente: gerarPdf, interno: gerarPdfInterno })
-  pdfRef.current = { cliente: gerarPdf, interno: gerarPdfInterno }
+  const pdfRef = useRef({ cliente: gerarPdf, interno: gerarPdfInterno, avisar: informar })
+  pdfRef.current = { cliente: gerarPdf, interno: gerarPdfInterno, avisar: informar }
   useEffect(() => {
     const tecla = (e: KeyboardEvent): void => {
       if (document.querySelector('[role="dialog"]')) return
@@ -410,9 +411,11 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
       if (ctrl && e.key.toLowerCase() === 's') { e.preventDefault(); void salvarRef.current() }
       else if (ctrl && e.key.toLowerCase() === 'p') {
         e.preventDefault()   // sem o "imprimir" do Electron
+        if (e.repeat) return
         // Ctrl+Shift+P = PDF interno, só de orçamento já salvo (igual ao botão, que só aparece depois de salvar)
         if (!e.shiftKey) void pdfRef.current.cliente()
         else if (oRef.current?.id != null) void pdfRef.current.interno()
+        else pdfRef.current.avisar('Salve o orçamento para gerar o PDF interno')
       }
       else if (e.key === 'F2') { e.preventDefault(); setEditar(null); setAdicionar(true) }
     }
@@ -527,9 +530,9 @@ export default function Orcamento({ id, onSujo, copiaVencida = false, clienteIni
               <div className={`campo nome-cli${o.cliente.nome.trim() ? ' com-avatar' : ''}`}>
                 <label htmlFor="orc-nome">Nome</label>
                 {o.cliente.nome.trim() && <Avatar nome={o.cliente.nome} indice={0} tamanho={28} />}
-                <textarea ref={nomeRef} id="orc-nome" rows={1} spellCheck={false} autoComplete="off" role="combobox" aria-expanded={sugestoes.length > 0} aria-controls="orc-sugestoes"
+                <textarea id="orc-nome" rows={1} spellCheck={false} autoComplete="off" role="combobox" aria-expanded={sugestoes.length > 0} aria-controls="orc-sugestoes"
                   aria-autocomplete="list" value={o.cliente.nome} onChange={(e) => digitarNome(e.target.value.replace(/[\r\n]+/g, ' '))}
-                  onKeyDown={(e) => { teclaNome(e); if (e.key === 'Enter') e.preventDefault() }}
+                  onKeyDown={(e) => { teclaNome(e); if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault() }}
                   onBlur={() => void procurarSemelhante()} />
                 {sugestoes.length > 0 && (
                   <ul id="orc-sugestoes" role="listbox" className="sugestoes">

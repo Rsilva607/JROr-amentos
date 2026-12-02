@@ -129,9 +129,10 @@ export function FormularioItem({ produto, valor, onChange, resultado }: {
       <div className="fi-etapa">
         <span className="lbl"><span className="nn">{temAcabs ? 3 : 2}</span>Extras e preço</span>
         <div className={`fi-extras${produto.temInstalacao ? ' com-inst' : ''}`}>
-          <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: v ?? 0 })} />
-          <CampoReais rotulo="Mão de obra (R$)" valor={valor.maoDeObraValor ?? 0} onChange={(v) => set({ maoDeObraValor: v ?? 0 })} />
-          {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: v ?? 0 })} />}
+          {/* valores negativos não valem: baixariam o preço sem aparecer em lugar nenhum */}
+          <CampoReais rotulo="Arte (R$)" valor={valor.arte} onChange={(v) => set({ arte: Math.max(0, v ?? 0) })} />
+          <CampoReais rotulo="Mão de obra (R$)" valor={valor.maoDeObraValor ?? 0} onChange={(v) => set({ maoDeObraValor: Math.max(0, v ?? 0) })} />
+          {produto.temInstalacao && <CampoReais rotulo="Instalação (R$)" valor={valor.instalacao} onChange={(v) => set({ instalacao: Math.max(0, v ?? 0) })} />}
           <div className="campo fi-como">
             <span className="rot" aria-hidden>Como definir o preço</span>
             <div className="seg" role="group" aria-label="Como definir o preço">
