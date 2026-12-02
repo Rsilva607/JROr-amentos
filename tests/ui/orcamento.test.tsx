@@ -58,7 +58,7 @@ function instalarApi(orcs: Orcamento[] = [], clientes: Cliente[] = []): void {
   ;(window as unknown as { api: unknown }).api = {
     listarProdutos: ok(() => produtos), listarMateriais: vi.fn(async () => ({ ok: true, valor: materiais })),
     listarAcabamentos: ok(() => seed.acabamentos),
-    listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
+    listarFornecedores: ok(() => []), listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
     lerConfig: ok(() => seed.config), lerConfigOrcamento: ok(() => seed.configOrcamento), listarEquipe: ok(() => equipe),
     buscarClientes: vi.fn(async (t: string) => ({ ok: true, valor: clientes.filter((c) => c.nome.toLowerCase().includes(t.toLowerCase())) })),
     salvarOrcamento: salvar,

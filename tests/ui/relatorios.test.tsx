@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { formatarReais } from '../../src/shared/dinheiro'
 import { hojeLocal } from '../../src/shared/orcamento'
-import { mesesAte, montarRelatorio, periodoDoMes } from '../../src/shared/relatorios'
+import { mesesAte, montarCaixa, montarRelatorio, periodoDoMes } from '../../src/shared/relatorios'
 import { variacaoPct } from '../../src/shared/visual'
 import type { Periodo } from '../../src/shared/relatorios'
 import { AvisoProvider } from '../../src/renderer/src/aviso'
@@ -19,6 +19,7 @@ const OUT = periodoDoMes(2026, 10)
 const fmt = (c: number): string => formatarReais(c).replace('R$ ', '')
 
 let dadosRelatorio = vi.fn()
+let dadosCaixa = vi.fn()
 let salvarPdfMes = vi.fn()
 let salvarPdfRelatorio = vi.fn()
 let salvarCsv = vi.fn()
@@ -26,10 +27,11 @@ function instalar(falha = false): void {
   // sempre devolve os dados de outubro: os testes não dependem do dia em que rodam
   dadosRelatorio = vi.fn(async () => (falha ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: dados }))
   salvarPdfMes = vi.fn(async () => ({ ok: true, valor: 'C:\\x.pdf' }))
+  dadosCaixa = vi.fn(async () => (falha ? { ok: false, erro: 'Banco ocupado' } : { ok: true, valor: { periodo: dados.periodo, pedidos: dados.aprovados, config: dados.config } }))
   salvarPdfRelatorio = vi.fn(async () => ({ ok: true, valor: 'C:\\y.pdf' }))
   salvarCsv = vi.fn(async () => ({ ok: true, valor: 'C:\\z.csv' }))
   ;(window as unknown as { api: unknown }).api = {
-    dadosRelatorio, listarCategorias: vi.fn(async () => ({ ok: true, valor: [] })), lerEmpresa: vi.fn(async () => ({ ok: true, valor: seed.empresa })), lerLogo: vi.fn(async () => ({ ok: true, valor: null })),
+    dadosRelatorio, dadosCaixa, listarCategorias: vi.fn(async () => ({ ok: true, valor: [] })), lerEmpresa: vi.fn(async () => ({ ok: true, valor: seed.empresa })), lerLogo: vi.fn(async () => ({ ok: true, valor: null })),
   }
   ;(window as unknown as { sistema: unknown }).sistema = { salvarPdfMes, salvarPdfRelatorio, salvarCsv }
 }
@@ -66,6 +68,32 @@ describe('Relatórios (tela)', () => {
     expect(kpis).toContain(formatarReais(rel.material))
     expect(kpis).toContain(`+ ${formatarReais(rel.instalacaoArte)} instalação e arte`)
     expect(texto(document.querySelectorAll('.cartao-num')[2])).toContain(`Pedidos aprovados${rel.aprovados} de ${rel.orcados}`)
+  })
+
+  test('aba Caixa: lê o caixa do período e mostra recebido, dinheiro que entrou, bolinhas e o que fica para depois', async () => {
+    await montar()
+    expect(dadosCaixa).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('tab', { name: 'Caixa' }))
+    expect(screen.getByRole('tab', { name: 'Caixa' }).getAttribute('aria-selected')).toBe('true')
+    await screen.findByRole('table', { name: 'Dinheiro que entrou' })
+    expect(dadosCaixa).toHaveBeenCalledWith(mesAtual())
+    const c = montarCaixa({ periodo: dados.periodo, pedidos: dados.aprovados, config: dados.config })
+    const kpis = texto(document.querySelector('.kpis') as HTMLElement)
+    for (const v of [c.recebido, c.entradas.valor, c.restantes.valor, c.aReceberTotal]) expect(kpis).toContain(formatarReais(v))
+    const entrou = screen.getByRole('table', { name: 'Dinheiro que entrou' })
+    expect(within(entrou).getAllByRole('row')).toHaveLength(c.movimentos.length + 2)
+    expect(texto(entrou)).toContain('Entrada 50%')
+    expect(texto(entrou)).toContain(`Total recebido${formatarReais(c.recebido)}`)
+    const falta = screen.getByRole('table', { name: 'Fica para o mês que vem' })
+    expect(texto(falta)).toContain(`Total a receber${formatarReais(c.aReceberTotal)}`)
+    // uma bolinha por pedido que esperava o restante: 1 recebido (cheia) e 2 esperando
+    expect(document.querySelectorAll('.rel-bolinhas i')).toHaveLength(3)
+    expect(document.querySelectorAll('.rel-bolinhas i.cheia')).toHaveLength(1)
+    // a barra do dia com foco mostra o valor do dia
+    fireEvent.focus(screen.getByRole('img', { name: `10/10: ${formatarReais(110000)}` }))
+    expect(texto(document.querySelector('.rel-dias-valor') as HTMLElement)).toBe(`10/10 ${formatarReais(110000)}`)
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Caixa' }), { key: 'ArrowLeft' })
+    expect(await screen.findByText('Pedidos aprovados no período')).toBeTruthy()
   })
 
   test('mostra os quadros: fornecedor com total, serviços, clientes e atendentes', async () => {
@@ -275,6 +303,20 @@ describe('PdfMes', () => {
     expect(celulas).toEqual([fmt(rel.faturamento), fmt(rel.material), fmt(rel.instalacaoArte), fmt(rel.lucro)])
     expect(rel.pedidos.reduce((s, p) => s + p.total, 0)).toBe(rel.faturamento)
     for (const f of rel.porFornecedor) expect(t).toContain(f.nome)
+    expect(t).toContain('Gasto com fornecedor')
+  })
+
+  test('depois da página 1 vem a página do caixa, antes das páginas dos pedidos', async () => {
+    const { container } = await montarMes()
+    const c = montarCaixa({ periodo: dados.periodo, pedidos: dados.aprovados, config: dados.config })
+    const pagina = container.querySelector('.mes-caixa') as HTMLElement
+    expect(pagina.previousElementSibling?.classList.contains('mes-pedido')).toBe(false)
+    expect(pagina.nextElementSibling?.classList.contains('mes-pedido')).toBe(true)
+    const t = texto(pagina)
+    expect(t).toContain('Caixa do mês · Outubro de 2026')
+    expect(t).toContain(`Total recebido${fmt(c.recebido)}`)
+    expect(t).toContain(`Total a receber${fmt(c.aReceberTotal)}`)
+    expect(pagina.querySelectorAll('tbody tr')).toHaveLength(c.movimentos.length + 1 + c.aReceber.length + 1)
   })
 
   test('uma seção por pedido, com um DetalheItem por item', async () => {

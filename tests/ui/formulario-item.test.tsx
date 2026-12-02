@@ -13,7 +13,7 @@ function instalarApi(): void {
   const ok = (valor: unknown) => vi.fn(async () => ({ ok: true, valor }))
   ;(window as unknown as { api: unknown }).api = {
     listarProdutos: ok(seed.produtos), listarMateriais: ok(seed.materiais), listarAcabamentos: ok(seed.acabamentos),
-    lerConfig: ok(seed.config), listarCategorias: ok(seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
+    lerConfig: ok(seed.config), listarFornecedores: ok([]), listarCategorias: ok(seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
   }
 }
 const montar = () => render(<AvisoProvider><Simulador /></AvisoProvider>)

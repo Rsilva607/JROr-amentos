@@ -1,9 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import { formatarNumero, formatarReais } from '@shared/dinheiro'
-import { porcentagem } from '@shared/detalhe'
 import { formatarData, formatarOs, resumir } from '@shared/orcamento'
-import { rotuloPeriodo } from '@shared/relatorios'
-import type { Periodo } from '@shared/relatorios'
+import { montarCaixa, rotuloPeriodo } from '@shared/relatorios'
+import type { Caixa, Periodo } from '@shared/relatorios'
 import { DetalheItem } from './DetalheItem'
 import { ResumoInterno } from './ResumoInterno'
 import { textoGerado, useRelatorioPdf } from './useRelatorioPdf'
@@ -17,16 +17,27 @@ import './pdf-multi.css'
 const semSimbolo = (c: number): string => formatarNumero(c / 100, 2)
 const dm = (iso: string): string => formatarData(iso).slice(0, 5)
 
-/** PDF de controle do mês: página 1 com totais, pedidos e fornecedores; depois uma seção por pedido. */
+/** PDF de controle do mês: página 1 com totais, pedidos e fornecedores; página do caixa; depois uma seção por pedido. */
 export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPronto: () => void }): ReactElement {
   const { dados, erro, setErro } = useRelatorioPdf(periodo)
+  const [caixa, setCaixa] = useState<Caixa | null>(null)
   const logo = useLogo()
-  const { aoCarregarLogo } = usePronto(dados !== null, logo, erro !== null, onPronto)
+  const { aoCarregarLogo } = usePronto(dados !== null && caixa !== null, logo, erro !== null, onPronto)
+  const { de, ate } = periodo
+  useEffect(() => {
+    let vivo = true
+    void window.api.dadosCaixa({ de, ate }).then(
+      (r) => { if (!vivo) return; if (r.ok) setCaixa(montarCaixa(r.valor)); else setErro('Não foi possível carregar o caixa para o PDF.') },
+      () => { if (vivo) setErro('Não foi possível carregar o caixa para o PDF.') },
+    )
+    return () => { vivo = false }
+  }, [de, ate, setErro])
 
-  if (!dados && erro) return <div className="pdf-erro" role="alert">{erro}</div>
-  if (!dados) return <div className="pdf-carregando">Carregando…</div>
+  if ((!dados || !caixa) && erro) return <div className="pdf-erro" role="alert">{erro}</div>
+  if (!dados || !caixa) return <div className="pdf-carregando">Carregando…</div>
   const { rel, dados: d, empresa } = dados
   const porId = new Map(d.aprovados.map((p) => [p.orcamento.id, p.orcamento]))
+  const somaF = (k: 'material' | 'terceirizado' | 'valor'): number => rel.porFornecedor.reduce((s, f) => s + f[k], 0)
 
   return (
     <div className="pdf-mes">
@@ -73,25 +84,63 @@ export default function PdfMes({ periodo, onPronto }: { periodo: Periodo; onPron
           </tbody>
         </table>
 
-        <div className="secao">Material por fornecedor</div>
+        <div className="secao">Gasto com fornecedor</div>
         <table className="pdf-itens mes">
-          <thead><tr><th>Fornecedor</th><th className="n">Gasto estimado</th><th className="n">%</th></tr></thead>
+          <thead><tr><th>Fornecedor</th><th className="n">Material</th><th className="n">Terceirizado</th><th className="n">Total</th></tr></thead>
           <tbody>
             {rel.porFornecedor.map((f) => (
-              <tr key={f.nome}><td>{f.nome}</td><td className="n">{semSimbolo(f.valor)}</td><td className="n">{porcentagem(f.valor, rel.material)}</td></tr>
+              <tr key={f.nome}><td>{f.nome}</td><td className="n">{semSimbolo(f.material)}</td><td className="n">{f.terceirizado !== 0 ? semSimbolo(f.terceirizado) : '—'}</td><td className="n">{semSimbolo(f.valor)}</td></tr>
             ))}
-            <tr className="tot"><td>Total</td><td className="n">{semSimbolo(rel.material)}</td><td className="n">{rel.material > 0 ? '100%' : '0%'}</td></tr>
+            <tr className="tot"><td>Total</td><td className="n">{semSimbolo(somaF('material'))}</td><td className="n">{semSimbolo(somaF('terceirizado'))}</td><td className="n">{semSimbolo(somaF('valor'))}</td></tr>
           </tbody>
         </table>
 
         <div className="pdf-rodape">
           <div className="pdf-info">
-            Nas páginas seguintes: o detalhamento de custo de cada pedido (igual ao PDF interno do orçamento). Valores com base nos custos guardados em cada orçamento.<br />
+            Nas páginas seguintes: o caixa do mês e o detalhamento de custo de cada pedido (igual ao PDF interno do orçamento). Valores com base nos custos guardados em cada orçamento.<br />
             {textoGerado()}
           </div>
           <div className="pdf-faixa"><i className="c" /><i className="m" /><i className="y" /><i className="k" /></div>
         </div>
       </div>
+
+      <section className="pdf-pagina mes-caixa">
+        <div className="pdf-tit">
+          <h1>Caixa do mês · {rotuloPeriodo(periodo)}</h1>
+          <span>dinheiro recebido de {dm(periodo.de)} a {formatarData(periodo.ate)}: a entrada conta no dia em que o pedido foi aprovado e o restante no dia em que foi entregue</span>
+        </div>
+        <div className="cards4">
+          <div className="t-entrada"><span className="pdf-lbl">Recebido</span><b>{formatarReais(caixa.recebido)}</b></div>
+          <div><span className="pdf-lbl">Entradas</span><b>{formatarReais(caixa.entradas.valor)}</b><small>{caixa.entradas.pedidos} {caixa.entradas.pedidos === 1 ? 'pedido aprovado' : 'pedidos aprovados'}</small></div>
+          <div><span className="pdf-lbl">Restantes</span><b>{formatarReais(caixa.restantes.valor)}</b><small>{caixa.restantes.pedidos} {caixa.restantes.pedidos === 1 ? 'pedido entregue' : 'pedidos entregues'}</small></div>
+          <div><span className="pdf-lbl">Fica para o mês que vem</span><b>{formatarReais(caixa.aReceberTotal)}</b><small>{caixa.aReceber.length} {caixa.aReceber.length === 1 ? 'pedido' : 'pedidos'} em produção</small></div>
+        </div>
+
+        <div className="secao">Dinheiro que entrou</div>
+        <table className="pdf-itens mes">
+          <thead><tr><th>Dia</th><th>OS</th><th>Cliente</th><th>O que entrou</th><th className="n">Valor</th></tr></thead>
+          <tbody>
+            {caixa.movimentos.map((m) => (
+              <tr key={`${m.id}-${m.tipo}`}>
+                <td>{dm(m.dia)}</td><td>{formatarOs(m.os)}</td><td>{m.clienteNome}</td>
+                <td>{m.tipo === 'entrada' ? `Entrada ${m.entradaPct}%` : 'Restante'}</td><td className="n">{semSimbolo(m.valor)}</td>
+              </tr>
+            ))}
+            <tr className="tot"><td colSpan={4}>Total recebido</td><td className="n">{semSimbolo(caixa.recebido)}</td></tr>
+          </tbody>
+        </table>
+
+        <div className="secao">Fica para o mês que vem</div>
+        <table className="pdf-itens mes">
+          <thead><tr><th>OS</th><th>Cliente</th><th>Aprovado</th><th className="n">Falta receber</th></tr></thead>
+          <tbody>
+            {caixa.aReceber.map((a) => (
+              <tr key={a.id}><td>{formatarOs(a.os)}</td><td>{a.clienteNome}</td><td>{dm(a.aprovado)}</td><td className="n">{semSimbolo(a.falta)}</td></tr>
+            ))}
+            <tr className="tot"><td colSpan={3}>Total a receber</td><td className="n">{semSimbolo(caixa.aReceberTotal)}</td></tr>
+          </tbody>
+        </table>
+      </section>
 
       {rel.pedidos.map((p) => {
         const orc = porId.get(p.id)

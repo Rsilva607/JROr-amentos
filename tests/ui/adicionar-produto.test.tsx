@@ -22,7 +22,7 @@ function instalarApi(favoritos: string[] = []): void {
   })
   ;(window as unknown as { api: unknown }).api = {
     listarProdutos: ok(() => produtos), listarMateriais: ok(() => seed.materiais), listarAcabamentos: ok(() => seed.acabamentos),
-    listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
+    listarFornecedores: ok(() => []), listarCategorias: ok(() => seed.categorias.map((c, i) => ({ id: i + 1, ativo: true, ...c }))),
     lerConfig: ok(() => seed.config), alternarFavorito: alternar,
   }
 }
