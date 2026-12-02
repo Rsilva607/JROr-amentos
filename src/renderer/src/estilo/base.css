@@ -7,10 +7,7 @@ svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: 
 
 /* barra lateral */
 .lateral { background: var(--bg); border-right: 1px solid var(--borda); display: flex; flex-direction: column; overflow: auto; }
-.marca { padding: 18px 18px 12px; }
-.marca img { width: 118px; display: block; }
-.faixa { display: flex; gap: 3px; height: 4px; margin: 12px 0 0; }
-.faixa i { flex: 1; transform: skewX(-35deg); }
+.marca { position: relative; height: 136px; flex: none; }
 :root:not([data-tema="escuro"]) .so-escuro, :root[data-tema="escuro"] .so-claro { display: none !important; }
 .c { background: var(--c); } .m { background: var(--m); } .y { background: var(--y); } .k { background: var(--k); }
 .nav { padding: 10px; display: flex; flex-direction: column; gap: 2px; }

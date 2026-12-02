@@ -196,3 +196,57 @@ input[aria-invalid=true] { border-color: var(--m); background: var(--erro-bg); }
 .cli-nn.os-tag { display: inline-grid; margin-bottom: 4px; height: 22px; font-size: 11.5px; }
 /* 9. peso 600 no lugar de 700/800 */
 b:not(:where(.conf-a4 *)), strong:not(:where(.conf-a4 *)), h1:not(:where(.conf-a4 *)), h2:not(:where(.conf-a4 *)), h3:not(:where(.conf-a4 *)), .topo h1, .cartao-num .valor, .ini-lista .v, .cli-tot, .cad-custo, .orc-qtd, .resumo .total b, .orcs-totalbox b, .sim-total b, .lista-orc td.orcs-num, .avatar { font-weight: 600; }
+
+/* ----- menu que recolhe (protótipo .superpowers/prototipo/movimento/prototipo-menu.html) ----- */
+.app { --largura-menu: 232px; --curva-menu: cubic-bezier(.32, .72, 0, 1); --tempo-menu: .34s;
+  grid-template-columns: var(--largura-menu) 1fr; transition: grid-template-columns var(--tempo-menu) var(--curva-menu); }
+.app.recolhido { --largura-menu: 72px; }
+.lateral { overflow-x: hidden; overflow-y: auto; min-width: 0; }
+
+/* logo recortado no desenho (sem a sobra branca do arquivo), alinhado à esquerda com os ícones;
+   recolhido, sobra só o "JR", centrado na coluna. Altura fixa: o menu não sobe nem desce. */
+.marca .logo { position: absolute; left: 27px; top: 28px; width: 164px; height: 80px; object-fit: contain; object-position: left center;
+  object-view-box: inset(21% 11.3% 22.6% 8.2%); transform-origin: left center; transition: opacity .2s ease, transform var(--tempo-menu) var(--curva-menu); }
+.marca .jr { position: absolute; left: 36px; top: 68px; width: 48px; height: 18px; object-fit: contain; object-view-box: inset(21% 19% 44.5% 15.5%);
+  opacity: 0; transform: translate(-50%, -50%) scale(.6); transition: opacity .2s ease, transform var(--tempo-menu) var(--curva-menu); }
+.recolhido .marca .logo { opacity: 0; transform: scale(.4); }
+.recolhido .marca .jr { opacity: 1; transform: translate(-50%, -50%) scale(1); transition-delay: .08s; }
+
+.nav { padding: 0 12px 12px; gap: 4px; }
+/* título do grupo: o texto some e no lugar fica um fio curto; a altura não muda, os ícones não pulam */
+.nav .grupo { position: relative; height: 40px; padding: 20px 15px 0; white-space: nowrap; }
+.nav .grupo span { display: inline-block; transition: opacity .16s ease, transform .16s ease; }
+.nav .grupo::after { content: ""; position: absolute; left: 14px; top: 28px; width: 20px; height: 1px; background: var(--texto3); opacity: 0; transform: scaleX(.3);
+  transition: opacity .2s ease, transform var(--tempo-menu) var(--curva-menu); }
+.recolhido .nav .grupo span { opacity: 0; transform: translateX(-6px); }
+.recolhido .nav .grupo::after { opacity: .35; transform: scaleX(1); transition-delay: .1s; }
+
+/* botões: o ícone nunca sai do lugar; só a largura e o texto mudam */
+.nav button { position: relative; gap: 12px; height: 40px; padding: 0 0 0 15px; overflow: hidden; white-space: nowrap; flex: none; }
+.nav button svg { width: 18px; height: 18px; }
+.nav .rot { transition: opacity .18s ease .1s, transform .26s var(--curva-menu) .06s; }
+.recolhido .nav .rot { opacity: 0; transform: translateX(-8px); transition: opacity .12s ease, transform .2s ease; }
+
+/* botão de recolher, no pé do menu */
+.lateral .pe { margin-top: auto; padding: 12px; }
+.alternar { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 0 0 15px; border: 0; border-radius: 10px; background: none; color: var(--texto3);
+  font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; transition: background-color .2s, color .2s; }
+.alternar:hover { background: var(--ativo-nav); color: var(--texto); }
+.alternar:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.alternar svg { width: 18px; height: 18px; stroke-width: 1.8; flex: none; transition: transform var(--tempo-menu) var(--curva-menu); }
+.recolhido .alternar svg { transform: scaleX(-1); }   /* a seta do ícone vira para o outro lado */
+.alternar .rot { transition: opacity .18s ease .1s; }
+.recolhido .alternar .rot { opacity: 0; transition: opacity .12s ease; }
+.alternar kbd { margin-left: auto; margin-right: 10px; font: 600 10.5px/1 inherit; font-family: inherit; color: var(--texto3); border: 1px solid var(--fio-macio); border-radius: 4px; padding: 3px 5px; }
+
+/* nome do item ao passar o mouse com o menu recolhido (fixo na janela: o menu não corta) */
+.dica-menu { --dica-bg: #1c2230; --dica-tx: #fff; position: fixed; z-index: 70; left: 0; top: 0; pointer-events: none; background: var(--dica-bg); color: var(--dica-tx);
+  font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 8px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+  opacity: 0; transform: translate(var(--x), var(--y)) translateX(-4px); transition: opacity .14s ease, transform .2s cubic-bezier(.32, .72, 0, 1); }
+:root[data-tema="escuro"] .dica-menu { --dica-bg: #e3e6ec; --dica-tx: #121419; }
+.dica-menu::before { content: ""; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 2px; }
+.dica-menu.vis { opacity: 1; transform: translate(var(--x), var(--y)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app, .lateral *, .dica-menu { transition: none !important; }
+}
