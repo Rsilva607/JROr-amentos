@@ -1,6 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
-import { dirname, join } from 'path'
+import { basename, dirname, join } from 'path'
 import { existsSync, readFileSync } from 'fs'
+import { copyFile, readFile } from 'fs/promises'
+import { spawn } from 'child_process'
+import { acharAtualizacao, assinaturaConfere, podeGravar } from './atualizacao'
 import type Database from 'better-sqlite3'
 import { abrirParaUso } from './abertura'
 import { verificarAcesso } from './alcance'
@@ -131,6 +134,43 @@ function agendarBackupAutomatico(banco: Database.Database): void {
   temporizador = setInterval(() => { void rodar() }, 60 * 60 * 1000)
 }
 
+/**
+ * Atualização pela rede: um instalador mais novo na pasta "atualizacao", ao lado do banco, com a assinatura da JR
+ * (.sig ao lado), vira a pergunta "Atualizar agora?". Sim: copia para a pasta temporária, confere a assinatura na
+ * cópia (que ninguém mais troca) e, quando o programa termina de fechar, roda o instalador em silêncio; ele reabre
+ * o programa (--force-run). Se o fechamento for cancelado, nada é instalado.
+ */
+async function oferecerAtualizacao(pasta: string): Promise<void> {
+  const nova = await acharAtualizacao(pasta, app.getVersion())
+  if (!nova || !janela) return
+  const assinatura = await readFile(`${nova.arquivo}.sig`, 'utf8').catch(() => null)
+  if (assinatura === null) return // instalador sem assinatura: não é oferecido
+  const r = await dialog.showMessageBox(janela, {
+    type: 'info', title: 'JR Orçamentos', message: `Versão nova disponível: ${nova.versao}`,
+    detail: `Você está na ${app.getVersion()}. O programa fecha, instala a versão nova e abre de novo sozinho (cerca de 1 minuto). O Windows pode pedir permissão.`,
+    buttons: ['Atualizar agora', 'Depois'], defaultId: 0, cancelId: 1, noLink: true,
+  })
+  if (r.response !== 0) return
+  avisarRenderer('Copiando a atualização…')
+  const local = join(app.getPath('temp'), basename(nova.arquivo))
+  try { await copyFile(nova.arquivo, local) } catch (e) {
+    dialog.showErrorBox('JR Orçamentos', `Não foi possível copiar a atualização: ${e instanceof Error ? e.message : String(e)}`)
+    return
+  }
+  if (!(await assinaturaConfere(local, assinatura))) {
+    dialog.showErrorBox('JR Orçamentos', `A atualização ${nova.versao} não foi instalada: o arquivo na pasta da rede não é um instalador assinado pela JR. Avise quem cuida do programa.`)
+    return
+  }
+  // Instalado em Arquivos de Programas: o instalador precisa de administrador, pedido pelo elevate.exe que vem junto.
+  const elevar = !(await podeGravar(dirname(process.execPath)))
+  const args = ['--updated', '/S', '--force-run']
+  app.once('will-quit', () => {
+    const [cmd, a] = elevar ? [join(process.resourcesPath, 'elevate.exe'), [local, ...args]] : [local, args]
+    spawn(cmd, a, { detached: true, stdio: 'ignore' }).unref()
+  })
+  app.quit()
+}
+
 function iniciar(): void {
   const userData = app.getPath('userData')
   const canais = new Map<string, (...a: unknown[]) => unknown>() // os mesmos canais servem a janela e o celular
@@ -174,6 +214,7 @@ function iniciar(): void {
       registrarCelular(celular, userData, handle)
       void celular.aplicar()
       agendarBackupAutomatico(db)
+      if (app.isPackaged) void oferecerAtualizacao(join(dirname(r.estado.caminho), 'atualizacao')).catch(() => { /* sem atualização desta vez */ })
       if (lerConfigLocal(userData).revisarBackup) avisarRenderer('A configuração deste computador foi refeita. Confira a pasta de backup e o backup automático em Configurações.')
     } else {
       registrarIpcIndisponivel(handle)
