@@ -28,19 +28,24 @@ test('aceita o nome com o ç decomposto (como alguns compartilhamentos devolvem)
 })
 
 test('assinatura: só aceita o instalador assinado pela chave certa e sem alteração', async () => {
-  const assinar = (dados: string, chave: KeyObject): string => sign(null, createHash('sha256').update(dados).digest(), chave).toString('base64')
+  // igual ao assinar-instalador.mjs: SHA-256 do conteúdo + nome do arquivo
+  const assinar = (dados: string, nome: string, chave: KeyObject): string =>
+    sign(null, Buffer.concat([createHash('sha256').update(dados).digest(), Buffer.from(nome)]), chave).toString('base64')
   const jr = generateKeyPairSync('ed25519')
   const outro = generateKeyPairSync('ed25519')
   const pub = jr.publicKey.export({ type: 'spki', format: 'pem' }) as string
   const exe = join(dir, 'setup.exe')
+  const nome = 'JR Orçamentos Setup 1.0.13.exe'
   writeFileSync(exe, 'instalador de verdade')
-  expect(await assinaturaConfere(exe, assinar('instalador de verdade', jr.privateKey), pub)).toBe(true)
-  expect(await assinaturaConfere(exe, assinar('instalador de verdade', outro.privateKey), pub)).toBe(false)
+  expect(await assinaturaConfere(exe, nome, assinar('instalador de verdade', nome, jr.privateKey), pub)).toBe(true)
+  expect(await assinaturaConfere(exe, nome, assinar('instalador de verdade', nome, outro.privateKey), pub)).toBe(false)
+  // instalador antigo e legítimo renomeado como versão nova: recusado
+  expect(await assinaturaConfere(exe, 'JR Orçamentos Setup 9.9.9.exe', assinar('instalador de verdade', nome, jr.privateKey), pub)).toBe(false)
   writeFileSync(exe, 'instalador trocado')
-  expect(await assinaturaConfere(exe, assinar('instalador de verdade', jr.privateKey), pub)).toBe(false)
-  expect(await assinaturaConfere(exe, 'lixo', pub)).toBe(false)
+  expect(await assinaturaConfere(exe, nome, assinar('instalador de verdade', nome, jr.privateKey), pub)).toBe(false)
+  expect(await assinaturaConfere(exe, nome, 'lixo', pub)).toBe(false)
   // a chave embutida no programa recusa uma assinatura feita com outra chave
-  expect(await assinaturaConfere(exe, assinar('instalador trocado', outro.privateKey))).toBe(false)
+  expect(await assinaturaConfere(exe, nome, assinar('instalador trocado', nome, outro.privateKey))).toBe(false)
 })
 
 test('podeGravar: pasta comum sim, pasta inexistente não', async () => {
