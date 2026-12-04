@@ -157,7 +157,7 @@ async function oferecerAtualizacao(pasta: string): Promise<void> {
     dialog.showErrorBox('JR Orçamentos', `Não foi possível copiar a atualização: ${e instanceof Error ? e.message : String(e)}`)
     return
   }
-  if (!(await assinaturaConfere(local, assinatura))) {
+  if (!(await assinaturaConfere(local, basename(nova.arquivo), assinatura))) {
     dialog.showErrorBox('JR Orçamentos', `A atualização ${nova.versao} não foi instalada: o arquivo na pasta da rede não é um instalador assinado pela JR. Avise quem cuida do programa.`)
     return
   }

@@ -3,7 +3,7 @@
 import { createHash, sign } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 const chave = join(homedir(), '.jr-atualizacao', 'chave-privada.pem')
 if (!existsSync(chave)) throw new Error('Falta a chave de assinatura em ~/.jr-atualizacao (sem ela os PCs não aceitam a atualização)')
@@ -11,5 +11,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const exe = join('dist', `JR Orçamentos Setup ${version}.exe`)
 const h = createHash('sha256')
 for await (const pedaco of createReadStream(exe)) h.update(pedaco)
-writeFileSync(`${exe}.sig`, sign(null, h.digest(), readFileSync(chave)).toString('base64'))
+// o nome do arquivo (com a versão) entra na assinatura: renomear um instalador antigo invalida a assinatura
+const assinado = Buffer.concat([h.digest(), Buffer.from(basename(exe).normalize('NFC'))])
+writeFileSync(`${exe}.sig`, sign(null, assinado, readFileSync(chave)).toString('base64'))
 console.log(`Assinado: ${exe}.sig`)

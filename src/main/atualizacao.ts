@@ -18,9 +18,15 @@ async function resumo(arquivo: string): Promise<Buffer> {
   return h.digest()
 }
 
-/** A assinatura (base64, do arquivo .sig) é da chave da JR sobre o SHA-256 deste instalador? */
-export async function assinaturaConfere(arquivo: string, assinatura: string, chave = CHAVE_PUBLICA): Promise<boolean> {
-  try { return verify(null, await resumo(arquivo), chave, Buffer.from(assinatura.trim(), 'base64')) } catch { return false }
+/**
+ * A assinatura (base64, do arquivo .sig) é da chave da JR sobre o SHA-256 deste instalador + o nome dele?
+ * O nome entra na assinatura para um instalador antigo não ser renomeado como versão nova (voltar de versão).
+ */
+export async function assinaturaConfere(arquivo: string, nome: string, assinatura: string, chave = CHAVE_PUBLICA): Promise<boolean> {
+  try {
+    const assinado = Buffer.concat([await resumo(arquivo), Buffer.from(nome.normalize('NFC'))])
+    return verify(null, assinado, chave, Buffer.from(assinatura.trim(), 'base64'))
+  } catch { return false }
 }
 
 /** Nome que o electron-builder dá ao instalador: "JR Orçamentos Setup 1.0.13.exe". */
