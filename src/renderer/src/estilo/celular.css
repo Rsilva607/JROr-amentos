@@ -35,16 +35,6 @@
   .kpis small { display: none; }
   .ini-linha { grid-template-columns: 1fr !important; display: grid !important; gap: 16px !important; }
   .ini-cab { flex-wrap: wrap; gap: 4px 12px; }
-  .ini-lista:not(.prod) li { display: grid !important; grid-template-columns: auto 1fr auto; grid-template-areas: "os quem v" "os dias zap"; gap: 6px 12px; align-items: center; }
-  .ini-lista li .ini-os { grid-area: os; align-self: start; }
-  .ini-lista li .quem { grid-area: quem; min-width: 0; }
-  .ini-lista li .quem small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ini-lista li .ini-dias { grid-area: dias; justify-self: start; }
-  .ini-lista li .v { grid-area: v; justify-self: end; }
-  .ini-lista li .ini-zap { grid-area: zap; min-height: 40px; }
-  .ini-lista.prod li { display: grid !important; grid-template-columns: auto 1fr auto; grid-template-areas: "os quem quem" "os dias ent"; gap: 6px 12px; align-items: center; }
-  .ini-lista.prod li > :nth-child(3) { grid-area: dias; justify-self: start; }
-  .ini-lista li .ini-ent { grid-area: ent; min-height: 40px; }
   .ini-lista { padding: 0 !important; }
   .lista-orc td.orcs-cli-td { width: auto !important; max-width: none !important; }
   .cartao .cartao, .cartao > section { padding: 0 !important; }
@@ -116,10 +106,6 @@
   /* Tabelas largas dos cadastros: correm para o lado dentro do cartão */
   .cartao:has(> table:not(.itens)), .cartao:has(> .tabela) { overflow-x: auto; }
 
-  /* Clientes: histórico em cartões */
-  .cli-hist li { grid-template-columns: 22px minmax(0, 1fr) auto !important; }
-  .cli-hist li > :nth-child(2) { display: none; }
-  .cli-hist li > :nth-child(n+5) { grid-column: 2 / -1; justify-self: start; }
   .cli-l1 { flex-wrap: wrap; gap: 12px; }
   .cli-acoes { flex-wrap: wrap; width: 100%; }
   .cli-acoes .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
