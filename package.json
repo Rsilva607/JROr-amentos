@@ -1,7 +1,7 @@
 {
   "name": "jr-orcamentos",
   "productName": "JR Orçamentos",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Sistema de orçamentos JR Comunicação",
   "private": true,
   "main": "./out/main/index.js",
@@ -11,7 +11,7 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test": "cross-env VITE_CONFIG_NATIVE_IGNORE_WARNING=true ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
-    "instalador": "electron-vite build && electron-builder --win nsis",
+    "instalador": "electron-vite build && electron-builder --win nsis && node assinar-instalador.mjs",
     "apk": "node app-android/construir.mjs"
   },
   "dependencies": {

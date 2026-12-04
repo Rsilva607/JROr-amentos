@@ -7,7 +7,20 @@
 /* Início */
 .ini-data { font-size: 12px; color: var(--texto2); background: var(--bg); border: 1px solid var(--borda); border-radius: 999px; padding: 4px 10px; }
 .ini-linha { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: stretch; }
-.ini-cartao { border-radius: 12px; display: flex; flex-direction: column; min-width: 0; }
+.ini-cartao { border-radius: 12px; display: flex; flex-direction: column; min-width: 0; container: ini / inline-size; }
+/* cartão estreito (janela pequena ou celular): cada linha vira duas, para o nome não ser espremido pelos botões */
+@container ini (max-width: 520px) {
+  .ini-lista:not(.prod) li { display: grid !important; grid-template-columns: auto 1fr auto; grid-template-areas: "os quem v" "os dias zap"; gap: 6px 12px; align-items: center; }
+  .ini-lista li .ini-os { grid-area: os; align-self: start; }
+  .ini-lista li .quem { grid-area: quem; min-width: 0; }
+  .ini-lista li .quem small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ini-lista li .ini-dias { grid-area: dias; justify-self: start; }
+  .ini-lista li .v { grid-area: v; justify-self: end; }
+  .ini-lista li .ini-zap { grid-area: zap; min-height: 40px; }
+  .ini-lista.prod li { display: grid !important; grid-template-columns: auto 1fr auto; grid-template-areas: "os quem quem" "os dias ent"; gap: 6px 12px; align-items: center; }
+  .ini-lista.prod li > :nth-child(3) { grid-area: dias; justify-self: start; }
+  .ini-lista li .ini-ent { grid-area: ent; min-height: 40px; }
+}
 .ini-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 6px; }
 .ini-cab h3 { margin: 0; font-size: 15px; }
 .ini-cab .dica { display: block; margin-top: 2px; }

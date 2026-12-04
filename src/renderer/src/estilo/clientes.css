@@ -25,8 +25,9 @@
 
 /* perfil */
 .cli-perfil { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
-.cli-l1 { display: flex; align-items: center; gap: 14px; }
-.cli-titulo { min-width: 0; }
+/* com pouco espaço os botões descem para a linha de baixo, em vez de espremer o nome */
+.cli-l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.cli-titulo { min-width: 0; flex: 1 1 180px; }
 .cli-titulo h2 { margin: 0; font-size: 20px; letter-spacing: -.2px; overflow-wrap: anywhere; }
 .cli-desde { font-size: 12.5px; color: var(--texto3); margin-top: 2px; }
 .cli-acoes { margin-left: auto; display: flex; gap: 8px; flex: none; }
@@ -46,7 +47,13 @@
 
 /* histórico em linha do tempo */
 .cli-cab .dica { display: block; margin-top: 2px; }
-.cli-hist { list-style: none; margin: 0; padding: 6px 16px 16px; }
+.cli-hist { list-style: none; margin: 0; padding: 6px 16px 16px; container: hist / inline-size; }
+/* histórico estreito (janela pequena ou celular): sai a data, situação e Duplicar descem; o cartão do pedido não é espremido */
+@container hist (max-width: 600px) {
+  .cli-hist li { grid-template-columns: 22px minmax(0, 1fr) auto !important; }
+  .cli-hist li > :nth-child(2) { display: none; }
+  .cli-hist li > :nth-child(n+5) { grid-column: 2 / -1; justify-self: start; }
+}
 .cli-hist li { position: relative; display: grid; grid-template-columns: 22px 64px minmax(0, 1fr) 104px 118px 100px; gap: 12px; align-items: center; padding: 10px 0; }
 .cli-hist li::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--borda); }
 .cli-hist li:first-child::before { top: 50%; }
